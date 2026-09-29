@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -8,25 +8,52 @@ import {
   faChartSimple,
   faTableColumns,
   faChevronLeft,
+  faChevronDown,
   faBars,
+  faUserGear,
+  faUsers,
+  faPaperPlane,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+  canManageUsers?: boolean;
 }
 
-export default function DashboardSidebar({ collapsed, onToggle }: SidebarProps) {
+export default function DashboardSidebar({
+  collapsed,
+  onToggle,
+  mobileOpen = false,
+  onMobileClose,
+  canManageUsers = false,
+}: SidebarProps) {
   const pathname = usePathname();
 
-  const navItems = [
-    { label: 'Dashboard', href: '/dashboard', icon: faChartSimple },
-    { label: 'Lead Pipeline', href: '/dashboard/pipeline', icon: faTableColumns },
-  ];
+  const isPipelineActive = pathname === '/dashboard/pipeline';
+  const isEditorsActive = pathname === '/dashboard/editors';
+  const isOutreachActive = isPipelineActive || isEditorsActive;
+
+  // Accordion open/close state for Outreach menu
+  const [outreachOpen, setOutreachOpen] = useState(true);
+
+  // Keep accordion open if on an outreach child route
+  useEffect(() => {
+    if (isOutreachActive) {
+      setOutreachOpen(true);
+    }
+  }, [isOutreachActive]);
+
+  const isUsersActive = pathname === '/dashboard/users';
+  const isDashboardActive = pathname === '/dashboard';
 
   return (
     <aside
-      className="fixed top-0 left-0 bottom-0 z-50 flex flex-col border-r transition-all duration-200"
+      className={`fixed top-0 left-0 bottom-0 z-50 flex flex-col border-r transition-all duration-200 ${
+        mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}
       style={{
         width: collapsed ? '60px' : '240px',
         backgroundColor: 'var(--bg-surface)',
@@ -98,7 +125,7 @@ export default function DashboardSidebar({ collapsed, onToggle }: SidebarProps) 
         )}
       </div>
 
-      {/* Navigation Items (Only Dashboard and Lead Pipeline) */}
+      {/* Navigation Items */}
       <nav
         className="flex-1 overflow-y-auto"
         style={{
@@ -108,47 +135,195 @@ export default function DashboardSidebar({ collapsed, onToggle }: SidebarProps) 
           gap: 'var(--space-1)',
         }}
       >
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
+        {/* 1. Dashboard Link */}
+        <Link
+          href="/dashboard"
+          className="flex items-center transition-all cursor-pointer"
+          style={{
+            paddingLeft: collapsed ? '0' : 'var(--space-3)',
+            paddingRight: collapsed ? '0' : 'var(--space-3)',
+            paddingTop: 'var(--space-2)',
+            paddingBottom: 'var(--space-2)',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            gap: 'var(--space-3)',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-xs)',
+            fontWeight: isDashboardActive ? 'var(--font-bold)' : 'var(--font-medium)',
+            backgroundColor: isDashboardActive ? 'var(--color-primary-subtle)' : 'transparent',
+            color: isDashboardActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+          }}
+          onMouseEnter={(e) => {
+            if (!isDashboardActive) {
+              e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!isDashboardActive) {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = 'var(--text-secondary)';
+            }
+          }}
+          title={collapsed ? 'Dashboard' : undefined}
+        >
+          <FontAwesomeIcon icon={faChartSimple} className="w-3.5 h-3.5 flex-none" />
+          {!collapsed && <span>Dashboard</span>}
+        </Link>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center transition-all cursor-pointer"
-              style={{
-                paddingLeft: collapsed ? '0' : 'var(--space-3)',
-                paddingRight: collapsed ? '0' : 'var(--space-3)',
-                paddingTop: 'var(--space-2)',
-                paddingBottom: 'var(--space-2)',
-                justifyContent: collapsed ? 'center' : 'flex-start',
-                gap: 'var(--space-3)',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 'var(--text-xs)',
-                fontWeight: isActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                backgroundColor: isActive ? 'var(--color-primary-subtle)' : 'transparent',
-                color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                }
-              }}
-              title={collapsed ? item.label : undefined}
-            >
-              <FontAwesomeIcon icon={item.icon} className="w-3.5 h-3.5 flex-none" />
-              {!collapsed && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
+        {/* 2. Outreach Expandable Accordion (for both Admin and Editor) */}
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              if (collapsed) {
+                onToggle();
+                setOutreachOpen(true);
+              } else {
+                setOutreachOpen((prev) => !prev);
+              }
+            }}
+            className="w-full flex items-center transition-all cursor-pointer"
+            style={{
+              paddingLeft: collapsed ? '0' : 'var(--space-3)',
+              paddingRight: collapsed ? '0' : 'var(--space-3)',
+              paddingTop: 'var(--space-2)',
+              paddingBottom: 'var(--space-2)',
+              justifyContent: collapsed ? 'center' : 'space-between',
+              borderRadius: 'var(--radius-md)',
+              fontSize: 'var(--text-xs)',
+              fontWeight: isOutreachActive ? 'var(--font-bold)' : 'var(--font-medium)',
+              backgroundColor: isOutreachActive && !outreachOpen ? 'var(--color-primary-subtle)' : 'transparent',
+              color: isOutreachActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = isOutreachActive && !outreachOpen ? 'var(--color-primary-subtle)' : 'transparent';
+              e.currentTarget.style.color = isOutreachActive ? 'var(--color-primary)' : 'var(--text-secondary)';
+            }}
+            title={collapsed ? 'Outreach' : undefined}
+          >
+            <div className="flex items-center gap-3">
+              <FontAwesomeIcon icon={faPaperPlane} className="w-3.5 h-3.5 flex-none" />
+              {!collapsed && <span>Outreach</span>}
+            </div>
+            {!collapsed && (
+              <FontAwesomeIcon
+                icon={faChevronDown}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
+                  outreachOpen ? 'rotate-180' : ''
+                }`}
+              />
+            )}
+          </button>
+
+          {/* Sub-items under Outreach */}
+          {(!collapsed && outreachOpen) && (
+            <div className="pl-4 pt-1 flex flex-col gap-0.5 border-l ml-4 my-1" style={{ borderColor: 'var(--border-subtle)' }}>
+              {/* Lead Pipeline (for both Admin & Editor) */}
+              <Link
+                href="/dashboard/pipeline"
+                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
+                style={{
+                  fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                  backgroundColor: isPipelineActive ? 'var(--color-primary-subtle)' : 'transparent',
+                  color: isPipelineActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isPipelineActive) {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isPipelineActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-secondary)';
+                  }
+                }}
+              >
+                <FontAwesomeIcon icon={faTableColumns} className="w-3 h-3 flex-none" />
+                <span>Lead Pipeline</span>
+              </Link>
+
+              {/* Editor Pipeline (Admin/Owner view) */}
+              {canManageUsers && (
+                <Link
+                  href="/dashboard/editors"
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
+                  style={{
+                    fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                    backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
+                    color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isEditorsActive) {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isEditorsActive) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                      e.currentTarget.style.color = 'var(--text-secondary)';
+                    }
+                  }}
+                >
+                  <FontAwesomeIcon icon={faUsers} className="w-3 h-3 flex-none" />
+                  <span>Editor Pipeline</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
       </nav>
+
+      {/* Bottom Side Button: Team & Access Settings (Super Admin / Agency Owner only) */}
+      {canManageUsers && (
+        <div
+          className="border-t"
+          style={{
+            padding: 'var(--space-2)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <Link
+            href="/dashboard/users"
+            className="flex items-center transition-all cursor-pointer"
+            style={{
+              paddingLeft: collapsed ? '0' : 'var(--space-3)',
+              paddingRight: collapsed ? '0' : 'var(--space-3)',
+              paddingTop: 'var(--space-2)',
+              paddingBottom: 'var(--space-2)',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: 'var(--space-3)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: 'var(--text-xs)',
+              fontWeight: isUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',
+              backgroundColor: isUsersActive ? 'var(--color-primary-subtle)' : 'transparent',
+              color: isUsersActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+            }}
+            onMouseEnter={(e) => {
+              if (!isUsersActive) {
+                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                e.currentTarget.style.color = 'var(--text-primary)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!isUsersActive) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
+              }
+            }}
+            title={collapsed ? 'User Settings' : undefined}
+          >
+            <FontAwesomeIcon icon={faUserGear} className="w-3.5 h-3.5 flex-none" />
+            {!collapsed && <span>User Settings</span>}
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }

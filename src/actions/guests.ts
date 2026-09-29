@@ -218,7 +218,7 @@ export async function createGuestAction(guestData: Partial<Guest>): Promise<{ su
 }
 
 /**
- * Update a Guest (Direct update for Admin, Change Request for Editor)
+ * Update a Guest (Direct update for all agency users)
  */
 export async function updateGuestAction(
   guestId: string,
@@ -237,44 +237,14 @@ export async function updateGuestAction(
     return { success: false, error: 'No agency found' };
   }
 
-  if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
-    const { data, error } = await supabase
-      .from('guests')
-      .update({
-        ...updatedFields,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', guestId)
-      .eq('agency_id', profile.agency_id)
-      .select()
-      .single();
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard');
-    return { success: true, data };
-  }
-
-  // Editor staging proposal
   const { data, error } = await supabase
-    .from('change_requests')
-    .insert([
-      {
-        agency_id: profile.agency_id,
-        guest_id: guestId,
-        author_id: user.id,
-        action_type: 'UPDATE',
-        proposed_data: updatedFields,
-        diff_summary: Object.keys(updatedFields).reduce((acc, key) => {
-          acc[key] = { from: 'previous', to: (updatedFields as Record<string, unknown>)[key] };
-          return acc;
-        }, {} as Record<string, { from: unknown; to: unknown }>),
-        status: 'pending',
-      },
-    ])
+    .from('guests')
+    .update({
+      ...updatedFields,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', guestId)
+    .eq('agency_id', profile.agency_id)
     .select()
     .single();
 
@@ -283,6 +253,8 @@ export async function updateGuestAction(
   }
 
   revalidatePath('/dashboard/pipeline');
+  revalidatePath('/dashboard/editors');
+  revalidatePath('/dashboard');
   return { success: true, data };
 }
 
@@ -400,26 +372,23 @@ export async function bulkUpdateGuestsAction(
     return { success: false, error: 'No agency found' };
   }
 
-  if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
-    const { error } = await supabase
-      .from('guests')
-      .update({
-        ...updatedFields,
-        updated_at: new Date().toISOString(),
-      })
-      .in('id', guestIds)
-      .eq('agency_id', profile.agency_id);
+  const { error } = await supabase
+    .from('guests')
+    .update({
+      ...updatedFields,
+      updated_at: new Date().toISOString(),
+    })
+    .in('id', guestIds)
+    .eq('agency_id', profile.agency_id);
 
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard');
-    return { success: true };
+  if (error) {
+    return { success: false, error: error.message };
   }
 
-  return { success: false, error: 'Unauthorized action' };
+  revalidatePath('/dashboard/pipeline');
+  revalidatePath('/dashboard/editors');
+  revalidatePath('/dashboard');
+  return { success: true };
 }
 
 /**
@@ -696,4 +665,14 @@ export async function bulkImportGuestsAction(
     data: (data || []) as Guest[],
     updatedSetTime: updatedSetTime || undefined,
   };
+}
+
+/**
+ * Get current user profile and role
+ */
+export async function getCurrentUserProfileAction(): Promise<Profile | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  return await getOrCreateProfile(supabase, user);
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { getGuestsAction } from '@/actions/guests';
+import { getGuestsAction, getCurrentUserProfileAction } from '@/actions/guests';
 import { redirect } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -17,7 +17,13 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const guests = await getGuestsAction();
+  const [allGuests, profile] = await Promise.all([
+    getGuestsAction(),
+    getCurrentUserProfileAction(),
+  ]);
+
+  const isEditor = profile?.role === 'editor' || profile?.role === 'client';
+  const guests = isEditor ? allGuests.filter((g) => g.outreach_channel === 'sample') : allGuests;
 
   // Metrics
   const totalLeads = guests.length;
@@ -220,7 +226,7 @@ export default async function DashboardPage() {
                   color: 'var(--text-primary)',
                 }}
               >
-                Admin Quick Actions
+                {isEditor ? 'Editor Quick Actions' : 'Admin Quick Actions'}
               </h2>
             </div>
             <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: 'var(--space-4)' }}>
@@ -253,9 +259,9 @@ export default async function DashboardPage() {
               color: 'var(--color-primary)',
             }}
           >
-            <p className="font-bold">⚡ Admin Control Active</p>
+            <p className="font-bold">{isEditor ? '⚡ Editor Mode Active' : '⚡ Admin Control Active'}</p>
             <p className="text-[11px] mt-0.5 opacity-80">
-              Direct live publish enabled for all database mutations.
+              {isEditor ? 'Viewing assigned sample edit leads and pipelines.' : 'Direct live publish enabled for all database mutations.'}
             </p>
           </div>
         </div>

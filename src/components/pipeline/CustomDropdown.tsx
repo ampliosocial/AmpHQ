@@ -18,8 +18,11 @@ interface CustomDropdownProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  buttonClassName?: string;
   isStatus?: boolean;
   width?: string;
+  size?: 'sm' | 'md';
+  minMenuWidth?: string;
 }
 
 export default function CustomDropdown({
@@ -28,8 +31,11 @@ export default function CustomDropdown({
   onChange,
   placeholder,
   className = '',
+  buttonClassName = '',
   isStatus = false,
   width,
+  size = 'sm',
+  minMenuWidth,
 }: CustomDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -37,7 +43,7 @@ export default function CustomDropdown({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const selectedOption = options.find((opt) => opt.value === value) || options[0];
+  const selectedOption = options.find((opt) => opt.value === value) || (placeholder ? undefined : options[0]);
 
   useEffect(() => {
     setMounted(true);
@@ -105,7 +111,9 @@ export default function CustomDropdown({
   };
 
   const isColored = isStatus && selectedOption?.bg && selectedOption?.color;
-  const buttonWidth = width || (isStatus ? '108px' : '135px');
+  const isMd = size === 'md';
+  const defaultWidth = width || (isStatus ? 'clamp(76px, 5.5vw, 96px)' : 'clamp(92px, 7vw, 120px)');
+  const buttonWidth = isMd ? width || '100%' : defaultWidth;
 
   return (
     <div className={`relative inline-block text-left ${className}`}>
@@ -113,23 +121,30 @@ export default function CustomDropdown({
         ref={buttonRef}
         type="button"
         onClick={toggleDropdown}
-        className={`inline-flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold transition-all cursor-pointer select-none hover:shadow-sm ${
+        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all cursor-pointer select-none hover:shadow-sm ${
+          isMd ? 'px-3 py-2 text-xs' : 'px-1.5 sm:px-2 py-0.5 sm:py-1'
+        } ${
           isColored
             ? 'hover:brightness-95'
             : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-focus)]'
-        } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--border-focus)]' : ''}`}
+        } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--border-focus)]' : ''} ${buttonClassName}`}
         style={{
           backgroundColor: isColored ? selectedOption.bg : 'var(--bg-app)',
-          borderColor: isColored ? 'transparent' : 'var(--border-subtle)',
-          color: isColored ? selectedOption.color : 'var(--text-secondary)',
+          borderColor: isColored
+            ? selectedOption.value === 'new' || selectedOption.value === 'passed'
+              ? 'var(--border-subtle)'
+              : 'transparent'
+            : 'var(--border-subtle)',
+          color: isColored ? selectedOption.color : selectedOption ? 'var(--text-primary)' : 'var(--text-muted)',
           width: buttonWidth,
-          minWidth: buttonWidth,
+          minWidth: isMd ? undefined : buttonWidth,
+          fontSize: isMd ? 'var(--text-xs)' : 'clamp(9.5px, 0.65vw + 2px, 11.5px)',
         }}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder || 'Select'}</span>
         <FontAwesomeIcon
           icon={faChevronDown}
-          className={`w-2 h-2 opacity-60 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-1.5 h-1.5 sm:w-2 sm:h-2 opacity-60 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -137,10 +152,13 @@ export default function CustomDropdown({
         createPortal(
           <div
             ref={menuRef}
-            className="fixed w-48 z-[9999] rounded-[var(--radius-lg)] border shadow-2xl p-1.5 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+            className="fixed z-[9999] rounded-[var(--radius-lg)] border shadow-2xl p-1.5 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,
+              minWidth: minMenuWidth || (isMd ? `${buttonRef.current?.offsetWidth || 192}px` : '12rem'),
+              width: isMd ? `${buttonRef.current?.offsetWidth || 192}px` : undefined,
+              maxWidth: '90vw',
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
               boxShadow: '0 12px 28px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',

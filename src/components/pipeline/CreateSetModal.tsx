@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faLayerGroup, faPlus } from '@fortawesome/free-solid-svg-icons';
-import { LeadSet } from '@/types/crm';
+import { faXmark, faLayerGroup, faPlus, faFileCsv, faUpload, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 interface CreateSetModalProps {
   isOpen: boolean;
   nextSetNumber: number;
   onClose: () => void;
-  onSubmit: (setName: string, creatorName?: string) => Promise<void>;
+  onSubmit: (setName: string, creatorName?: string, csvFile?: File) => Promise<void>;
 }
 
 export default function CreateSetModal({
@@ -20,9 +19,30 @@ export default function CreateSetModal({
 }: CreateSetModalProps) {
   const [setName, setSetName] = useState('');
   const [creatorName, setCreatorName] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      // If set name is empty, suggest set name from file name
+      if (!setName.trim()) {
+        const suggestedName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+        setSetName(suggestedName.charAt(0).toUpperCase() + suggestedName.slice(1));
+      }
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +50,10 @@ export default function CreateSetModal({
 
     setLoading(true);
     try {
-      await onSubmit(finalName, creatorName.trim() || undefined);
+      await onSubmit(finalName, creatorName.trim() || undefined, selectedFile || undefined);
+      setSelectedFile(null);
+      setSetName('');
+      setCreatorName('');
       onClose();
     } finally {
       setLoading(false);
@@ -85,7 +108,7 @@ export default function CreateSetModal({
               type="text"
               value={setName}
               onChange={(e) => setSetName(e.target.value)}
-              placeholder="e.g. Fintech Founders Batch 1"
+              placeholder="e.g. Q3 Outreach Batch"
               required
               className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
               style={{
@@ -104,7 +127,7 @@ export default function CreateSetModal({
               type="text"
               value={creatorName}
               onChange={(e) => setCreatorName(e.target.value)}
-              placeholder="e.g. Alex (Agency Admin)"
+              placeholder="Enter creator name"
               className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
               style={{
                 backgroundColor: 'var(--bg-app)',
@@ -112,6 +135,61 @@ export default function CreateSetModal({
                 color: 'var(--text-primary)',
               }}
             />
+          </div>
+
+          {/* Import CSV into this Set */}
+          <div>
+            <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+              Import Leads (Optional CSV)
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv"
+              onChange={handleFileChange}
+              className="hidden"
+              id="set-modal-csv-upload"
+            />
+            {!selectedFile ? (
+              <label
+                htmlFor="set-modal-csv-upload"
+                className="flex items-center justify-center gap-2 w-full p-2.5 border border-dashed rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-all hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)]/20"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-app)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <FontAwesomeIcon icon={faUpload} className="w-3 h-3 text-[var(--color-primary)]" />
+                <span>Choose a CSV file to import into this set</span>
+              </label>
+            ) : (
+              <div
+                className="flex items-center justify-between p-2 px-3 border rounded-[var(--radius-md)] text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <div className="flex items-center gap-2 truncate min-w-0">
+                  <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                    {selectedFile.name}
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)] flex-shrink-0">
+                    ({(selectedFile.size / 1024).toFixed(1)} KB)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveFile}
+                  className="p-1 text-[var(--text-muted)] hover:text-red-500 rounded cursor-pointer"
+                  title="Remove file"
+                >
+                  <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                </button>
+              </div>
+            )}
           </div>
 
           <div
@@ -161,7 +239,7 @@ export default function CreateSetModal({
               }}
             >
               <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
-              <span>{loading ? 'Creating...' : 'Create Set'}</span>
+              <span>{loading ? 'Creating...' : selectedFile ? 'Create & Import' : 'Create Set'}</span>
             </button>
           </div>
         </form>

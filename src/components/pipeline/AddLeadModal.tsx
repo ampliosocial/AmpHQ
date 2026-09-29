@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ICP_TIERS, OUTREACH_CHANNELS } from '@/lib/constants';
+import CustomDropdown from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
@@ -117,7 +118,7 @@ export default function AddLeadModal({
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="e.g. Alex Hormozi"
+              placeholder="Enter full name"
               className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
               style={{
                 backgroundColor: 'var(--bg-app)',
@@ -136,7 +137,7 @@ export default function AddLeadModal({
               name="company"
               value={formData.company}
               onChange={handleChange}
-              placeholder="e.g. Acquisition.com"
+              placeholder="Enter company or channel name"
               className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
               style={{
                 backgroundColor: 'var(--bg-app)',
@@ -156,7 +157,7 @@ export default function AddLeadModal({
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="guest@domain.com"
+                placeholder="name@example.com"
                 className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
                 style={{
                   backgroundColor: 'var(--bg-app)',
@@ -233,24 +234,16 @@ export default function AddLeadModal({
               <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
                 Target Set (Sheet / Group)
               </label>
-              <select
-                name="set_id"
+              <CustomDropdown
                 value={formData.set_id}
-                onChange={handleChange}
-                className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <option value="">(No Set / Unassigned)</option>
-                {sets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.set_name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: '(No Set / Unassigned)' },
+                  ...sets.map((s) => ({ value: s.id, label: s.set_name })),
+                ]}
+                onChange={(val) => setFormData((prev) => ({ ...prev, set_id: val }))}
+                size="md"
+                className="w-full"
+              />
             </div>
           )}
 
@@ -259,46 +252,26 @@ export default function AddLeadModal({
               <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
                 ICP Tier
               </label>
-              <select
-                name="icp_tier"
+              <CustomDropdown
                 value={formData.icp_tier}
-                onChange={handleChange}
-                className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {ICP_TIERS.map((tier) => (
-                  <option key={tier.value} value={tier.value}>
-                    {tier.label}
-                  </option>
-                ))}
-              </select>
+                options={ICP_TIERS}
+                onChange={(val) => setFormData((prev) => ({ ...prev, icp_tier: val }))}
+                size="md"
+                className="w-full"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
                 Outreach Strategy
               </label>
-              <select
-                name="outreach_channel"
+              <CustomDropdown
                 value={formData.outreach_channel}
-                onChange={handleChange}
-                className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {OUTREACH_CHANNELS.map((ch) => (
-                  <option key={ch.value} value={ch.value}>
-                    {ch.label}
-                  </option>
-                ))}
-              </select>
+                options={OUTREACH_CHANNELS}
+                onChange={(val) => setFormData((prev) => ({ ...prev, outreach_channel: val }))}
+                size="md"
+                className="w-full"
+              />
             </div>
           </div>
 

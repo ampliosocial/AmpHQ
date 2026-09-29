@@ -8,7 +8,7 @@ export interface AuthActionResult {
   success?: boolean;
 }
 
-const AUTH_DOMAIN = '@feelzfilms.internal';
+const AUTH_DOMAIN = '@feelzfilms.com';
 
 function normalizeAuthIdentifier(input: string): string {
   const trimmed = input.trim().toLowerCase();

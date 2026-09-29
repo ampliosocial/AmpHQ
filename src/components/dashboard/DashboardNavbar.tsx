@@ -11,23 +11,48 @@ import {
   faCheck,
   faUser,
   faMagnifyingGlass,
+  faBars,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface NavbarProps {
   username: string;
   email: string;
+  onOpenMobileSidebar?: () => void;
 }
 
-export default function DashboardNavbar({ username, email }: NavbarProps) {
+export default function DashboardNavbar({ username, email, onOpenMobileSidebar }: NavbarProps) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setProfileOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    closeTimerRef.current = setTimeout(() => {
+      setProfileOpen(false);
+    }, 250);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.includes('/editors')) return 'Editor Pipeline';
+    if (pathname.includes('/users')) return 'User & Team Settings';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
     if (pathname.includes('/dashboard')) return 'Dashboard';
     return 'Workspace';
@@ -85,12 +110,22 @@ export default function DashboardNavbar({ username, email }: NavbarProps) {
         height: '52px',
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
-        paddingLeft: 'var(--space-6)',
-        paddingRight: 'var(--space-6)',
+        paddingLeft: 'var(--space-4)',
+        paddingRight: 'var(--space-4)',
       }}
     >
-      {/* 1. Left: Dynamic Page Title */}
-      <div className="flex items-center gap-2">
+      {/* 1. Left: Mobile Hamburger & Dynamic Page Title */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {onOpenMobileSidebar && (
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            className="md:hidden p-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer flex items-center justify-center"
+            title="Open Menu"
+          >
+            <FontAwesomeIcon icon={faBars} className="w-4 h-4" />
+          </button>
+        )}
         <h1
           style={{
             fontSize: 'var(--text-sm)',
@@ -104,13 +139,14 @@ export default function DashboardNavbar({ username, email }: NavbarProps) {
       </div>
 
       {/* 2. Center / Right: Search Bar & Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Search Bar */}
         <div
-          className="flex items-center transition-all focus-within:ring-1"
+          className="hidden sm:flex items-center transition-all focus-within:ring-1"
           style={{
             height: '32px',
-            width: '260px',
+            width: '200px',
+            maxWidth: '260px',
             backgroundColor: 'var(--bg-app)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-md)',
@@ -137,7 +173,7 @@ export default function DashboardNavbar({ username, email }: NavbarProps) {
             }}
           />
           <kbd
-            className="hidden sm:inline-flex items-center justify-center font-mono select-none"
+            className="hidden md:inline-flex items-center justify-center font-mono select-none"
             style={{
               fontSize: '10px',
               padding: '1px 5px',
@@ -204,128 +240,89 @@ export default function DashboardNavbar({ username, email }: NavbarProps) {
             )}
           </button>
 
-          {/* 3. Profile Button */}
-          <div className="relative" ref={dropdownRef}>
+          {/* 3. Profile Button & Minimal Popover Card */}
+          <div
+            className="relative"
+            ref={dropdownRef}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
             <button
               type="button"
-              onClick={() => setProfileOpen(!profileOpen)}
+              onClick={() => {
+                if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+                setProfileOpen(!profileOpen);
+              }}
               style={{
                 ...navBtnStyle,
                 ...(profileOpen ? { backgroundColor: 'var(--bg-surface-hover)', color: 'var(--text-primary)' } : {}),
               }}
-              className="hover:text-[var(--text-primary)]"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                e.currentTarget.style.color = 'var(--text-primary)';
-              }}
-              onMouseLeave={(e) => {
-                if (!profileOpen) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                }
-              }}
+              className="hover:text-[var(--text-primary)] cursor-pointer"
               title={`Profile (@${username})`}
             >
               <FontAwesomeIcon icon={faUser} className="w-3.5 h-3.5" />
             </button>
 
-            {/* Profile Dropdown Menu */}
+            {/* Profile Dropdown Menu Card (with invisible hover bridge) */}
             {profileOpen && (
-              <div
-                className="absolute right-0 border z-50 animate-in fade-in zoom-in-95 duration-100"
-                style={{
-                  marginTop: 'var(--space-2)',
-                  width: '14rem',
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  borderRadius: 'var(--radius-lg)',
-                  boxShadow: 'var(--shadow-md)',
-                  padding: 'var(--space-1)',
-                }}
-              >
+              <div className="absolute right-0 top-full pt-1.5 z-50">
                 <div
-                  className="border-b"
+                  className="border animate-in fade-in zoom-in-95 duration-100"
                   style={{
-                    padding: 'var(--space-2) var(--space-3)',
+                    width: '11rem',
+                    backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
+                    borderRadius: 'var(--radius-lg)',
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                    padding: 'var(--space-1)',
                   }}
                 >
-                  <p
-                    className="truncate"
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      fontWeight: 'var(--font-bold)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    @{username}
-                  </p>
-                  <p
-                    className="truncate"
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {email}
-                  </p>
-                </div>
-
-                <div style={{ padding: 'var(--space-1)' }}>
+                  {/* Username Header */}
                   <div
-                    className="flex items-center justify-between"
+                    className="border-b"
                     style={{
-                      padding: 'var(--space-1) var(--space-2)',
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--text-secondary)',
+                      padding: 'var(--space-2) var(--space-3)',
+                      borderColor: 'var(--border-subtle)',
                     }}
                   >
-                    <span>Role</span>
-                    <span
+                    <p
+                      className="truncate"
                       style={{
-                        backgroundColor: 'var(--color-primary-subtle)',
-                        color: 'var(--color-primary)',
-                        borderRadius: 'var(--radius-sm)',
-                        padding: '2px 6px',
                         fontSize: 'var(--text-xs)',
                         fontWeight: 'var(--font-bold)',
+                        color: 'var(--text-primary)',
                       }}
                     >
-                      Admin
-                    </span>
+                      @{username}
+                    </p>
                   </div>
-                </div>
 
-                <div
-                  className="border-t"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    paddingTop: 'var(--space-1)',
-                  }}
-                >
-                  <form action={logoutAction}>
-                    <button
-                      type="submit"
-                      className="w-full flex items-center transition-colors cursor-pointer"
-                      style={{
-                        gap: 'var(--space-2)',
-                        padding: 'var(--space-2) var(--space-3)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: 'var(--text-xs)',
-                        fontWeight: 'var(--font-semibold)',
-                        color: '#ef4444',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                    >
-                      <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5 h-3.5" />
-                      <span>Sign out</span>
-                    </button>
-                  </form>
+                  {/* Logout Button */}
+                  <div style={{ paddingTop: 'var(--space-1)' }}>
+                    <form action={logoutAction}>
+                      <button
+                        type="submit"
+                        className="w-full flex items-center transition-colors cursor-pointer"
+                        style={{
+                          gap: 'var(--space-2)',
+                          padding: 'var(--space-2) var(--space-3)',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: 'var(--text-xs)',
+                          fontWeight: 'var(--font-semibold)',
+                          color: '#ef4444',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5 h-3.5" />
+                        <span>Log out</span>
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </div>
             )}

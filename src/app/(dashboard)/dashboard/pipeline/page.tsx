@@ -1,14 +1,23 @@
 import React from 'react';
-import { getGuestsAction, getLeadSetsAction } from '@/actions/guests';
+import { getGuestsAction, getLeadSetsAction, getCurrentUserProfileAction } from '@/actions/guests';
 import LeadPipelineView from '@/components/pipeline/LeadPipelineView';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PipelinePage() {
-  const [guests, sets] = await Promise.all([
+  const [guests, sets, profile] = await Promise.all([
     getGuestsAction(),
     getLeadSetsAction(),
+    getCurrentUserProfileAction(),
   ]);
 
-  return <LeadPipelineView initialGuests={guests} initialSets={sets} />;
+  const userRole = profile?.role || 'agency_owner';
+
+  return (
+    <LeadPipelineView
+      initialGuests={guests}
+      initialSets={sets}
+      currentUserRole={userRole}
+    />
+  );
 }

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getCurrentUserProfileAction } from '@/actions/guests';
 import DashboardClientLayout from '@/components/dashboard/DashboardClientLayout';
 
 export default async function DashboardLayout({
@@ -16,11 +17,19 @@ export default async function DashboardLayout({
     redirect('/login');
   }
 
+  const profile = await getCurrentUserProfileAction();
   const rawEmail = user.email || 'user@feelzfilms.internal';
   const username = rawEmail.includes('@') ? rawEmail.split('@')[0] : rawEmail;
+  const userRole = profile?.role || 'agency_owner';
+  const canManageUsers = userRole === 'super_admin' || userRole === 'agency_owner';
 
   return (
-    <DashboardClientLayout username={username} email={rawEmail}>
+    <DashboardClientLayout
+      username={username}
+      email={rawEmail}
+      userRole={userRole}
+      canManageUsers={canManageUsers}
+    >
       {children}
     </DashboardClientLayout>
   );
