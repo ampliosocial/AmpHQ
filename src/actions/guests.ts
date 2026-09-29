@@ -114,18 +114,24 @@ export async function getGuestsAction(): Promise<Guest[]> {
     return [];
   }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('guests')
     .select('*')
-    .eq('agency_id', profile.agency_id)
-    .order('created_at', { ascending: false });
+    .eq('agency_id', profile.agency_id);
+
+  // If editor or client, only fetch leads assigned to them (e.g. sample edits)
+  if (profile.role === 'editor' || profile.role === 'client') {
+    query = query.eq('outreach_channel', 'sample');
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     console.error('Error fetching guests:', error);
     return [];
   }
 
-  return (data || []).map((g) => ({
+  return (data || []).map((g: any) => ({
     ...g,
     touches: Array.isArray(g.touches) ? g.touches : [],
   }));

@@ -158,14 +158,17 @@ export default function LeadPipelineView({
 
   const PAGE_SIZE = 30;
 
+  // Base dataset visible for the current role
+  const baseVisibleGuests = useMemo(() => {
+    if (isEditor) {
+      return guests.filter((g) => g.outreach_channel === 'sample');
+    }
+    return guests;
+  }, [guests, isEditor]);
+
   // Filtered leads
   const filteredGuests = useMemo(() => {
-    return guests.filter((guest) => {
-      // For editors/clients: only show data marked as sample edit
-      if (isEditor && guest.outreach_channel !== 'sample') {
-        return false;
-      }
-
+    return baseVisibleGuests.filter((guest) => {
       // Set Filter
       if (selectedSetId !== 'all') {
         if (selectedSetId === 'unassigned') {
@@ -201,7 +204,7 @@ export default function LeadPipelineView({
       }
       return true;
     });
-  }, [guests, selectedSetId, activeTab, statusFilter, icpFilter, searchQuery, isEditor]);
+  }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, searchQuery]);
 
   // Reset page when filters change
   React.useEffect(() => {
@@ -1612,7 +1615,7 @@ export default function LeadPipelineView({
           }}
         >
           <span>
-            Showing {filteredGuests.length} of {guests.length} leads
+            Showing {filteredGuests.length} of {baseVisibleGuests.length} leads
           </span>
           {selectedIds.length > 0 && (
             <span style={{ color: 'var(--color-primary)', fontWeight: 'bold' }}>
