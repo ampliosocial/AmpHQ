@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { loginAction } from '@/actions/auth';
-import { Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faLock, faUser, faArrowRight, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -12,13 +13,16 @@ export default function LoginPage() {
     e.preventDefault();
     setErrorMessage(null);
     setLoading(true);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const res = await loginAction(formData);
 
-    const formData = new FormData(e.currentTarget);
-    const res = await loginAction(formData);
-
-    if (res?.error) {
-      setErrorMessage(res.error);
-      setLoading(false);
+      if (res?.error) {
+        setErrorMessage(res.error);
+        setLoading(false);
+      }
+    } catch {
+      // In case of client-side navigation or redirect
     }
   }
 
@@ -35,7 +39,7 @@ export default function LoginPage() {
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-xl)] p-6 shadow-[var(--shadow-xl)]">
           {errorMessage && (
             <div className="mb-4 p-3 rounded-[var(--radius-lg)] bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 flex-none mt-0.5 text-rose-500" />
+              <FontAwesomeIcon icon={faCircleExclamation} className="w-3.5 h-3.5 flex-none mt-0.5 text-rose-500" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -46,7 +50,10 @@ export default function LoginPage() {
                 Username
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <FontAwesomeIcon
+                  icon={faUser}
+                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
                 <input
                   id="username"
                   name="username"
@@ -66,7 +73,10 @@ export default function LoginPage() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <FontAwesomeIcon
+                  icon={faLock}
+                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
                 <input
                   id="password"
                   name="password"
@@ -85,7 +95,7 @@ export default function LoginPage() {
               className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-50 text-[var(--btn-primary-text)] text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm"
             >
               <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
             </button>
           </form>
         </div>

@@ -20,9 +20,24 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface LeadSet {
+  id: string;
+  agency_id: string;
+  set_name: string;
+  set_number: number;
+  created_by?: string;
+  creator_name?: string;
+  created_at: string;
+  updated_at: string;
+  lead_count?: number;
+}
+
 export interface Guest {
   id: string;
   agency_id: string;
+  set_id?: string | null;
+  set_name?: string | null;
+  set_number?: number | null;
   name: string;
   company: string;
   website: string;

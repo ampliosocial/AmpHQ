@@ -2,40 +2,37 @@
 
 @layer base {
   :root {
-    /* Brand Accent Tokens (Electric Royal Blue) */
+    /* Brand Tokens (Primary Accent) */
     --color-primary: #2a56e8;
     --color-primary-hover: #2244b8;
     --color-primary-subtle: #eef2ff;
     --text-brand: #2a56e8;
-
-    /* Light Theme Layout */
-    --bg-app: #ffffff;
-    --bg-surface: #f9fafb;
-    --bg-surface-hover: #f3f4f6;
     
-    --border-subtle: #e5e7eb;
-    --border-strong: #0a0a0c;
+    /* Layout & Surface Backgrounds */
+    --bg-app: #f4f5f8;
+    --bg-surface: #ffffff;
+    --bg-surface-hover: #f9fafb;
+    
+    /* Borders (Only subtle, soft borders) */
+    --border-subtle: #e2e8f0;
     --border-focus: #2a56e8;
     
+    /* Typography */
     --text-primary: #0a0a0c;
     --text-secondary: #4b5563;
     --text-muted: #9ca3af;
     
+    /* Primary Button */
     --btn-primary-bg: #2a56e8;
     --btn-primary-text: #ffffff;
     --btn-primary-hover: #2244b8;
     
+    /* Secondary Button */
     --btn-secondary-bg: #ffffff;
     --btn-secondary-border: #d1d5db;
     --btn-secondary-hover: #f3f4f6;
 
-    --badge-active-bg: #2a56e8;
-    --badge-active-text: #ffffff;
-    --badge-pending-bg: #eef2ff;
-    --badge-pending-border: #c7d2fe;
-    --badge-pending-text: #2a56e8;
-
-    /* Spacing Tokens (4px / 8px Grid System) */
+    /* Spacing */
     --space-1: 0.25rem;  /* 4px */
     --space-2: 0.5rem;   /* 8px */
     --space-3: 0.75rem;  /* 12px */
@@ -45,7 +42,7 @@
     --space-12: 3rem;    /* 48px */
     --space-16: 4rem;    /* 64px */
 
-    /* Typography Sizes */
+    /* Font Sizes */
     --text-xs: 0.75rem;   /* 12px */
     --text-sm: 0.875rem;  /* 14px */
     --text-base: 1rem;    /* 16px */
@@ -55,7 +52,7 @@
     --text-3xl: 1.875rem; /* 30px */
     --text-4xl: 2.25rem;  /* 36px */
 
-    /* Typography Weights */
+    /* Font Weights */
     --font-regular: 400;
     --font-medium: 500;
     --font-semibold: 600;
@@ -63,59 +60,22 @@
     --font-extrabold: 800;
 
     /* Border Radius */
-    --radius-none: 0px;
     --radius-sm: 4px;
     --radius-md: 6px;
     --radius-lg: 8px;
     --radius-xl: 12px;
     --radius-full: 9999px;
 
-    /* Shadows & Elevation (Light Mode) */
+    /* Elevation Shadows */
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.12);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.20);
   }
+}
 
-  [data-theme="dark"] {
-    /* Dark Theme Overrides */
-    --color-primary: #2a56e8;
-    --color-primary-hover: #818cf8;
-    --color-primary-subtle: rgba(42, 86, 232, 0.15);
-    --text-brand: #a5b4fc;
-    
-    --bg-app: #0a0a0c;
-    --bg-surface: #111827;
-    --bg-surface-hover: #1f2937;
-    
-    --border-subtle: #1f2937;
-    --border-strong: #ffffff;
-    --border-focus: #2a56e8;
-    
-    --text-primary: #ffffff;
-    --text-secondary: #9ca3af;
-    --text-muted: #4b5563;
-    
-    --btn-primary-bg: #2a56e8;
-    --btn-primary-text: #ffffff;
-    --btn-primary-hover: #2244b8;
-    
-    --btn-secondary-bg: #111827;
-    --btn-secondary-border: #374151;
-    --btn-secondary-hover: #1f2937;
-
-    --badge-active-bg: #2a56e8;
-    --badge-active-text: #ffffff;
-    --badge-pending-bg: rgba(42, 86, 232, 0.15);
-    --badge-pending-border: #1e3a8a;
-    --badge-pending-text: #a5b4fc;
-
-    /* Shadows & Elevation (Dark Mode) */
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8);
-    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.9);
-  }
+* {
+  border-color: var(--border-subtle);
 }
 
 body {
@@ -140,4 +100,48 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
+}
+
+/* Custom Clean Select UI */
+.custom-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 0.85em 0.85em;
+  padding-right: 1.6rem;
+  transition: all 0.15s ease-in-out;
+}
+
+.custom-select:hover {
+  border-color: var(--color-primary);
+}
+
+.custom-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-subtle);
+}
+
+/* Table inline badge select */
+.table-badge-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.35rem center;
+  background-size: 0.7em 0.7em;
+  padding-right: 1.25rem;
+  transition: all 0.15s ease-in-out;
+}
+
+.table-badge-select:hover {
+  filter: brightness(0.96);
+}
+
+.table-badge-select:focus {
+  outline: none;
 }

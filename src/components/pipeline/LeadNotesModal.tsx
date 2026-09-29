@@ -1,0 +1,140 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faXmark,
+  faNoteSticky,
+  faCheck,
+} from '@fortawesome/free-solid-svg-icons';
+
+interface LeadNotesModalProps {
+  isOpen: boolean;
+  leadName: string;
+  leadCompany?: string;
+  initialNotes: string;
+  onClose: () => void;
+  onSave: (notes: string) => Promise<void>;
+}
+
+export default function LeadNotesModal({
+  isOpen,
+  leadName,
+  leadCompany,
+  initialNotes,
+  onClose,
+  onSave,
+}: LeadNotesModalProps) {
+  const [notes, setNotes] = useState(initialNotes);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setNotes(initialNotes || '');
+  }, [initialNotes, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await onSave(notes);
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+      <div
+        className="w-full max-w-lg rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center justify-between p-4 border-b"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center"
+              style={{
+                backgroundColor: 'var(--color-primary-subtle)',
+                color: 'var(--color-primary)',
+              }}
+            >
+              <FontAwesomeIcon icon={faNoteSticky} className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                Notes & Context
+              </h2>
+              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                {leadName} {leadCompany ? `(${leadCompany})` : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-md hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
+          <div>
+            <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+              Prospect Notes & Talking Points
+            </label>
+            <textarea
+              rows={6}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes..."
+              className="w-full text-xs p-3 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed"
+              style={{
+                backgroundColor: 'var(--bg-app)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          </div>
+
+          {/* Action Buttons */}
+          <div
+            className="flex items-center justify-end gap-2 pt-3 border-t"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: 'var(--color-primary)' }}
+            >
+              <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+              <span>{loading ? 'Saving...' : 'Save Notes'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

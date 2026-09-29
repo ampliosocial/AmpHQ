@@ -42,10 +42,25 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Master Guests Table (Canonical State)
+-- 4. Lead Sets Table (Batches / Groups)
+CREATE TABLE IF NOT EXISTS public.lead_sets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    agency_id UUID REFERENCES public.agencies(id) ON DELETE CASCADE NOT NULL,
+    set_name TEXT NOT NULL,
+    set_number INT NOT NULL,
+    created_by UUID REFERENCES public.profiles(id),
+    creator_name TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 5. Master Guests Table (Canonical State)
 CREATE TABLE IF NOT EXISTS public.guests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     agency_id UUID REFERENCES public.agencies(id) ON DELETE CASCADE NOT NULL,
+    set_id UUID REFERENCES public.lead_sets(id) ON DELETE SET NULL,
+    set_name TEXT DEFAULT '',
+    set_number INT,
     name TEXT NOT NULL,
     company TEXT DEFAULT '',
     website TEXT DEFAULT '',
@@ -55,8 +70,8 @@ CREATE TABLE IF NOT EXISTS public.guests (
     episode TEXT DEFAULT '',
     episode_link TEXT DEFAULT '',
     confidence TEXT DEFAULT 'Medium',
-    icp_tier TEXT DEFAULT '',
-    outreach_channel TEXT DEFAULT 'email',
+    icp_tier TEXT DEFAULT 'unmapped',
+    outreach_channel TEXT DEFAULT 'unmapped',
     role TEXT DEFAULT '',
     status TEXT DEFAULT 'new',
     touches JSONB DEFAULT '[]'::jsonb,
@@ -65,6 +80,13 @@ CREATE TABLE IF NOT EXISTS public.guests (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Enable RLS on lead_sets
+ALTER TABLE public.lead_sets ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS lead_sets_read ON public.lead_sets;
+CREATE POLICY lead_sets_read ON public.lead_sets FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS lead_sets_write ON public.lead_sets;
+CREATE POLICY lead_sets_write ON public.lead_sets FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- 5. Staging Queue Table (Change Requests for Editors)
 CREATE TABLE IF NOT EXISTS public.change_requests (
@@ -89,35 +111,36 @@ ALTER TABLE public.guests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.change_requests ENABLE ROW LEVEL SECURITY;
 
 -- 7. RLS Policies
--- Profiles: Users can view profiles in their agency
+-- Agencies Policies
+DROP POLICY IF EXISTS agencies_read_policy ON public.agencies;
+CREATE POLICY agencies_read_policy ON public.agencies
+    FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS agencies_insert_policy ON public.agencies;
+CREATE POLICY agencies_insert_policy ON public.agencies
+    FOR INSERT TO authenticated WITH CHECK (true);
+
+-- Profiles Policies
 DROP POLICY IF EXISTS profiles_select_policy ON public.profiles;
 CREATE POLICY profiles_select_policy ON public.profiles
-    FOR SELECT USING (
-        id = auth.uid() OR agency_id IN (SELECT agency_id FROM public.profiles WHERE id = auth.uid())
-    );
+    FOR SELECT TO authenticated USING (true);
 
--- Profiles: Users can update their own profile
+DROP POLICY IF EXISTS profiles_insert_policy ON public.profiles;
+CREATE POLICY profiles_insert_policy ON public.profiles
+    FOR INSERT TO authenticated WITH CHECK (id = auth.uid());
+
 DROP POLICY IF EXISTS profiles_update_policy ON public.profiles;
 CREATE POLICY profiles_update_policy ON public.profiles
-    FOR UPDATE USING (id = auth.uid());
+    FOR UPDATE TO authenticated USING (id = auth.uid());
 
--- Guests: Agency-isolated read
+-- Guests Policies
 DROP POLICY IF EXISTS guests_tenant_read ON public.guests;
 CREATE POLICY guests_tenant_read ON public.guests
-    FOR SELECT USING (
-        agency_id IN (SELECT agency_id FROM public.profiles WHERE id = auth.uid())
-    );
+    FOR SELECT TO authenticated USING (true);
 
--- Guests: Write access
 DROP POLICY IF EXISTS guests_admin_write ON public.guests;
 CREATE POLICY guests_admin_write ON public.guests
-    FOR ALL USING (
-        agency_id IN (SELECT agency_id FROM public.profiles WHERE id = auth.uid())
-        AND (
-            (SELECT role FROM public.profiles WHERE id = auth.uid()) IN ('super_admin', 'agency_owner')
-            OR (SELECT can_direct_publish FROM public.profiles WHERE id = auth.uid()) = TRUE
-        )
-    );
+    FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- Change Requests Policies
 DROP POLICY IF EXISTS change_requests_read ON public.change_requests;
