@@ -1,0 +1,37 @@
+export function isRealUrl(v?: string | null): boolean {
+  return /^https?:\/\//i.test((v || '').trim());
+}
+
+export function cleanLink(v?: string | null): string {
+  const str = (v || '').trim();
+  if (!str) return '';
+  if (isRealUrl(str)) return str;
+  const lower = str.toLowerCase();
+  const junkStarts = ['no', 'n/a', 'na', 'none', 'not confirmed', 'unconfirmed', 'tbd', '-', '--', 'unknown'];
+  for (const item of junkStarts) {
+    if (lower === item || lower.indexOf(item) === 0) return '';
+  }
+  return '';
+}
+
+export function nextGap(touchCount: number): number | null {
+  if (touchCount === 1) return 3;
+  if (touchCount === 2) return 4;
+  if (touchCount === 3) return 7;
+  return null;
+}
+
+export function lastTouch(touches: string[] = []): string | null {
+  if (!touches.length) return null;
+  return touches.reduce((a, b) => (new Date(b) > new Date(a) ? b : a));
+}
+
+export function isDue(touches: string[] = [], status: string): boolean {
+  const l = lastTouch(touches);
+  if (!l) return false;
+  if (status === 'closed' || status === 'passed') return false;
+  const gap = nextGap(touches.length);
+  if (gap === null) return false;
+  const days = (Date.now() - new Date(l).getTime()) / 86400000;
+  return days >= gap;
+}
