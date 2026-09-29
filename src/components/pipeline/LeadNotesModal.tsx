@@ -13,8 +13,9 @@ interface LeadNotesModalProps {
   leadName: string;
   leadCompany?: string;
   initialNotes: string;
+  readOnly?: boolean;
   onClose: () => void;
-  onSave: (notes: string) => Promise<void>;
+  onSave?: (notes: string) => Promise<void>;
 }
 
 export default function LeadNotesModal({
@@ -22,6 +23,7 @@ export default function LeadNotesModal({
   leadName,
   leadCompany,
   initialNotes,
+  readOnly = false,
   onClose,
   onSave,
 }: LeadNotesModalProps) {
@@ -36,6 +38,7 @@ export default function LeadNotesModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly || !onSave) return;
     setLoading(true);
     try {
       await onSave(notes);
@@ -93,18 +96,36 @@ export default function LeadNotesModal({
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
               Prospect Notes & Talking Points
             </label>
-            <textarea
-              rows={6}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes..."
-              className="w-full text-xs p-3 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed"
-              style={{
-                backgroundColor: 'var(--bg-app)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            />
+            {readOnly ? (
+              <div
+                className="w-full text-xs p-3 border rounded-[var(--radius-md)] leading-relaxed select-text min-h-[140px] whitespace-pre-wrap"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: notes.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
+                }}
+              >
+                {notes.trim() || 'No notes provided for this lead.'}
+              </div>
+            ) : (
+              <textarea
+                rows={6}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes..."
+                className="w-full text-xs p-3 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+            )}
+            {readOnly && (
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                View-only mode on the Editors table.
+              </p>
+            )}
           </div>
 
           {/* Action Buttons */}
@@ -121,17 +142,19 @@ export default function LeadNotesModal({
                 color: 'var(--text-secondary)',
               }}
             >
-              Cancel
+              {readOnly ? 'Close' : 'Cancel'}
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
-              style={{ backgroundColor: 'var(--color-primary)' }}
-            >
-              <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
-              <span>{loading ? 'Saving...' : 'Save Notes'}</span>
-            </button>
+            {!readOnly && onSave && (
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
+                style={{ backgroundColor: 'var(--color-primary)' }}
+              >
+                <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+                <span>{loading ? 'Saving...' : 'Save Notes'}</span>
+              </button>
+            )}
           </div>
         </form>
       </div>

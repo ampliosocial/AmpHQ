@@ -59,15 +59,16 @@ export default function DashboardClientLayout({
           collapsed ? 'md:ml-[60px]' : 'md:ml-[240px]'
         } ml-0`}
       >
-        {/* Streamlined Top Navbar with Hamburger Toggle */}
+        {/* Streamlined Top Navbar fixed at top */}
         <DashboardNavbar
           username={username}
           email={email}
+          collapsed={collapsed}
           onOpenMobileSidebar={() => setMobileOpen(true)}
         />
 
-        {/* Inner View Canvas */}
-        <main className="flex-1 w-full min-w-0 p-3 sm:p-4 md:p-6 overflow-x-hidden">
+        {/* Inner View Canvas with top padding for fixed navbar */}
+        <main className="flex-1 w-full min-w-0 p-3 sm:p-4 md:p-6 pt-[64px] sm:pt-[68px] md:pt-[76px] overflow-x-hidden">
           {children}
         </main>
       </div>

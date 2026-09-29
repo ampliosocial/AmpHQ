@@ -56,6 +56,7 @@ import {
   faXmark,
   faLink,
   faArrowUpRightFromSquare,
+  faUserTie,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   faYoutube,
@@ -67,21 +68,28 @@ interface LeadPipelineProps {
   initialGuests: Guest[];
   initialSets?: LeadSet[];
   currentUserRole?: UserRole;
+  isEditorPipeline?: boolean;
+  editorsList?: { id: string; name: string }[];
 }
 
 export default function LeadPipelineView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'agency_owner',
+  isEditorPipeline = false,
+  editorsList = [],
 }: LeadPipelineProps) {
-  const isEditor = currentUserRole === 'editor' || currentUserRole === 'client';
-  const canManageLeads = !isEditor; // Only Super Admin and Agency Owner can create/delete leads or sets
-  const activeStatuses = isEditor ? EDITOR_LEAD_STATUSES : LEAD_STATUSES;
+  const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'client';
+  const isEditorView = isActualEditor || isEditorPipeline;
+  // If owner/admin is viewing editor pipeline, links and notes are view-only
+  const isReadOnlyEditorTable = !isActualEditor && isEditorPipeline;
+  const canManageLeads = !isActualEditor && !isEditorPipeline; // Only Admin on Outreach pipeline can create/delete leads
+  const activeStatuses = isEditorView ? EDITOR_LEAD_STATUSES : LEAD_STATUSES;
 
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
   const [selectedSetId, setSelectedSetId] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState<string>(isEditor ? 'sample' : 'all');
+  const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [icpFilter, setIcpFilter] = useState('all');
@@ -99,32 +107,47 @@ export default function LeadPipelineView({
   const addLeadDropdownRef = useRef<HTMLDivElement>(null);
   const bulkImportInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync state with server-revalidated props
+  // Sync state with server-revalidated props without losing order or pending in-flight updates
   useEffect(() => {
-    setGuests(initialGuests);
+    setGuests((prev) => {
+      if (prev.length === 0) return initialGuests;
+      const initialMap = new Map(initialGuests.map((g) => [g.id, g]));
+      // Keep existing ordering and merge any updated fields from server
+      const updated = prev.map((g) => {
+        const serverGuest = initialMap.get(g.id);
+        return serverGuest ? { ...serverGuest, ...g, status: serverGuest.status, linkedin_status: serverGuest.linkedin_status, touches: serverGuest.touches, linkedin_touches: serverGuest.linkedin_touches, icp_tier: serverGuest.icp_tier, outreach_channel: serverGuest.outreach_channel, assigned_to: serverGuest.assigned_to, assigned_name: serverGuest.assigned_name, notes: serverGuest.notes, episode_link: serverGuest.episode_link } : g;
+      });
+      // Append any new leads that weren't in prev (e.g. created on another client/tab)
+      const existingIds = new Set(prev.map((g) => g.id));
+      const newlyAdded = initialGuests.filter((g) => !existingIds.has(g.id));
+      return newlyAdded.length > 0 ? [...newlyAdded, ...updated] : updated;
+    });
   }, [initialGuests]);
 
   useEffect(() => {
     setSets(initialSets);
   }, [initialSets]);
 
+  // Key storage namespace based on view
+  const storageKey = isEditorView ? 'greenroom_editor_selected_set_id' : 'greenroom_selected_set_id';
+
   // Restore selected set from localStorage on initial render
   useEffect(() => {
     try {
-      const savedSet = localStorage.getItem('greenroom_selected_set_id');
+      const savedSet = localStorage.getItem(storageKey);
       if (savedSet) {
         setSelectedSetId(savedSet);
       }
     } catch {
       // Ignore localStorage errors in private browsing
     }
-  }, []);
+  }, [storageKey]);
 
   // Update selectedSetId helper with localStorage persistence
   const handleSelectSet = (newSetId: string) => {
     setSelectedSetId(newSetId);
     try {
-      localStorage.setItem('greenroom_selected_set_id', newSetId);
+      localStorage.setItem(storageKey, newSetId);
     } catch {
       // Ignore
     }
@@ -156,15 +179,15 @@ export default function LeadPipelineView({
     });
   };
 
-  const PAGE_SIZE = 30;
+  const PAGE_SIZE = 20;
 
-  // Base dataset visible for the current role
+  // Base dataset visible for the current role / view
   const baseVisibleGuests = useMemo(() => {
-    if (isEditor) {
+    if (isEditorView) {
       return guests.filter((g) => g.outreach_channel === 'sample');
     }
     return guests;
-  }, [guests, isEditor]);
+  }, [guests, isEditorView]);
 
   // Filtered leads
   const filteredGuests = useMemo(() => {
@@ -309,7 +332,7 @@ export default function LeadPipelineView({
       actions: [
         {
           label: 'Cancel',
-          onClick: () => {},
+          onClick: () => { },
           variant: 'secondary',
         },
         {
@@ -695,54 +718,73 @@ export default function LeadPipelineView({
         ? guests.filter((g) => !g.set_id)
         : guests.filter((g) => g.set_id === selectedSetId);
 
-    if (isEditor) {
+    if (isEditorView) {
       scopedGuests = scopedGuests.filter((g) => g.outreach_channel === 'sample');
     }
 
     const total = scopedGuests.length;
-    const contacted = scopedGuests.filter(
-      (g) => g.status === 'contacted' || (g.touches && g.touches.length > 0)
+    const sent = scopedGuests.filter(
+      (g) => g.status === 'sent' || g.status === 'contacted' || (g.touches && g.touches.length > 0)
     ).length;
-    const replied = scopedGuests.filter((g) => g.status === 'replied').length;
+    const inTalk = scopedGuests.filter((g) => g.status === 'in-talk' || g.status === 'replied').length;
     const meetings = scopedGuests.filter((g) => g.status === 'meeting').length;
-    const closed = scopedGuests.filter((g) => g.status === 'closed').length;
+    const converted = scopedGuests.filter((g) => g.status === 'converted' || g.status === 'closed').length;
     const unmapped = scopedGuests.filter(
       (g) => !g.icp_tier || g.icp_tier === 'unmapped' || !g.outreach_channel || g.outreach_channel === 'unmapped'
     ).length;
 
-    // Follow up pending: leads in active pipeline (contacted / replied / new) that have fewer than 5 touches and not closed/passed
+    // Follow up pending: leads in active pipeline (sent / in-talk / new) that have fewer than 5 touches and not converted/rejected
     const followUpPending = scopedGuests.filter((g) => {
       const touchesCount = g.touches ? g.touches.length : 0;
-      const isTerminal = g.status === 'closed' || g.status === 'passed';
+      const isTerminal = g.status === 'converted' || g.status === 'closed' || g.status === 'rejected' || g.status === 'passed';
       return !isTerminal && touchesCount > 0 && touchesCount < 5;
     }).length;
 
-    const contactRate = total > 0 ? Math.round((contacted / total) * 100) : 0;
-    const conversionRate = total > 0 ? Math.round(((meetings + closed) / total) * 100) : 0;
+    const contactRate = total > 0 ? Math.round((sent / total) * 100) : 0;
+    const conversionRate = total > 0 ? Math.round(((meetings + converted) / total) * 100) : 0;
 
     return {
       total,
-      contacted,
-      replied,
+      sent,
+      inTalk,
       meetings,
-      closed,
+      converted,
       unmapped,
       followUpPending,
       contactRate,
       conversionRate,
       newCount: scopedGuests.filter((g) => g.status === 'new').length,
     };
-  }, [guests, selectedSetId, isEditor]);
+  }, [guests, selectedSetId, isEditorView]);
+
+  const activeSet = useMemo(() => {
+    if (selectedSetId === 'all' || selectedSetId === 'unassigned') return null;
+    return sets.find((set) => set.id === selectedSetId) || null;
+  }, [selectedSetId, sets]);
 
   const activeSetName = useMemo(() => {
     if (selectedSetId === 'all') return 'All Leads';
     if (selectedSetId === 'unassigned') return 'Unassigned Leads';
-    const s = sets.find((set) => set.id === selectedSetId);
-    if (!s) return 'Selected Set';
-    return s.set_name || `Set #${s.set_number}`;
-  }, [selectedSetId, sets]);
+    if (!activeSet) return 'Selected Set';
+    return activeSet.set_name || `Set #${activeSet.set_number}`;
+  }, [selectedSetId, activeSet]);
+
+  const activeSetOwner = useMemo(() => {
+    if (activeSet?.creator_name?.trim()) return activeSet.creator_name.trim();
+    if (selectedSetId === 'all') return 'Master View';
+    if (selectedSetId === 'unassigned') return 'Unassigned';
+    return 'Agency Admin';
+  }, [activeSet, selectedSetId]);
 
   const pipelineCards = [
+    {
+      title: 'Sheet Owner',
+      value: activeSetOwner,
+      subtitle: activeSetName,
+      icon: faUserTie,
+      color: 'var(--color-primary)',
+      bg: 'var(--color-primary-subtle)',
+    },
     {
       title: activeSetName,
       value: metrics.total,
@@ -753,8 +795,8 @@ export default function LeadPipelineView({
     },
     {
       title: 'Outreach Active',
-      value: metrics.contacted,
-      subtitle: `${metrics.contactRate}% contact rate`,
+      value: metrics.sent,
+      subtitle: `${metrics.contactRate}% outreach rate`,
       icon: faPaperPlane,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
@@ -768,9 +810,9 @@ export default function LeadPipelineView({
       bg: 'var(--bg-app)',
     },
     {
-      title: 'Meetings & Closed',
-      value: metrics.meetings + metrics.closed,
-      subtitle: `${metrics.meetings} meetings · ${metrics.closed} closed`,
+      title: 'Meetings & Converted',
+      value: metrics.meetings + metrics.converted,
+      subtitle: `${metrics.meetings} meetings · ${metrics.converted} converted`,
       icon: faCalendarCheck,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
@@ -788,7 +830,7 @@ export default function LeadPipelineView({
   return (
     <div className="space-y-4 w-full min-w-0">
       {/* 0. Top Pipeline Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {pipelineCards.map((card, idx) => (
           <div
             key={idx}
@@ -859,48 +901,52 @@ export default function LeadPipelineView({
                 Batch ({selectedIds.length}):
               </span>
 
-              {/* Batch ICP */}
+              {/* Batch Mail Status */}
               <CustomDropdown
                 value=""
-                placeholder="Set ICP Tier..."
-                options={ICP_TIERS}
+                placeholder="Mail Status..."
+                options={activeStatuses}
+                isStatus={true}
                 onChange={(val) => {
                   if (val) {
-                    handleUpdateField(selectedIds[0], 'icp_tier', val);
+                    handleUpdateField(selectedIds[0], 'status', val);
                   }
                 }}
-                width="110px"
+                width="115px"
               />
 
-              {/* Batch Strategy */}
-              <CustomDropdown
-                value=""
-                placeholder="Set Strategy..."
-                options={OUTREACH_CHANNELS}
-                onChange={(val) => {
-                  if (val) {
-                    handleUpdateField(selectedIds[0], 'outreach_channel', val);
-                  }
-                }}
-                width="120px"
-              />
+              {/* Batch LinkedIn Status */}
+              {!isEditorView && (
+                <CustomDropdown
+                  value=""
+                  placeholder="LinkedIn Status..."
+                  options={LEAD_STATUSES}
+                  isStatus={true}
+                  onChange={(val) => {
+                    if (val) {
+                      handleUpdateField(selectedIds[0], 'linkedin_status', val);
+                    }
+                  }}
+                  width="130px"
+                />
+              )}
 
               {/* Bulk Delete Button */}
               {canManageLeads && (
-              <button
-                type="button"
-                onClick={handleBulkDelete}
-                className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
-                }}
-                title="Delete Selected Leads"
-              >
-                <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-                <span>Delete</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleBulkDelete}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: '#ef4444',
+                  }}
+                  title="Delete Selected Leads"
+                >
+                  <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                  <span>Delete</span>
+                </button>
               )}
 
               {/* Deselect All Button */}
@@ -923,70 +969,70 @@ export default function LeadPipelineView({
           {/* Set Selector Dropdown */}
           {canManageLeads && (
             <div className="flex items-center gap-1.5">
-            <CustomDropdown
-              value={selectedSetId}
-              options={[
-                { value: 'all', label: `All Sets (${guests.length})` },
-                { value: 'unassigned', label: 'Unassigned Leads' },
-                ...sets.map((s) => ({
-                  value: s.id,
-                  label: `${s.set_name} (${guests.filter((g) => g.set_id === s.id).length})`,
-                })),
-              ]}
-              onChange={(val) => handleSelectSet(val)}
-              width="clamp(120px, 10vw, 160px)"
-            />
+              <CustomDropdown
+                value={selectedSetId}
+                options={[
+                  { value: 'all', label: `All Sets (${guests.length})` },
+                  { value: 'unassigned', label: 'Unassigned Leads' },
+                  ...sets.map((s) => ({
+                    value: s.id,
+                    label: `${s.set_name} (${guests.filter((g) => g.set_id === s.id).length})`,
+                  })),
+                ]}
+                onChange={(val) => handleSelectSet(val)}
+                width="clamp(120px, 10vw, 160px)"
+              />
 
-            <button
-              type="button"
-              onClick={() => setIsCreateSetModalOpen(true)}
-              className="flex items-center gap-1 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--color-primary)',
-              }}
-              title="Create New Set / Group"
-            >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3" />
-              <span className="hidden sm:inline">New Set</span>
-            </button>
-
-            {/* Set Info & Edit Button (Visible when a custom set is selected) */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
               <button
                 type="button"
-                onClick={() => setIsSetDetailsModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+                onClick={() => setIsCreateSetModalOpen(true)}
+                className="flex items-center gap-1 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--color-primary)',
                 }}
-                title="View Set Details & Rename"
+                title="Create New Set / Group"
               >
-                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} />
-                <span className="hidden sm:inline">Set Info</span>
+                <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3" />
+                <span className="hidden sm:inline">New Set</span>
               </button>
-            )}
 
-            {/* Delete Set Button (Visible when a custom set is selected) */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
-              <button
-                type="button"
-                onClick={() => handleDeleteSet(selectedSetId)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-                title="Delete this Set"
-              >
-                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
-                <span className="hidden sm:inline">Delete Set</span>
-              </button>
-            )}
+              {/* Set Info & Edit Button (Visible when a custom set is selected) */}
+              {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+                <button
+                  type="button"
+                  onClick={() => setIsSetDetailsModalOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--color-primary)',
+                  }}
+                  title="View Set Details & Rename"
+                >
+                  <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} />
+                  <span className="hidden sm:inline">Set Info</span>
+                </button>
+              )}
+
+              {/* Delete Set Button (Visible when a custom set is selected) */}
+              {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSet(selectedSetId)}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  title="Delete this Set"
+                >
+                  <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
+                  <span className="hidden sm:inline">Delete Set</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -1008,69 +1054,69 @@ export default function LeadPipelineView({
 
           {/* Add Lead — Split Dropdown */}
           {canManageLeads && (
-          <div ref={addLeadDropdownRef} className="relative">
-            {/* Hidden bulk file input */}
-            <input
-              ref={bulkImportInputRef}
-              type="file"
-              accept=".csv"
-              onChange={handleBulkImportFile}
-              className="hidden"
-            />
-
-            {/* Main button — opens dropdown */}
-            <button
-              type="button"
-              onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 pl-3.5 pr-3 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
-              style={{ backgroundColor: 'var(--color-primary)' }}
-            >
-              <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" />
-              <span>Add Lead</span>
-              <FontAwesomeIcon
-                icon={faArrowDown}
-                className={`w-2 h-2 ml-0.5 opacity-80 transition-transform duration-150 ${isAddLeadDropdownOpen ? 'rotate-180' : ''}`}
+            <div ref={addLeadDropdownRef} className="relative">
+              {/* Hidden bulk file input */}
+              <input
+                ref={bulkImportInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleBulkImportFile}
+                className="hidden"
               />
-            </button>
 
-            {/* Dropdown menu */}
-            {isAddLeadDropdownOpen && (
-              <div
-                className="absolute right-0 top-full mt-1.5 w-48 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  boxShadow: '0 12px 28px -5px rgba(0,0,0,0.2)',
-                }}
+              {/* Main button — opens dropdown */}
+              <button
+                type="button"
+                onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
+                className="flex items-center gap-1.5 pl-3.5 pr-3 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
+                style={{ backgroundColor: 'var(--color-primary)' }}
               >
-                <button
-                  type="button"
-                  onClick={() => { setIsAddModalOpen(true); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
-                  <div>
-                    <div className="font-semibold">Add Single</div>
-                    <div className="text-[10px] opacity-60">Open the add lead form</div>
-                  </div>
-                </button>
+                <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" />
+                <span>Add Lead</span>
+                <FontAwesomeIcon
+                  icon={faArrowDown}
+                  className={`w-2 h-2 ml-0.5 opacity-80 transition-transform duration-150 ${isAddLeadDropdownOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
+              {/* Dropdown menu */}
+              {isAddLeadDropdownOpen && (
+                <div
+                  className="absolute right-0 top-full mt-1.5 w-48 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    boxShadow: '0 12px 28px -5px rgba(0,0,0,0.2)',
+                  }}
                 >
-                  <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
-                  <div>
-                    <div className="font-semibold">Add Bulk</div>
-                    <div className="text-[10px] opacity-60">Import leads from CSV file</div>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => { setIsAddModalOpen(true); setIsAddLeadDropdownOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
+                    <div>
+                      <div className="font-semibold">Add Single</div>
+                      <div className="text-[10px] opacity-60">Open the add lead form</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
+                    <div>
+                      <div className="font-semibold">Add Bulk</div>
+                      <div className="text-[10px] opacity-60">Import leads from CSV file</div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -1085,15 +1131,15 @@ export default function LeadPipelineView({
       >
         {/* Strategy Tabs */}
         <div className="flex items-center gap-1 overflow-x-auto min-w-0 py-0.5 no-scrollbar">
-          {(isEditor ? PIPELINE_TABS.filter(t => t.value === 'sample') : PIPELINE_TABS).map((tab) => {
+          {(isEditorView ? PIPELINE_TABS.filter(t => t.value === 'sample') : PIPELINE_TABS).map((tab) => {
             const isActive = activeTab === tab.value;
             // Scope leads to the selected set first, then count per tab
             const setScoped =
               selectedSetId === 'all'
                 ? guests
                 : selectedSetId === 'unassigned'
-                ? guests.filter((g) => !g.set_id)
-                : guests.filter((g) => g.set_id === selectedSetId);
+                  ? guests.filter((g) => !g.set_id)
+                  : guests.filter((g) => g.set_id === selectedSetId);
 
             const tabCount =
               tab.value === 'all'
@@ -1164,16 +1210,16 @@ export default function LeadPipelineView({
           />
 
           {/* ICP Select */}
-          {!isEditor && (
-          <CustomDropdown
-            value={icpFilter}
-            options={[
-              { value: 'all', label: 'All ICP Tiers' },
-              ...ICP_TIERS,
-            ]}
-            onChange={(val) => setIcpFilter(val)}
-            width="105px"
-          />
+          {!isEditorView && (
+            <CustomDropdown
+              value={icpFilter}
+              options={[
+                { value: 'all', label: 'All ICP Tiers' },
+                ...ICP_TIERS,
+              ]}
+              onChange={(val) => setIcpFilter(val)}
+              width="105px"
+            />
           )}
 
           {/* Pagination Controls */}
@@ -1190,7 +1236,7 @@ export default function LeadPipelineView({
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               className="h-5 w-5 flex items-center justify-center rounded text-[10px] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
-              title="Previous 30 rows"
+              title="Previous 20 rows"
             >
               <FontAwesomeIcon icon={faChevronLeft} className="w-2 h-2" />
             </button>
@@ -1203,7 +1249,7 @@ export default function LeadPipelineView({
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               className="h-5 w-5 flex items-center justify-center rounded text-[10px] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
-              title="Next 30 rows"
+              title="Next 20 rows"
             >
               <FontAwesomeIcon icon={faChevronRight} className="w-2 h-2" />
             </button>
@@ -1247,19 +1293,27 @@ export default function LeadPipelineView({
                 <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">Designation</th>
                 <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell">Email</th>
                 <th className="py-2 px-1 sm:px-2 font-bold">Socials</th>
-                {!isEditor && (
+                {!isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold hidden xl:table-cell">ICP Tier</th>
                 )}
-                {!isEditor && (
+                {!isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell">Strategy</th>
                 )}
-                <th className="py-2 px-1 sm:px-2 font-bold">Status</th>
-                {!isEditor && (
+                {isEditorView && (
+                  <th className="py-2 px-1 sm:px-2 font-bold">Assigned</th>
+                )}
+                <th className="py-2 px-1 sm:px-2 font-bold">Mail Status</th>
+                {!isEditorView && (
+                  <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">LinkedIn Status</th>
+                )}
+                {!isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold">Follow-ups</th>
                 )}
-                <th className="py-2 px-1 sm:px-2 font-bold">Links</th>
+                {isEditorView && (
+                  <th className="py-2 px-1 sm:px-2 font-bold">Links</th>
+                )}
                 <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell">Notes</th>
-                {!isEditor && (
+                {!isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold text-right">Actions</th>
                 )}
               </tr>
@@ -1487,28 +1541,73 @@ export default function LeadPipelineView({
                       </td>
 
                       {/* ICP Tier */}
-                      {!isEditor && (
-                      <td className="py-1.5 px-1 sm:px-2 hidden xl:table-cell">
-                        <CustomDropdown
-                          value={guest.icp_tier || 'unmapped'}
-                          options={ICP_TIERS}
-                          onChange={(val) => handleUpdateField(guest.id, 'icp_tier', val)}
-                        />
-                      </td>
+                      {/* ICP Tier */}
+                      {!isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2 hidden xl:table-cell">
+                          <CustomDropdown
+                            value={guest.icp_tier || 'unmapped'}
+                            options={ICP_TIERS}
+                            onChange={(val) => handleUpdateField(guest.id, 'icp_tier', val)}
+                          />
+                        </td>
                       )}
 
                       {/* Outreach Strategy */}
-                      {!isEditor && (
-                      <td className="py-1.5 px-1 sm:px-2 hidden lg:table-cell">
-                        <CustomDropdown
-                          value={guest.outreach_channel || 'unmapped'}
-                          options={OUTREACH_CHANNELS}
-                          onChange={(val) => handleUpdateField(guest.id, 'outreach_channel', val)}
-                        />
-                      </td>
+                      {!isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2 hidden lg:table-cell">
+                          <CustomDropdown
+                            value={guest.outreach_channel || 'unmapped'}
+                            options={OUTREACH_CHANNELS}
+                            onChange={(val) => handleUpdateField(guest.id, 'outreach_channel', val)}
+                          />
+                        </td>
                       )}
 
-                      {/* Status */}
+                      {/* Assigned Editor Column (for editor pipeline/editor view) */}
+                      {isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2">
+                          {isReadOnlyEditorTable ? (
+                            /* Admin can assign or change editor assignment */
+                            <CustomDropdown
+                              value={guest.assigned_to || ''}
+                              placeholder="Unassigned"
+                              options={[
+                                { value: '', label: 'Unassigned' },
+                                ...editorsList.map((e) => ({
+                                  value: e.id,
+                                  label: e.name,
+                                })),
+                              ]}
+                              onChange={(val) => {
+                                const matchedEditor = editorsList.find((e) => e.id === val);
+                                handleUpdateField(guest.id, 'assigned_to', val || null);
+                                if (matchedEditor) {
+                                  handleUpdateField(guest.id, 'assigned_name', matchedEditor.name);
+                                } else {
+                                  handleUpdateField(guest.id, 'assigned_name', null);
+                                }
+                              }}
+                              width="clamp(90px, 8vw, 120px)"
+                            />
+                          ) : (
+                            /* Editor view: read-only assigned badge */
+                            <div
+                              className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
+                              style={{
+                                backgroundColor: guest.assigned_name ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+                                borderColor: 'var(--border-subtle)',
+                                color: guest.assigned_name ? 'var(--color-primary)' : 'var(--text-muted)',
+                                maxWidth: 'clamp(90px, 8vw, 120px)',
+                              }}
+                              title={guest.assigned_name || 'Unassigned'}
+                            >
+                              {guest.assigned_name || 'Unassigned'}
+                            </div>
+                          )}
+                        </td>
+                      )}
+
+                      {/* Mail Status */}
                       <td className="py-1.5 px-1 sm:px-2">
                         <CustomDropdown
                           value={guest.status || 'new'}
@@ -1518,48 +1617,70 @@ export default function LeadPipelineView({
                         />
                       </td>
 
-                      {/* Follow-ups */}
-                      {!isEditor && (
-                      <td className="py-1.5 px-1 sm:px-2">
-                        <TouchesTracker
-                          touches={guest.touches || []}
-                          onChange={(newTouches) => handleUpdateField(guest.id, 'touches', newTouches)}
-                        />
-                      </td>
+                      {/* LinkedIn Status (Outreach Pipeline only) */}
+                      {!isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2 hidden md:table-cell">
+                          <CustomDropdown
+                            value={guest.linkedin_status || 'new'}
+                            options={LEAD_STATUSES}
+                            isStatus={true}
+                            onChange={(val) => handleUpdateField(guest.id, 'linkedin_status', val)}
+                          />
+                        </td>
                       )}
 
-                      {/* Links / Deliverable URL (Drive link for edited files) */}
-                      <td className="py-1.5 px-1 sm:px-2">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setEditingLinksLead(guest)}
-                            className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
-                            style={{
-                              borderColor: 'var(--border-subtle)',
-                              backgroundColor: guest.episode_link?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
-                              color: guest.episode_link?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-                              fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
-                            }}
-                            title={guest.episode_link?.trim() ? guest.episode_link : 'Click to add Drive/Delivery link'}
-                          >
-                            <FontAwesomeIcon icon={faLink} style={{ width: '10px', height: '10px' }} />
-                            <span>{guest.episode_link?.trim() ? 'Drive Link' : 'Add Link'}</span>
-                          </button>
-                          {guest.episode_link?.trim() && (
-                            <a
-                              href={guest.episode_link.trim().startsWith('http') ? guest.episode_link.trim() : 'https://' + guest.episode_link.trim()}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="p-1 rounded text-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)] transition-colors flex-none"
-                              title="Open Drive/Deliverable Link in new tab"
-                              onClick={(e) => e.stopPropagation()}
+                      {/* Follow-ups */}
+                      {!isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2">
+                          <TouchesTracker
+                            touches={guest.touches || []}
+                            linkedinTouches={guest.linkedin_touches || []}
+                            onChange={(newTouches) => handleUpdateField(guest.id, 'touches', newTouches)}
+                            onLinkedinChange={(newLiTouches) => handleUpdateField(guest.id, 'linkedin_touches', newLiTouches)}
+                          />
+                        </td>
+                      )}
+
+                      {/* Links / Deliverable URL (Drive link for edited files on Editor table) */}
+                      {isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingLinksLead(guest)}
+                              className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+                              style={{
+                                borderColor: 'var(--border-subtle)',
+                                backgroundColor: guest.episode_link?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+                                color: guest.episode_link?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
+                                fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+                              }}
+                              title={guest.episode_link?.trim() ? guest.episode_link : isReadOnlyEditorTable ? 'No link provided' : 'Click to add Drive/Delivery link'}
                             >
-                              <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
-                            </a>
-                          )}
-                        </div>
-                      </td>
+                              <FontAwesomeIcon icon={faLink} style={{ width: '10px', height: '10px' }} />
+                              <span>
+                                {guest.episode_link?.trim()
+                                  ? 'Drive Link'
+                                  : isReadOnlyEditorTable
+                                    ? 'No Link'
+                                    : 'Add Link'}
+                              </span>
+                            </button>
+                            {guest.episode_link?.trim() && (
+                              <a
+                                href={guest.episode_link.trim().startsWith('http') ? guest.episode_link.trim() : 'https://' + guest.episode_link.trim()}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="p-1 rounded text-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)] transition-colors flex-none"
+                                title="Open Drive/Deliverable Link in new tab"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        </td>
+                      )}
 
                       {/* Notes (View notes button that opens modal) */}
                       <td className="py-1.5 px-1 sm:px-2 hidden sm:table-cell">
@@ -1573,29 +1694,29 @@ export default function LeadPipelineView({
                             color: guest.notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
                             fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
                           }}
-                          title={guest.notes?.trim() ? guest.notes : 'Click to add notes'}
+                          title={guest.notes?.trim() ? guest.notes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
                         >
                           <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
-                          <span>{guest.notes?.trim() ? 'View' : 'Add'}</span>
+                          <span>{guest.notes?.trim() ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
                         </button>
                       </td>
 
                       {/* Actions */}
-                      {!isEditor && (
-                      <td className="py-1.5 px-1 sm:px-2 text-right">
-                        {canManageLeads ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(guest.id)}
-                          className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
-                          title="Delete Lead"
-                        >
-                          <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-                        </button>
-                        ) : (
-                          <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
-                        )}
-                      </td>
+                      {!isEditorView && (
+                        <td className="py-1.5 px-1 sm:px-2 text-right">
+                          {canManageLeads ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(guest.id)}
+                              className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
+                              title="Delete Lead"
+                            >
+                              <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
+                          )}
+                        </td>
                       )}
                     </tr>
                   );
@@ -1615,7 +1736,11 @@ export default function LeadPipelineView({
           }}
         >
           <span>
-            Showing {filteredGuests.length} of {baseVisibleGuests.length} leads
+            {(() => {
+              const currentTableCount = paginatedGuests.length;
+              const totalSetCount = metrics.total;
+              return `Showing ${currentTableCount}/${totalSetCount} leads`;
+            })()}
           </span>
           {selectedIds.length > 0 && (
             <span style={{ color: 'var(--color-primary)', fontWeight: 'bold' }}>
@@ -1676,6 +1801,7 @@ export default function LeadPipelineView({
           leadName={editingLinksLead.name}
           leadCompany={editingLinksLead.company}
           initialLink={editingLinksLead.episode_link || ''}
+          readOnly={isReadOnlyEditorTable}
           onClose={() => setEditingLinksLead(null)}
           onSave={async (newLink) => {
             if (editingLinksLead) {
@@ -1692,6 +1818,7 @@ export default function LeadPipelineView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
+          readOnly={isReadOnlyEditorTable}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {

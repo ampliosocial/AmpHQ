@@ -17,10 +17,16 @@ import {
 interface NavbarProps {
   username: string;
   email: string;
+  collapsed?: boolean;
   onOpenMobileSidebar?: () => void;
 }
 
-export default function DashboardNavbar({ username, email, onOpenMobileSidebar }: NavbarProps) {
+export default function DashboardNavbar({
+  username,
+  email,
+  collapsed = false,
+  onOpenMobileSidebar,
+}: NavbarProps) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -105,13 +111,16 @@ export default function DashboardNavbar({ username, email, onOpenMobileSidebar }
 
   return (
     <header
-      className="sticky top-0 z-40 flex items-center justify-between border-b"
+      className={`fixed top-0 right-0 z-40 flex items-center justify-between border-b transition-all duration-200 ${
+        collapsed ? 'md:left-[60px]' : 'md:left-[240px]'
+      } left-0`}
       style={{
         height: '52px',
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
         paddingLeft: 'var(--space-4)',
         paddingRight: 'var(--space-4)',
+        backdropFilter: 'blur(8px)',
       }}
     >
       {/* 1. Left: Mobile Hamburger & Dynamic Page Title */}

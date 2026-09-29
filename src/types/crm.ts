@@ -50,9 +50,13 @@ export interface Guest {
   icp_tier: string;
   outreach_channel: string;
   role: string;
-  status: 'new' | 'contacted' | 'replied' | 'meeting' | 'closed' | 'passed' | string;
+  status: 'new' | 'sent' | 'in-talk' | 'meeting' | 'converted' | 'rejected' | string;
+  linkedin_status?: 'new' | 'sent' | 'in-talk' | 'meeting' | 'converted' | 'rejected' | string;
   touches: string[];
+  linkedin_touches?: string[];
   notes: string;
+  assigned_to?: string | null;
+  assigned_name?: string | null;
   created_by?: string;
   created_at: string;
   updated_at: string;

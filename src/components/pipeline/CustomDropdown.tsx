@@ -23,6 +23,7 @@ interface CustomDropdownProps {
   width?: string;
   size?: 'sm' | 'md';
   minMenuWidth?: string;
+  disabled?: boolean;
 }
 
 export default function CustomDropdown({
@@ -36,6 +37,7 @@ export default function CustomDropdown({
   width,
   size = 'sm',
   minMenuWidth,
+  disabled = false,
 }: CustomDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -68,6 +70,7 @@ export default function CustomDropdown({
   };
 
   const toggleDropdown = () => {
+    if (disabled) return;
     if (!isOpen) {
       updatePosition();
     }
@@ -120,13 +123,16 @@ export default function CustomDropdown({
       <button
         ref={buttonRef}
         type="button"
+        disabled={disabled}
         onClick={toggleDropdown}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all cursor-pointer select-none hover:shadow-sm ${
+        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${
+          disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:shadow-sm'
+        } ${
           isMd ? 'px-3 py-2 text-xs' : 'px-1.5 sm:px-2 py-0.5 sm:py-1'
         } ${
           isColored
-            ? 'hover:brightness-95'
-            : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-focus)]'
+            ? disabled ? '' : 'hover:brightness-95'
+            : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-focus)]'
         } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--border-focus)]' : ''} ${buttonClassName}`}
         style={{
           backgroundColor: isColored ? selectedOption.bg : 'var(--bg-app)',
@@ -142,10 +148,12 @@ export default function CustomDropdown({
         }}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder || 'Select'}</span>
-        <FontAwesomeIcon
-          icon={faChevronDown}
-          className={`w-1.5 h-1.5 sm:w-2 sm:h-2 opacity-60 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
-        />
+        {!disabled && (
+          <FontAwesomeIcon
+            icon={faChevronDown}
+            className={`w-1.5 h-1.5 sm:w-2 sm:h-2 opacity-60 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        )}
       </button>
 
       {isOpen && mounted &&

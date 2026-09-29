@@ -15,12 +15,11 @@ export const OUTREACH_CHANNELS = [
 
 export const LEAD_STATUSES = [
   { value: 'new', label: 'New', color: 'var(--text-secondary)', bg: 'var(--bg-surface-hover)' },
-  { value: 'contacted', label: 'Contacted', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.1)' },
-  { value: 'replied', label: 'Replied', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)' },
-  { value: 'in-talk', label: 'In-Talk', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.1)' },
-  { value: 'meeting', label: 'Meeting set', color: 'var(--color-primary)', bg: 'var(--color-primary-subtle)' },
-  { value: 'closed', label: 'Closed', color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' },
-  { value: 'passed', label: 'Passed', color: 'var(--text-muted)', bg: 'var(--bg-surface-hover)' },
+  { value: 'sent', label: 'Sent', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.1)' },
+  { value: 'in-talk', label: 'In-Talk', color: '#eab308', bg: 'rgba(234, 179, 8, 0.12)' },
+  { value: 'meeting', label: 'Meeting set', color: '#f97316', bg: 'rgba(249, 115, 22, 0.12)' },
+  { value: 'converted', label: 'Converted', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
+  { value: 'rejected', label: 'Rejected', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' },
 ];
 
 export const EDITOR_LEAD_STATUSES = [

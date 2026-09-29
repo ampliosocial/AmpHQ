@@ -14,8 +14,9 @@ interface LeadLinksModalProps {
   leadName: string;
   leadCompany?: string;
   initialLink: string;
+  readOnly?: boolean;
   onClose: () => void;
-  onSave: (link: string) => Promise<void>;
+  onSave?: (link: string) => Promise<void>;
 }
 
 export default function LeadLinksModal({
@@ -23,6 +24,7 @@ export default function LeadLinksModal({
   leadName,
   leadCompany,
   initialLink,
+  readOnly = false,
   onClose,
   onSave,
 }: LeadLinksModalProps) {
@@ -37,6 +39,7 @@ export default function LeadLinksModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly || !onSave) return;
     setLoading(true);
     try {
       await onSave(link.trim());
@@ -115,21 +118,36 @@ export default function LeadLinksModal({
             >
               Google Drive / Frame.io / Video Link
             </label>
-            <input
-              type="text"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://drive.google.com/... or dropbox link"
-              className="w-full px-3 py-2 border rounded-[var(--radius-md)] text-xs focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] transition-all font-mono"
-              style={{
-                backgroundColor: 'var(--bg-app)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-              autoFocus
-            />
+            {readOnly ? (
+              <div
+                className="w-full px-3 py-2 border rounded-[var(--radius-md)] text-xs font-mono select-text"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: link.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
+                }}
+              >
+                {link.trim() || 'No link provided by editor yet.'}
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://drive.google.com/... or dropbox link"
+                className="w-full px-3 py-2 border rounded-[var(--radius-md)] text-xs focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] transition-all font-mono"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                autoFocus
+              />
+            )}
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              Paste the Google Drive folder, Vimeo review, or deliverable link for the client/admin to review.
+              {readOnly
+                ? 'Only editors can add or update deliverable Drive links.'
+                : 'Paste the Google Drive folder, Vimeo review, or deliverable link for review.'}
             </p>
           </div>
 
@@ -162,23 +180,25 @@ export default function LeadLinksModal({
                 color: 'var(--text-secondary)',
               }}
             >
-              Cancel
+              {readOnly ? 'Close' : 'Cancel'}
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
-              style={{ backgroundColor: 'var(--color-primary)' }}
-            >
-              {loading ? (
-                <span>Saving...</span>
-              ) : (
-                <>
-                  <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
-                  <span>Save Link</span>
-                </>
-              )}
-            </button>
+            {!readOnly && onSave && (
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
+                style={{ backgroundColor: 'var(--color-primary)' }}
+              >
+                {loading ? (
+                  <span>Saving...</span>
+                ) : (
+                  <>
+                    <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+                    <span>Save Link</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </form>
       </div>

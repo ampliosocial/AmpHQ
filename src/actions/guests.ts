@@ -124,7 +124,9 @@ export async function getGuestsAction(): Promise<Guest[]> {
     query = query.eq('outreach_channel', 'sample');
   }
 
-  const { data, error } = await query.order('created_at', { ascending: false });
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
 
   if (error) {
     console.error('Error fetching guests:', error);
@@ -134,6 +136,7 @@ export async function getGuestsAction(): Promise<Guest[]> {
   return (data || []).map((g: any) => ({
     ...g,
     touches: Array.isArray(g.touches) ? g.touches : [],
+    linkedin_touches: Array.isArray(g.linkedin_touches) ? g.linkedin_touches : [],
   }));
 }
 
@@ -177,7 +180,9 @@ export async function createGuestAction(guestData: Partial<Guest>): Promise<{ su
           outreach_channel: guestData.outreach_channel || 'unmapped',
           role: guestData.role || '',
           status: guestData.status || 'new',
+          linkedin_status: guestData.linkedin_status || 'new',
           touches: guestData.touches || [],
+          linkedin_touches: guestData.linkedin_touches || [],
           notes: guestData.notes || '',
           created_by: user.id,
         },
@@ -646,7 +651,9 @@ export async function bulkImportGuestsAction(
     outreach_channel: g.outreach_channel || 'unmapped',
     role: g.role || '',
     status: g.status || 'new',
+    linkedin_status: g.linkedin_status || 'new',
     touches: g.touches || [],
+    linkedin_touches: g.linkedin_touches || [],
     notes: g.notes || '',
     created_by: user.id,
   }));
@@ -681,4 +688,29 @@ export async function getCurrentUserProfileAction(): Promise<Profile | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   return await getOrCreateProfile(supabase, user);
+}
+
+/**
+ * Get all editors / team members for assignment
+ */
+export async function getAgencyEditorsAction(): Promise<{ id: string; name: string; email?: string }[]> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const profile = await getOrCreateProfile(supabase, user);
+  if (!profile?.agency_id) return [];
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, role')
+    .eq('agency_id', profile.agency_id)
+    .order('full_name', { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((p: any) => ({
+    id: p.id,
+    name: p.full_name || 'Unnamed Editor',
+  }));
 }
