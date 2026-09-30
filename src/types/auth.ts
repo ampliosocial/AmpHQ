@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'agency_owner' | 'editor' | 'client';
+export type UserRole = 'super_admin' | 'agency_owner' | 'manager' | 'editor' | 'client';
 
 export interface Agency {
   id: string;

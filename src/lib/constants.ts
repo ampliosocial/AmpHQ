@@ -38,3 +38,94 @@ export const PIPELINE_TABS = [
   { value: 'loom', label: 'Loom Walkthrough' },
   { value: 'sample', label: 'Sample Edit' },
 ];
+
+/**
+ * Checks if a string value is invalid / unavailable placeholder text
+ */
+export function isUnavailableText(val?: unknown): boolean {
+  if (!val) return true;
+  const raw = String(val).trim();
+  if (raw.length === 0) return true;
+
+  // Remove protocol / symbols for clean phrase comparison
+  const normalized = raw
+    .toLowerCase()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/[^a-z0-9]/g, ' ')
+    .trim();
+
+  if (normalized.length === 0) return true;
+
+  const exactBlacklist = new Set([
+    'no',
+    'none',
+    'na',
+    'n a',
+    'not confirmed',
+    'unconfirmed',
+    'not available',
+    'unavailable',
+    'blank',
+    'nil',
+    'null',
+    'undefined',
+    'empty',
+    'pending',
+    'unknown',
+    'tbd',
+    'tba',
+    'not applicable',
+    'no link',
+    'no website',
+    'no channel',
+    'no linkedin',
+    'no email',
+    'no confirmed',
+  ]);
+
+  if (exactBlacklist.has(normalized)) return true;
+
+  // Patterns implying unavailability
+  if (
+    normalized.startsWith('no ') ||
+    normalized.startsWith('not ') ||
+    normalized === '-' ||
+    normalized === '--' ||
+    normalized === '---' ||
+    normalized.includes('not confirmed') ||
+    normalized.includes('not available') ||
+    normalized.includes('unconfirmed') ||
+    normalized.includes('no confirmed')
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Sanitizes a URL / link field. Returns empty string if placeholder or invalid.
+ */
+export function sanitizeUrlValue(val?: unknown): string {
+  if (!val) return '';
+  const trimmed = String(val).trim();
+  if (isUnavailableText(trimmed)) return '';
+
+  // If it's pure non-alphanumeric or too short
+  const withoutProtocol = trimmed.replace(/^https?:\/\//i, '').replace(/^www\./i, '').trim();
+  if (withoutProtocol.length < 3 || isUnavailableText(withoutProtocol)) {
+    return '';
+  }
+
+  return trimmed;
+}
+
+/**
+ * Checks if a URL string is valid for rendering links in tables / UI
+ */
+export function isValidUrlValue(val?: string | null): boolean {
+  if (!val) return false;
+  return sanitizeUrlValue(val).length > 0;
+}
+

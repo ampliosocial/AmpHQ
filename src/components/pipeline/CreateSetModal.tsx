@@ -2,13 +2,13 @@
 
 import React, { useState, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faLayerGroup, faPlus, faFileCsv, faUpload, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faLayerGroup, faPlus, faFileCsv, faFileExcel, faUpload, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 interface CreateSetModalProps {
   isOpen: boolean;
   nextSetNumber: number;
   onClose: () => void;
-  onSubmit: (setName: string, creatorName?: string, csvFile?: File) => Promise<void>;
+  onSubmit: (setName: string, creatorName?: string, file?: File) => Promise<void>;
 }
 
 export default function CreateSetModal({
@@ -59,6 +59,10 @@ export default function CreateSetModal({
       setLoading(false);
     }
   };
+
+  const isExcel = selectedFile
+    ? selectedFile.name.toLowerCase().endsWith('.xlsx') || selectedFile.name.toLowerCase().endsWith('.xls')
+    : false;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
@@ -137,22 +141,22 @@ export default function CreateSetModal({
             />
           </div>
 
-          {/* Import CSV into this Set */}
+          {/* Import Leads into this Set */}
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Import Leads (Optional CSV)
+              Import Leads (Optional CSV or Excel .xlsx)
             </label>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv"
+              accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
               onChange={handleFileChange}
               className="hidden"
-              id="set-modal-csv-upload"
+              id="set-modal-file-upload"
             />
             {!selectedFile ? (
               <label
-                htmlFor="set-modal-csv-upload"
+                htmlFor="set-modal-file-upload"
                 className="flex items-center justify-center gap-2 w-full p-2.5 border border-dashed rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-all hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)]/20"
                 style={{
                   borderColor: 'var(--border-subtle)',
@@ -161,7 +165,7 @@ export default function CreateSetModal({
                 }}
               >
                 <FontAwesomeIcon icon={faUpload} className="w-3 h-3 text-[var(--color-primary)]" />
-                <span>Choose a CSV file to import into this set</span>
+                <span>Choose a CSV or Excel (.xlsx) file to import</span>
               </label>
             ) : (
               <div
@@ -172,7 +176,10 @@ export default function CreateSetModal({
                 }}
               >
                 <div className="flex items-center gap-2 truncate min-w-0">
-                  <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <FontAwesomeIcon
+                    icon={isExcel ? faFileExcel : faFileCsv}
+                    className={`w-3.5 h-3.5 flex-shrink-0 ${isExcel ? 'text-emerald-500' : 'text-sky-500'}`}
+                  />
                   <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
                     {selectedFile.name}
                   </span>

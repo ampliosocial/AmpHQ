@@ -22,7 +22,7 @@ export default async function DashboardPage() {
     getCurrentUserProfileAction(),
   ]);
 
-  const isEditor = profile?.role === 'editor' || profile?.role === 'client';
+  const isEditor = profile?.role === 'editor' || profile?.role === 'manager' || profile?.role === 'client';
   const guests = isEditor ? allGuests.filter((g) => g.outreach_channel === 'sample') : allGuests;
 
   // Metrics
@@ -226,7 +226,7 @@ export default async function DashboardPage() {
                   color: 'var(--text-primary)',
                 }}
               >
-                {isEditor ? 'Editor Quick Actions' : 'Admin Quick Actions'}
+                {isEditor ? 'Manager Quick Actions' : 'Admin Quick Actions'}
               </h2>
             </div>
             <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: 'var(--space-4)' }}>
@@ -259,7 +259,7 @@ export default async function DashboardPage() {
               color: 'var(--color-primary)',
             }}
           >
-            <p className="font-bold">{isEditor ? '⚡ Editor Mode Active' : '⚡ Admin Control Active'}</p>
+            <p className="font-bold">{isEditor ? '⚡ Manager Mode Active' : '⚡ Admin Control Active'}</p>
             <p className="text-[11px] mt-0.5 opacity-80">
               {isEditor ? 'Viewing assigned sample edit leads and pipelines.' : 'Direct live publish enabled for all database mutations.'}
             </p>

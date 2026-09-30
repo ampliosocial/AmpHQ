@@ -21,7 +21,7 @@ interface UserModalProps {
 }
 
 const ROLE_OPTIONS: { value: UserRole; label: string; level: number }[] = [
-  { value: 'editor', label: 'Editor (Video Editor / Sample Leads)', level: 2 },
+  { value: 'editor', label: 'Manager (Pipeline & Sample Leads)', level: 2 },
   { value: 'agency_owner', label: 'Agency Owner (Manage Agency & Team)', level: 3 },
   { value: 'super_admin', label: 'Super Admin (Full Platform Control)', level: 4 },
   { value: 'client', label: 'Client (Read-Only Portal)', level: 1 },
@@ -119,7 +119,7 @@ export default function UserModal({
               <FontAwesomeIcon icon={isEditing ? faUserPen : faUserPlus} className="w-3.5 h-3.5" />
             </div>
             <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-              {isEditing ? `Edit Editor / User (@${userToEdit?.username})` : 'Create New Editor / User'}
+              {isEditing ? `Edit Manager / User (@${userToEdit?.username})` : 'Create New Manager / User'}
             </h3>
           </div>
           <button
@@ -149,14 +149,14 @@ export default function UserModal({
           {/* Username Input */}
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Editor Username <span className="text-red-500">*</span>
+              Manager Username <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. editor_john"
+              placeholder="e.g. manager_john"
               className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--color-primary)]"
               style={{
                 backgroundColor: 'var(--bg-app)',
@@ -251,7 +251,7 @@ export default function UserModal({
               className="px-4 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer hover:brightness-110 shadow-sm disabled:opacity-50"
               style={{ backgroundColor: 'var(--color-primary)' }}
             >
-              {loading ? 'Saving...' : isEditing ? 'Update Editor' : 'Create Editor'}
+              {loading ? 'Saving...' : isEditing ? 'Update User' : 'Create User'}
             </button>
           </div>
         </form>

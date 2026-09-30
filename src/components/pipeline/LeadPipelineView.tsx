@@ -8,6 +8,9 @@ import {
   LEAD_STATUSES,
   EDITOR_LEAD_STATUSES,
   PIPELINE_TABS,
+  isUnavailableText,
+  sanitizeUrlValue,
+  isValidUrlValue,
 } from '@/lib/constants';
 import {
   createGuestAction,
@@ -29,6 +32,7 @@ import LeadLinksModal from './LeadLinksModal';
 import TouchesTracker from './TouchesTracker';
 import CustomDropdown from './CustomDropdown';
 import ConfirmModal, { ConfirmModalAction } from '@/components/common/ConfirmModal';
+import * as XLSX from 'xlsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faPlus,
@@ -43,7 +47,9 @@ import {
   faUsers,
   faPaperPlane,
   faCalendarCheck,
+  faComments,
   faCircleCheck,
+  faCircleXmark,
   faLayerGroup,
   faBolt,
   faClock,
@@ -57,6 +63,8 @@ import {
   faLink,
   faArrowUpRightFromSquare,
   faUserTie,
+  faFileExcel,
+  faFileCsv,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   faYoutube,
@@ -79,9 +87,9 @@ export default function LeadPipelineView({
   isEditorPipeline = false,
   editorsList = [],
 }: LeadPipelineProps) {
-  const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'client';
+  const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isEditorView = isActualEditor || isEditorPipeline;
-  // If owner/admin is viewing editor pipeline, links and notes are view-only
+  // If owner/admin is viewing editor pipeline, the entire editor table (status, assignment, links, notes, emails) is strictly read-only
   const isReadOnlyEditorTable = !isActualEditor && isEditorPipeline;
   const canManageLeads = !isActualEditor && !isEditorPipeline; // Only Admin on Outreach pipeline can create/delete leads
   const activeStatuses = isEditorView ? EDITOR_LEAD_STATUSES : LEAD_STATUSES;
@@ -104,7 +112,9 @@ export default function LeadPipelineView({
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
   const [isAddLeadDropdownOpen, setIsAddLeadDropdownOpen] = useState(false);
+  const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
   const addLeadDropdownRef = useRef<HTMLDivElement>(null);
+  const exportDropdownRef = useRef<HTMLDivElement>(null);
   const bulkImportInputRef = useRef<HTMLInputElement>(null);
 
   // Sync state with server-revalidated props without losing order or pending in-flight updates
@@ -241,17 +251,17 @@ export default function LeadPipelineView({
     return filteredGuests.slice(startIndex, startIndex + PAGE_SIZE);
   }, [filteredGuests, currentPage]);
 
-  // Handle Create Lead Set (with optional CSV bulk import)
-  const handleCreateSet = async (setName: string, creatorName?: string, csvFile?: File) => {
+  // Handle Create Lead Set (with optional CSV/Excel bulk import)
+  const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
     startTransition(async () => {
       const res = await createLeadSetAction(setName, creatorName);
       if (res.success && res.data) {
         const newSet = res.data as LeadSet;
         setSets((prev) => [newSet, ...prev]);
         handleSelectSet(newSet.id);
-        // If a CSV file was attached, import leads into the newly created set
-        if (csvFile) {
-          importLeadsFromCSV(csvFile, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
+        // If a file was attached, import leads into the newly created set
+        if (file) {
+          importLeadsFromFile(file, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
         }
       } else {
         showAlert('Set Creation Failed', res.error || 'Failed to create lead set. Please try again.');
@@ -259,24 +269,27 @@ export default function LeadPipelineView({
     });
   };
 
-  // Close Add Lead dropdown when clicking outside
+  // Close Add Lead and Export dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (addLeadDropdownRef.current && !addLeadDropdownRef.current.contains(e.target as Node)) {
         setIsAddLeadDropdownOpen(false);
       }
+      if (exportDropdownRef.current && !exportDropdownRef.current.contains(e.target as Node)) {
+        setIsExportDropdownOpen(false);
+      }
     };
-    if (isAddLeadDropdownOpen) {
+    if (isAddLeadDropdownOpen || isExportDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isAddLeadDropdownOpen]);
+  }, [isAddLeadDropdownOpen, isExportDropdownOpen]);
 
-  // Handle bulk CSV import from the Add Lead dropdown
+  // Handle bulk CSV/Excel import from the Add Lead dropdown
   const handleBulkImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      importLeadsFromCSV(file);
+      importLeadsFromFile(file);
     }
     e.target.value = '';
   };
@@ -301,12 +314,35 @@ export default function LeadPipelineView({
 
   // Execute Set Deletion
   const executeDeleteSet = (setId: string, deleteLeadsAlso: boolean) => {
+    // Check if any leads in this set are ongoing or edited
+    const setLeads = guests.filter((g) => g.set_id === setId);
+    const lockedLeads = setLeads.filter((g) => g.status === 'ongoing' || g.status === 'edited');
+
     startTransition(async () => {
       const res = await deleteLeadSetAction(setId, deleteLeadsAlso);
       if (res.success) {
         setSets((prev) => prev.filter((s) => s.id !== setId));
         if (deleteLeadsAlso) {
-          setGuests((prev) => prev.filter((g) => g.set_id !== setId));
+          // Remove only non-locked leads; unassign locked leads
+          setGuests((prev) =>
+            prev
+              .filter((g) => {
+                if (g.set_id !== setId) return true;
+                return g.status === 'ongoing' || g.status === 'edited';
+              })
+              .map((g) =>
+                g.set_id === setId
+                  ? { ...g, set_id: null, set_name: '', set_number: null }
+                  : g
+              )
+          );
+          if (lockedLeads.length > 0) {
+            showAlert(
+              'Protected Leads Unassigned',
+              `The lead set was deleted. ${lockedLeads.length} lead(s) with "ongoing" or "edited" status were protected from deletion and moved to unassigned.`,
+              'info'
+            );
+          }
         } else {
           setGuests((prev) =>
             prev.map((g) => (g.set_id === setId ? { ...g, set_id: null, set_name: '', set_number: null } : g))
@@ -324,10 +360,18 @@ export default function LeadPipelineView({
     const targetSet = sets.find((s) => s.id === setId);
     if (!targetSet) return;
 
+    const setLeads = guests.filter((g) => g.set_id === setId);
+    const lockedLeads = setLeads.filter((g) => g.status === 'ongoing' || g.status === 'edited');
+
+    let extraNote = '';
+    if (lockedLeads.length > 0) {
+      extraNote = ` Note: ${lockedLeads.length} lead(s) with ongoing or edited status cannot be deleted and will be kept as unassigned.`;
+    }
+
     setConfirmModalConfig({
       isOpen: true,
       title: `Delete Set "${targetSet.set_name}"`,
-      message: `How would you like to handle leads in this set? You can either delete the set and all of its leads, or delete only the set while keeping the leads unassigned.`,
+      message: `How would you like to handle leads in this set? You can either delete the set and all of its leads, or delete only the set while keeping the leads unassigned.${extraNote}`,
       type: 'warning',
       actions: [
         {
@@ -374,43 +418,134 @@ export default function LeadPipelineView({
     });
   };
 
-  // Handle Inline & Multi-Select Update
-  const handleUpdateField = async (
+  // Handle Inline Update for a single lead
+  // Internal core update execution
+  const executeFieldUpdate = (
     guestId: string,
     field: keyof Guest,
     value: unknown,
-    allowMultiBatch: boolean = true
+    resetTouches: boolean = false
   ) => {
-    // If allowMultiBatch is true and the changed lead is part of multi-selection, update all selected leads simultaneously
-    const targetIds = allowMultiBatch && selectedIds.includes(guestId) ? selectedIds : [guestId];
+    const currentGuest = guests.find((g) => g.id === guestId);
 
-    // Optimistic update
+    // If setting status to 'converted', 'rejected', or 'meeting' in either Mail or LinkedIn status, sync both
+    const SYNC_STATUSES = ['converted', 'rejected', 'meeting'];
+    const shouldSyncStatus =
+      !isEditorView &&
+      typeof value === 'string' &&
+      SYNC_STATUSES.includes(value) &&
+      (field === 'status' || field === 'linkedin_status');
+
+    let patchPayload: Partial<Guest> = shouldSyncStatus
+      ? { status: value, linkedin_status: value }
+      : { [field]: value };
+
+    const nowIso = new Date().toISOString();
+
+    // When resetting to 'new', clear the corresponding channel's follow-up touches
+    if (resetTouches) {
+      if (field === 'status') {
+        patchPayload.touches = [];
+      } else if (field === 'linkedin_status') {
+        patchPayload.linkedin_touches = [];
+      }
+    } else if (!isEditorView && value === 'sent') {
+      // Auto-set first follow-up button if status is changed to 'sent' and first touch is not yet logged
+      if (field === 'status') {
+        const existingTouches = currentGuest?.touches || [];
+        if (!existingTouches[0] || existingTouches[0].trim().length === 0) {
+          patchPayload.touches = [nowIso, ...existingTouches.slice(1)];
+        }
+      } else if (field === 'linkedin_status') {
+        const existingLiTouches = currentGuest?.linkedin_touches || [];
+        if (!existingLiTouches[0] || existingLiTouches[0].trim().length === 0) {
+          patchPayload.linkedin_touches = [nowIso, ...existingLiTouches.slice(1)];
+        }
+      }
+    }
+
+    // Optimistic update for the edited lead only
     setGuests((prev) =>
-      prev.map((g) => (targetIds.includes(g.id) ? { ...g, [field]: value } : g))
+      prev.map((g) => (g.id === guestId ? { ...g, ...patchPayload } : g))
     );
 
     // Touch set modified time for affected sets
-    const affectedGuests = guests.filter((g) => targetIds.includes(g.id));
-    const affectedSetIds = Array.from(new Set(affectedGuests.map((g) => g.set_id).filter(Boolean)));
-    if (affectedSetIds.length > 0) {
-      const nowIso = new Date().toISOString();
+    if (currentGuest?.set_id) {
       setSets((prev) =>
-        prev.map((s) => (affectedSetIds.includes(s.id) ? { ...s, updated_at: nowIso } : s))
+        prev.map((s) => (s.id === currentGuest.set_id ? { ...s, updated_at: nowIso } : s))
       );
     }
 
     startTransition(async () => {
-      if (targetIds.length > 1) {
-        await bulkUpdateGuestsAction(targetIds, { [field]: value });
-      } else {
-        await updateGuestAction(guestId, { [field]: value });
-      }
+      await updateGuestAction(guestId, patchPayload);
     });
+  };
+
+  // Handle Inline Update for a single lead (with confirmation when resetting to 'New')
+  const handleUpdateField = async (
+    guestId: string,
+    field: keyof Guest,
+    value: unknown
+  ) => {
+    const currentGuest = guests.find((g) => g.id === guestId);
+
+    // Guard: If editing status is 'ongoing' or 'edited', strategy cannot be changed away from 'sample' (Sample edit)
+    if (
+      field === 'outreach_channel' &&
+      value !== 'sample' &&
+      (currentGuest?.status === 'ongoing' || currentGuest?.status === 'edited')
+    ) {
+      showAlert(
+        'Strategy Locked',
+        `The strategy status for "${currentGuest?.name || 'this lead'}" cannot be changed from "Sample edit" because its client edit status is currently ${currentGuest.status}.`,
+        'warning'
+      );
+      return;
+    }
+
+    // Check if user is resetting an active Mail or LinkedIn status back to 'new'
+    if (
+      !isEditorView &&
+      value === 'new' &&
+      (field === 'status' || field === 'linkedin_status')
+    ) {
+      const currentStatus = field === 'status' ? currentGuest?.status : currentGuest?.linkedin_status;
+      const channelName = field === 'status' ? 'Mail Status' : 'LinkedIn Status';
+      const touchesCount =
+        field === 'status'
+          ? (currentGuest?.touches || []).filter((t) => t && t.trim().length > 0).length
+          : (currentGuest?.linkedin_touches || []).filter((t) => t && t.trim().length > 0).length;
+
+      // Only show confirmation if currently not 'new' or if follow-up touches already exist
+      if (currentStatus && currentStatus !== 'new' || touchesCount > 0) {
+        setConfirmModalConfig({
+          isOpen: true,
+          title: `Reset ${channelName} to New?`,
+          message: `Changing ${channelName} back to "New" for "${currentGuest?.name || 'this lead'}" will clear all logged ${channelName === 'Mail Status' ? 'email' : 'LinkedIn'} follow-up touches and reset sequence progress.`,
+          type: 'warning',
+          confirmText: 'Yes, Reset Status & Follow-ups',
+          cancelText: 'Cancel',
+          onConfirm: () => executeFieldUpdate(guestId, field, value, true),
+        });
+        return;
+      }
+    }
+
+    executeFieldUpdate(guestId, field, value, false);
   };
 
   // Execute Single Lead Deletion
   const executeDeleteLead = (guestId: string) => {
     const targetGuest = guests.find((g) => g.id === guestId);
+    if (targetGuest && (targetGuest.status === 'ongoing' || targetGuest.status === 'edited')) {
+      showAlert(
+        'Cannot Delete Lead',
+        `"${targetGuest.name || 'This lead'}" cannot be deleted because its client edit status is currently ${targetGuest.status}.`,
+        'warning'
+      );
+      return;
+    }
+
     setGuests((prev) => prev.filter((g) => g.id !== guestId));
     setSelectedIds((prev) => prev.filter((id) => id !== guestId));
 
@@ -429,6 +564,15 @@ export default function LeadPipelineView({
   // Handle Delete Lead with Confirmation Modal
   const handleDelete = (guestId: string) => {
     const target = guests.find((g) => g.id === guestId);
+    if (target && (target.status === 'ongoing' || target.status === 'edited')) {
+      showAlert(
+        'Cannot Delete Lead',
+        `"${target.name || 'This lead'}" cannot be deleted because its client edit status is currently ${target.status}.`,
+        'warning'
+      );
+      return;
+    }
+
     setConfirmModalConfig({
       isOpen: true,
       title: 'Remove Lead',
@@ -442,11 +586,27 @@ export default function LeadPipelineView({
 
   // Execute Bulk Delete
   const executeBulkDelete = (idsToDelete: string[]) => {
-    const targetsToDelete = guests.filter((g) => idsToDelete.includes(g.id));
-    setGuests((prev) => prev.filter((g) => !idsToDelete.includes(g.id)));
+    // Exclude any leads that are ongoing or edited
+    const eligibleToDelete = guests.filter(
+      (g) => idsToDelete.includes(g.id) && g.status !== 'ongoing' && g.status !== 'edited'
+    );
+    const eligibleIds = eligibleToDelete.map((g) => g.id);
+
+    if (eligibleIds.length === 0) {
+      showAlert(
+        'Cannot Delete Selected Leads',
+        'None of the selected leads could be deleted because their client edit status is currently ongoing or edited.',
+        'warning'
+      );
+      return;
+    }
+
+    const lockedCount = idsToDelete.length - eligibleIds.length;
+
+    setGuests((prev) => prev.filter((g) => !eligibleIds.includes(g.id)));
     setSelectedIds([]);
 
-    const affectedSetIds = Array.from(new Set(targetsToDelete.map((g) => g.set_id).filter(Boolean)));
+    const affectedSetIds = Array.from(new Set(eligibleToDelete.map((g) => g.set_id).filter(Boolean)));
     if (affectedSetIds.length > 0) {
       const nowIso = new Date().toISOString();
       setSets((prev) =>
@@ -455,9 +615,15 @@ export default function LeadPipelineView({
     }
 
     startTransition(async () => {
-      const res = await bulkDeleteGuestsAction(idsToDelete);
+      const res = await bulkDeleteGuestsAction(eligibleIds);
       if (!res.success) {
         showAlert('Bulk Delete Error', res.error || 'Failed to delete selected leads.');
+      } else if (lockedCount > 0) {
+        showAlert(
+          'Bulk Delete Partial Success',
+          `Successfully deleted ${eligibleIds.length} lead(s). ${lockedCount} lead(s) were protected and not deleted because their edit status is ongoing or edited.`,
+          'info'
+        );
       }
     });
   };
@@ -466,12 +632,29 @@ export default function LeadPipelineView({
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
 
+    const selectedGuests = guests.filter((g) => selectedIds.includes(g.id));
+    const lockedLeads = selectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
+    
+    if (lockedLeads.length === selectedGuests.length) {
+      showAlert(
+        'Cannot Delete Leads',
+        'All selected leads cannot be deleted because their client edit status is currently ongoing or edited.',
+        'warning'
+      );
+      return;
+    }
+
+    let warningNote = '';
+    if (lockedLeads.length > 0) {
+      warningNote = ` Note: ${lockedLeads.length} lead(s) with ongoing or edited status will be safely skipped.`;
+    }
+
     setConfirmModalConfig({
       isOpen: true,
       title: 'Bulk Delete Leads',
-      message: `Are you sure you want to permanently delete ${selectedIds.length} selected lead(s)? This action cannot be undone.`,
+      message: `Are you sure you want to permanently delete ${selectedGuests.length - lockedLeads.length} selected lead(s)?${warningNote} This action cannot be undone.`,
       type: 'danger',
-      confirmText: `Delete ${selectedIds.length} Leads`,
+      confirmText: `Delete ${selectedGuests.length - lockedLeads.length} Leads`,
       cancelText: 'Cancel',
       onConfirm: () => executeBulkDelete([...selectedIds]),
     });
@@ -507,44 +690,90 @@ export default function LeadPipelineView({
     );
   };
 
-  // Export to CSV
-  const handleExportCSV = () => {
+  // Export Data Builder (Shared between CSV and Excel, supports selected rows export)
+  const getExportData = () => {
     const headers = [
+      'Set Name',
       'Name',
       'Company',
+      'Designation',
+      'Email',
       'Website',
       'YouTube',
       'LinkedIn',
-      'Email',
-      'Confidence',
       'ICP Tier',
-      'Outreach Channel',
-      'Status',
+      'Strategy',
+      'Mail Status',
+      'LinkedIn Status',
+      'Email Touches (Count)',
+      'LinkedIn Touches (Count)',
       'Notes',
     ];
-    const rows = filteredGuests.map((g) => [
-      `"${g.name || ''}"`,
-      `"${g.company || ''}"`,
-      `"${g.website || ''}"`,
-      `"${g.youtube || ''}"`,
-      `"${g.linkedin || ''}"`,
-      `"${g.email || ''}"`,
-      `"${g.confidence || ''}"`,
-      `"${g.icp_tier || ''}"`,
-      `"${g.outreach_channel || ''}"`,
-      `"${g.status || ''}"`,
-      `"${(g.notes || '').replace(/"/g, '""')}"`,
-    ]);
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    // If rows are selected, export only the selected leads from filtered view (or all guests)
+    const exportTargets =
+      selectedIds.length > 0
+        ? guests.filter((g) => selectedIds.includes(g.id))
+        : filteredGuests;
+
+    const dataRows = exportTargets.map((g) => {
+      const emailTouchCount = (g.touches || []).filter((t) => t && t.trim().length > 0).length;
+      const linkedinTouchCount = (g.linkedin_touches || []).filter((t) => t && t.trim().length > 0).length;
+      return [
+        g.set_name || '',
+        g.name || '',
+        g.company || '',
+        g.role || '',
+        g.email || '',
+        g.website || '',
+        g.youtube || '',
+        g.linkedin || '',
+        g.icp_tier || '',
+        g.outreach_channel || '',
+        g.status || 'new',
+        g.linkedin_status || 'new',
+        emailTouchCount.toString(),
+        linkedinTouchCount.toString(),
+        g.notes || '',
+      ];
+    });
+
+    const prefix = selectedIds.length > 0 ? `selected_${selectedIds.length}_` : '';
+    const baseName =
+      selectedSetId !== 'all' && activeSetName
+        ? `greenroom_${prefix}${activeSetName.toLowerCase().replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
+        : `greenroom_${prefix}leads_${new Date().toISOString().slice(0, 10)}`;
+
+    return { headers, dataRows, baseName, count: exportTargets.length };
+  };
+
+  // Export to Excel (.xlsx)
+  const handleExportExcel = () => {
+    const { headers, dataRows, baseName } = getExportData();
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Leads');
+    XLSX.writeFile(workbook, `${baseName}.xlsx`);
+    setIsExportDropdownOpen(false);
+  };
+
+  // Export to CSV
+  const handleExportCSV = () => {
+    const { headers, dataRows, baseName } = getExportData();
+    const csvContent = [
+      headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(','),
+      ...dataRows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
+
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `greenroom_leads_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `${baseName}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setIsExportDropdownOpen(false);
   };
 
   // Robust Quote-Aware CSV Parser
@@ -604,51 +833,157 @@ export default function LeadPipelineView({
     return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
   };
 
-  // CSV Parser & Importer helper
-  const importLeadsFromCSV = (
+  // Unified File Importer (Supports .csv, .xlsx, .xls)
+  const importLeadsFromFile = (
     file: File,
     overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
   ) => {
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const text = event.target?.result as string;
-      if (!text) return;
+    const fileName = file.name.toLowerCase();
+    const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
 
-      const parsedRows = parseCsvText(text.trim());
+    const processRows = (parsedRows: string[][]) => {
       if (parsedRows.length === 0) return;
 
-      // Check for header row
-      const firstRow = parsedRows[0].map((s) => s.trim().toLowerCase());
+      const sanitizeLink = (val: unknown): string => {
+        if (!val) return '';
+        const trimmed = String(val).trim();
+        const lower = trimmed.toLowerCase();
+        if (
+          lower === 'no' ||
+          lower === 'none' ||
+          lower === 'n/a' ||
+          lower === 'na' ||
+          lower === 'nil' ||
+          lower === '-' ||
+          lower === '--' ||
+          lower === 'null' ||
+          lower === 'undefined'
+        ) {
+          return '';
+        }
+        return trimmed;
+      };
+
+      // Header matching helper
+      const headers = parsedRows[0].map((s) => String(s || '').trim().toLowerCase());
+      const findColIdx = (keywords: string[], excludeKeywords: string[] = []): number => {
+        return headers.findIndex((h) => {
+          if (!h) return false;
+          const matches = keywords.some((k) => h === k || h.includes(k));
+          const excluded = excludeKeywords.some((e) => h.includes(e));
+          return matches && !excluded;
+        });
+      };
+
+      // Determine column indices from headers
+      const colMap = {
+        name: findColIdx(['name', 'guest', 'full name', 'lead name', 'client', 'contact name']),
+        company: findColIdx(['company', 'organization', 'org', 'business', 'agency', 'account']),
+        email: findColIdx(['email', 'e-mail', 'mail', 'contact email', 'primary email']),
+        linkedin: findColIdx(['linkedin', 'li profile', 'linkedin url', 'li url', 'linkedin link', 'li']),
+        website: findColIdx(['website', 'domain', 'web', 'site', 'url', 'homepage'], ['linkedin', 'youtube', 'episode']),
+        youtube: findColIdx(['youtube', 'yt', 'youtube link', 'yt link', 'channel']),
+        role: findColIdx(['role', 'designation', 'title', 'job title', 'position']),
+        episode: findColIdx(['episode', 'ep name', 'podcast', 'show', 'episode title'], ['link', 'url']),
+        episode_link: findColIdx(['episode link', 'ep link', 'episode url', 'show link', 'ep url']),
+        confidence: findColIdx(['confidence', 'score', 'fit']),
+        icp_tier: findColIdx(['icp', 'tier', 'icp tier', 'icp level']),
+        outreach_channel: findColIdx(['strategy', 'channel', 'outreach', 'outreach channel']),
+        notes: findColIdx(['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'description']),
+      };
+
+      // Check if first row is indeed a header row
       const hasHeader =
-        firstRow[0] === 'name' ||
-        firstRow[0] === 'guest' ||
-        firstRow.includes('company') ||
-        firstRow.includes('email');
+        colMap.name !== -1 ||
+        colMap.company !== -1 ||
+        colMap.email !== -1 ||
+        colMap.linkedin !== -1;
 
       const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
       const parsedLeads: Partial<Guest>[] = [];
 
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const isLikelyEmail = (val: string) => emailRegex.test(val);
+      const isLikelyLinkedIn = (val: string) => val.toLowerCase().includes('linkedin.com/') || val.toLowerCase().includes('linkedin.com/in/');
+      const isLikelyYouTube = (val: string) => val.toLowerCase().includes('youtube.com/') || val.toLowerCase().includes('youtu.be/');
+
       dataRows.forEach((r) => {
-        const name = (r[0] || '').trim();
-        if (!name) return;
+        // Resolve values by mapped header index, or fallback to positional defaults / content scan
+        let name = (colMap.name !== -1 ? r[colMap.name] : r[0]) || '';
+        let company = (colMap.company !== -1 ? r[colMap.company] : r[1]) || '';
+        let email = (colMap.email !== -1 ? r[colMap.email] : '') || '';
+        let linkedin = (colMap.linkedin !== -1 ? r[colMap.linkedin] : '') || '';
+        let website = (colMap.website !== -1 ? r[colMap.website] : '') || '';
+        let youtube = (colMap.youtube !== -1 ? r[colMap.youtube] : '') || '';
+        let role = (colMap.role !== -1 ? r[colMap.role] : '') || '';
+        let episode = (colMap.episode !== -1 ? r[colMap.episode] : '') || '';
+        let episode_link = (colMap.episode_link !== -1 ? r[colMap.episode_link] : '') || '';
+        let confidence = (colMap.confidence !== -1 ? r[colMap.confidence] : '') || '';
+        let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
+        let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
+        let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
+
+        // If headers weren't found or columns were unmapped, scan row cells by content patterns
+        if (!email || !linkedin || !website || !youtube) {
+          r.forEach((rawCell, cIdx) => {
+            const cell = String(rawCell || '').trim();
+            if (!cell || isUnavailableText(cell)) return;
+
+            // Content-based Email identification
+            if (!email && isLikelyEmail(cell)) {
+              email = cell;
+              return;
+            }
+
+            // Content-based LinkedIn identification
+            if (!linkedin && isLikelyLinkedIn(cell)) {
+              linkedin = cell;
+              return;
+            }
+
+            // Content-based YouTube identification
+            if (!youtube && isLikelyYouTube(cell)) {
+              youtube = cell;
+              return;
+            }
+
+            // Fallback for unmapped positional slots if no headers matched at all
+            if (!hasHeader) {
+              if (cIdx === 2 && !linkedin) linkedin = cell;
+              if (cIdx === 3 && !website) website = cell;
+              if (cIdx === 4 && !youtube) youtube = cell;
+              if (cIdx === 5 && !email) email = cell;
+              if (cIdx === 6 && !episode) episode = cell;
+              if (cIdx === 7 && !episode_link) episode_link = cell;
+              if (cIdx === 8 && !confidence) confidence = cell;
+              if (cIdx === 9 && !icp_tier) icp_tier = cell;
+              if (cIdx === 10 && !outreach_channel) outreach_channel = cell;
+              if (cIdx === 11 && !role) role = cell;
+              if ((cIdx === 12 || cIdx === 15) && !notes) notes = cell;
+            }
+          });
+        }
+
+        const trimmedName = String(name).trim();
+        if (!trimmedName || isUnavailableText(trimmedName)) return;
 
         parsedLeads.push({
-          name: name,
-          company: (r[1] || '').trim(),
-          linkedin: (r[2] || '').trim(),
-          website: (r[3] || '').trim(),
-          youtube: (r[4] || '').trim(),
-          email: (r[5] || '').trim(),
-          episode: (r[6] || '').trim(),
-          episode_link: (r[7] || '').trim(),
-          confidence: ['High', 'Medium', 'Low'].includes((r[8] || '').trim())
-            ? (r[8] || '').trim()
+          name: trimmedName,
+          company: isUnavailableText(company) ? '' : String(company).trim(),
+          linkedin: sanitizeUrlValue(linkedin),
+          website: sanitizeUrlValue(website),
+          youtube: sanitizeUrlValue(youtube),
+          email: isUnavailableText(email) ? '' : String(email).trim(),
+          episode: isUnavailableText(episode) ? '' : String(episode).trim(),
+          episode_link: sanitizeUrlValue(episode_link),
+          confidence: ['High', 'Medium', 'Low'].includes(String(confidence).trim())
+            ? (String(confidence).trim() as 'High' | 'Medium' | 'Low')
             : 'Medium',
-          icp_tier: (r[9] || '').trim() || 'unmapped',
-          outreach_channel: (r[10] || '').trim() || 'unmapped',
-          role: (r[11] || '').trim(),
+          icp_tier: String(icp_tier).trim() || 'unmapped',
+          outreach_channel: String(outreach_channel).trim() || 'unmapped',
+          role: isUnavailableText(role) ? '' : String(role).trim(),
           status: 'new',
-          notes: (r[12] || r[15] || '').trim(),
+          notes: String(notes).trim(),
           touches: [],
         });
       });
@@ -701,12 +1036,42 @@ export default function LeadPipelineView({
               );
             }
           } else {
-            showAlert('CSV Import Error', res.error || 'Failed to import leads. Please verify your CSV format.');
+            showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
           }
         });
       }
     };
-    reader.readAsText(file);
+
+    if (isExcel) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const buffer = event.target?.result as ArrayBuffer;
+          if (!buffer) return;
+          const workbook = XLSX.read(buffer, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          if (!firstSheetName) return;
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rawRows = XLSX.utils.sheet_to_json<string[]>(worksheet, { header: 1, defval: '' });
+          const stringRows: string[][] = rawRows.map((r) =>
+            Array.isArray(r) ? r.map((c) => String(c ?? '').trim()) : []
+          ).filter((r) => r.some((c) => c !== ''));
+          processRows(stringRows);
+        } catch (err: unknown) {
+          showAlert('Excel Read Error', (err as Error)?.message || 'Failed to read Excel file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target?.result as string;
+        if (!text) return;
+        const parsedRows = parseCsvText(text.trim());
+        processRows(parsedRows);
+      };
+      reader.readAsText(file);
+    }
   };
 
   // Pipeline KPI Metrics Computation (Scoped to Active Set View)
@@ -723,22 +1088,104 @@ export default function LeadPipelineView({
     }
 
     const total = scopedGuests.length;
-    const sent = scopedGuests.filter(
-      (g) => g.status === 'sent' || g.status === 'contacted' || (g.touches && g.touches.length > 0)
+    // Status is a continuous pipeline: once outreach starts ('sent', 'in-talk', 'meeting', 'converted', 'rejected')
+    // or touches exist, it counts towards Mail Sent / LinkedIn DMs.
+    const isMailSent = (g: Guest) => {
+      const hasEmailTouches = g.touches && g.touches.length > 0;
+      const statusPassedNew = g.status && g.status !== 'new';
+      return Boolean(statusPassedNew || hasEmailTouches);
+    };
+
+    const isLinkedinSent = (g: Guest) => {
+      const hasLinkedinTouches = g.linkedin_touches && g.linkedin_touches.length > 0;
+      const statusPassedNew = g.linkedin_status && g.linkedin_status !== 'new';
+      return Boolean(statusPassedNew || hasLinkedinTouches);
+    };
+
+    const mailSent = scopedGuests.filter(isMailSent).length;
+    const linkedinSent = scopedGuests.filter(isLinkedinSent).length;
+    const sent = scopedGuests.filter((g) => isMailSent(g) || isLinkedinSent(g)).length;
+
+    // Leads where Mail was sent but LinkedIn DM is pending (not yet sent)
+    const mailSentNotLinkedin = scopedGuests.filter(
+      (g) => isMailSent(g) && !isLinkedinSent(g)
     ).length;
-    const inTalk = scopedGuests.filter((g) => g.status === 'in-talk' || g.status === 'replied').length;
-    const meetings = scopedGuests.filter((g) => g.status === 'meeting').length;
-    const converted = scopedGuests.filter((g) => g.status === 'converted' || g.status === 'closed').length;
+
+    const inTalk = scopedGuests.filter((g) => g.status === 'in-talk' || g.status === 'replied' || g.linkedin_status === 'in-talk').length;
+    const meetings = scopedGuests.filter((g) => g.status === 'meeting' || g.linkedin_status === 'meeting').length;
+    const converted = scopedGuests.filter((g) => g.status === 'converted' || g.status === 'closed' || g.linkedin_status === 'converted').length;
+    const rejected = scopedGuests.filter((g) => g.status === 'rejected' || g.status === 'passed' || g.linkedin_status === 'rejected').length;
     const unmapped = scopedGuests.filter(
       (g) => !g.icp_tier || g.icp_tier === 'unmapped' || !g.outreach_channel || g.outreach_channel === 'unmapped'
     ).length;
 
-    // Follow up pending: leads in active pipeline (sent / in-talk / new) that have fewer than 5 touches and not converted/rejected
-    const followUpPending = scopedGuests.filter((g) => {
-      const touchesCount = g.touches ? g.touches.length : 0;
+    // Helper to check if a due date is today or in the past (past due)
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+
+    const EMAIL_GAPS = [0, 2, 6, 13, 20];
+    const LINKEDIN_GAPS = [0, 3, 7];
+
+    const isMailFollowUpDue = (g: Guest) => {
       const isTerminal = g.status === 'converted' || g.status === 'closed' || g.status === 'rejected' || g.status === 'passed';
-      return !isTerminal && touchesCount > 0 && touchesCount < 5;
-    }).length;
+      if (isTerminal) return false;
+
+      const touches = g.touches || [];
+      // Find the last completed touch index
+      let lastLoggedIdx = -1;
+      for (let i = touches.length - 1; i >= 0; i--) {
+        if (touches[i] && touches[i].trim().length > 0) {
+          lastLoggedIdx = i;
+          break;
+        }
+      }
+
+      // If no touches logged or all 5 touches completed, no pending follow-up
+      if (lastLoggedIdx === -1 || lastLoggedIdx >= 4) return false;
+
+      const lastDate = new Date(touches[lastLoggedIdx]);
+      if (isNaN(lastDate.getTime())) return false;
+
+      const nextStepIdx = lastLoggedIdx + 1;
+      const daysFromLast = EMAIL_GAPS[nextStepIdx] - EMAIL_GAPS[lastLoggedIdx];
+      const nextDueDate = new Date(lastDate);
+      nextDueDate.setDate(nextDueDate.getDate() + daysFromLast);
+
+      // Due if the scheduled date is today or in the past
+      return nextDueDate <= todayEnd;
+    };
+
+    const isLinkedinFollowUpDue = (g: Guest) => {
+      const isTerminal = g.linkedin_status === 'converted' || g.linkedin_status === 'closed' || g.linkedin_status === 'rejected' || g.linkedin_status === 'passed';
+      if (isTerminal) return false;
+
+      const liTouches = g.linkedin_touches || [];
+      let lastLoggedIdx = -1;
+      for (let i = liTouches.length - 1; i >= 0; i--) {
+        if (liTouches[i] && liTouches[i].trim().length > 0) {
+          lastLoggedIdx = i;
+          break;
+        }
+      }
+
+      // If no touches logged or all 3 touches completed, no pending follow-up
+      if (lastLoggedIdx === -1 || lastLoggedIdx >= 2) return false;
+
+      const lastDate = new Date(liTouches[lastLoggedIdx]);
+      if (isNaN(lastDate.getTime())) return false;
+
+      const nextStepIdx = lastLoggedIdx + 1;
+      const daysFromLast = LINKEDIN_GAPS[nextStepIdx] - LINKEDIN_GAPS[lastLoggedIdx];
+      const nextDueDate = new Date(lastDate);
+      nextDueDate.setDate(nextDueDate.getDate() + daysFromLast);
+
+      // Due if the scheduled date is today or in the past
+      return nextDueDate <= todayEnd;
+    };
+
+    const mailFollowUpPending = scopedGuests.filter(isMailFollowUpDue).length;
+    const linkedinFollowUpPending = scopedGuests.filter(isLinkedinFollowUpDue).length;
+    const followUpPending = mailFollowUpPending + linkedinFollowUpPending;
 
     const contactRate = total > 0 ? Math.round((sent / total) * 100) : 0;
     const conversionRate = total > 0 ? Math.round(((meetings + converted) / total) * 100) : 0;
@@ -746,10 +1193,16 @@ export default function LeadPipelineView({
     return {
       total,
       sent,
+      mailSent,
+      linkedinSent,
+      mailSentNotLinkedin,
       inTalk,
       meetings,
       converted,
+      rejected,
       unmapped,
+      mailFollowUpPending,
+      linkedinFollowUpPending,
       followUpPending,
       contactRate,
       conversionRate,
@@ -776,11 +1229,65 @@ export default function LeadPipelineView({
     return 'Agency Admin';
   }, [activeSet, selectedSetId]);
 
+  const activeSetDates = useMemo(() => {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const fmt = (dStr?: string) => {
+      if (!dStr) return null;
+      try {
+        const d = new Date(dStr);
+        if (isNaN(d.getTime())) return null;
+        const month = MONTHS[d.getUTCMonth()];
+        const day = d.getUTCDate();
+        const year = d.getUTCFullYear();
+        return `${month} ${day}, ${year}`;
+      } catch {
+        return null;
+      }
+    };
+
+    if (activeSet) {
+      return {
+        created: fmt(activeSet.created_at) || 'Recently',
+        updated: fmt(activeSet.updated_at) || fmt(activeSet.created_at) || 'Recently',
+      };
+    }
+
+    // Master View / Unassigned / Default: compute from guests
+    const scoped =
+      selectedSetId === 'unassigned'
+        ? guests.filter((g) => !g.set_id)
+        : guests;
+
+    if (scoped.length === 0) {
+      return { created: '—', updated: '—' };
+    }
+
+    const createdTimes = scoped.map((g) => new Date(g.created_at).getTime()).filter((t) => !isNaN(t));
+    const updatedTimes = scoped.map((g) => new Date(g.updated_at || g.created_at).getTime()).filter((t) => !isNaN(t));
+
+    const earliestCreated = createdTimes.length > 0 ? fmt(new Date(Math.min(...createdTimes)).toISOString()) : '—';
+    const latestUpdated = updatedTimes.length > 0 ? fmt(new Date(Math.max(...updatedTimes)).toISOString()) : '—';
+
+    return {
+      created: earliestCreated || '—',
+      updated: latestUpdated || '—',
+    };
+  }, [activeSet, selectedSetId, guests]);
+
   const pipelineCards = [
     {
       title: 'Sheet Owner',
       value: activeSetOwner,
-      subtitle: activeSetName,
+      subtitle: (
+        <span className="flex flex-col gap-0.5 text-[10px] leading-tight mt-0.5">
+          <span className="text-[var(--text-secondary)] font-medium truncate">{activeSetName}</span>
+          <span className="text-[var(--text-muted)] flex items-center gap-1">
+            <span>Created: <strong className="text-[var(--text-secondary)]">{activeSetDates.created}</strong></span>
+            <span>·</span>
+            <span>Updated: <strong className="text-[var(--color-primary)]">{activeSetDates.updated}</strong></span>
+          </span>
+        </span>
+      ),
       icon: faUserTie,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
@@ -788,148 +1295,235 @@ export default function LeadPipelineView({
     {
       title: activeSetName,
       value: metrics.total,
-      subtitle: `${metrics.newCount} new leads in sheet`,
+      subtitle: null,
       icon: faUsers,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
+      isCompact: true,
     },
     {
-      title: 'Outreach Active',
-      value: metrics.sent,
-      subtitle: `${metrics.contactRate}% outreach rate`,
-      icon: faPaperPlane,
-      color: 'var(--color-primary)',
-      bg: 'var(--color-primary-subtle)',
+      isStackedOutreachGroup: true,
+      cards: [
+        {
+          title: 'Mail Sent',
+          value: metrics.mailSent,
+          icon: faEnvelope,
+          iconColor: '#ea4335',
+          iconBg: 'rgba(234, 67, 53, 0.1)',
+        },
+        {
+          title: 'LinkedIn DMs',
+          value: metrics.linkedinSent,
+          icon: faLinkedin,
+          iconColor: '#0a66c2',
+          iconBg: 'rgba(10, 102, 194, 0.1)',
+        },
+      ],
     },
     {
-      title: 'Follow-ups Due',
-      value: metrics.followUpPending,
-      subtitle: metrics.followUpPending > 0 ? 'Touches 1-4 active' : 'No overdue touches',
-      icon: faClock,
-      color: 'var(--text-secondary)',
-      bg: 'var(--bg-app)',
+      title: 'LinkedIn DMs Pending',
+      value: metrics.mailSentNotLinkedin,
+      subtitle: metrics.mailSentNotLinkedin > 0 ? 'Mail sent · DM needed' : 'All mailed DM-synced',
+      icon: faLinkedin,
+      color: '#0a66c2',
+      bg: 'rgba(10, 102, 194, 0.1)',
     },
     {
-      title: 'Meetings & Converted',
-      value: metrics.meetings + metrics.converted,
-      subtitle: `${metrics.meetings} meetings · ${metrics.converted} converted`,
-      icon: faCalendarCheck,
-      color: 'var(--color-primary)',
-      bg: 'var(--color-primary-subtle)',
+      isStackedOutreachGroup: true,
+      cards: [
+        {
+          title: 'Follow-up dues Mail',
+          value: metrics.mailFollowUpPending,
+          icon: faEnvelope,
+          iconColor: '#f59e0b',
+          iconBg: 'rgba(245, 158, 11, 0.1)',
+        },
+        {
+          title: 'Follow-up dues LinkedIn',
+          value: metrics.linkedinFollowUpPending,
+          icon: faLinkedin,
+          iconColor: '#3b82f6',
+          iconBg: 'rgba(59, 130, 246, 0.1)',
+        },
+      ],
     },
     {
-      title: 'Unmapped Leads',
-      value: metrics.unmapped,
-      subtitle: metrics.unmapped > 0 ? 'Needs tier / strategy' : 'All leads categorized',
-      icon: faLayerGroup,
-      color: metrics.unmapped > 0 ? 'var(--text-secondary)' : 'var(--text-muted)',
-      bg: metrics.unmapped > 0 ? 'var(--bg-app)' : 'var(--bg-surface-hover)',
+      isStackedOutreachGroup: true,
+      cards: [
+        {
+          title: 'In Talk',
+          value: metrics.inTalk,
+          icon: faComments,
+          iconColor: '#eab308',
+          iconBg: 'rgba(234, 179, 8, 0.12)',
+        },
+        {
+          title: 'Meeting Set',
+          value: metrics.meetings,
+          icon: faCalendarCheck,
+          iconColor: '#f97316',
+          iconBg: 'rgba(249, 115, 22, 0.12)',
+        },
+      ],
+    },
+    {
+      isStackedOutreachGroup: true,
+      cards: [
+        {
+          title: 'Converted',
+          value: metrics.converted,
+          icon: faCircleCheck,
+          iconColor: '#10b981',
+          iconBg: 'rgba(16, 185, 129, 0.12)',
+        },
+        {
+          title: 'Rejected',
+          value: metrics.rejected,
+          icon: faCircleXmark,
+          iconColor: '#ef4444',
+          iconBg: 'rgba(239, 68, 68, 0.12)',
+        },
+      ],
     },
   ];
 
   return (
     <div className="space-y-4 w-full min-w-0">
       {/* 0. Top Pipeline Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {pipelineCards.map((card, idx) => (
-          <div
-            key={idx}
-            className="border p-3.5 flex flex-col justify-between transition-all hover:shadow-xs"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <span
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 'var(--font-semibold)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                {card.title}
-              </span>
-              <div
-                className="w-7 h-7 rounded-[var(--radius-md)] flex items-center justify-center"
-                style={{
-                  backgroundColor: card.bg,
-                  color: card.color,
-                }}
-              >
-                <FontAwesomeIcon icon={card.icon} className="w-3 h-3" />
+      <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
+        {pipelineCards.map((cardItem, idx) => {
+          if ('isStackedOutreachGroup' in cardItem && cardItem.isStackedOutreachGroup && cardItem.cards) {
+            return (
+              <div key={idx} className="flex-1 min-w-[140px] flex flex-col gap-1.5 justify-between">
+                {cardItem.cards.map((subCard, subIdx) => (
+                  <div
+                    key={subIdx}
+                    className="border px-3 py-1.5 flex-1 flex items-center justify-between transition-all hover:shadow-xs"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      borderRadius: 'var(--radius-lg)',
+                      boxShadow: 'var(--shadow-sm)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className="w-6 h-6 rounded-[var(--radius-md)] flex items-center justify-center flex-none"
+                        style={{
+                          backgroundColor: subCard.iconBg,
+                          color: subCard.iconColor,
+                        }}
+                      >
+                        <FontAwesomeIcon icon={subCard.icon} className="w-2.5 h-2.5" />
+                      </div>
+                      <span
+                        className="truncate text-[11px] font-semibold text-[var(--text-secondary)]"
+                        title={subCard.title}
+                      >
+                        {subCard.title}
+                      </span>
+                    </div>
+                    <span
+                      className="text-base font-extrabold text-[var(--text-primary)] ml-2 leading-none"
+                      style={{ letterSpacing: '-0.02em' }}
+                    >
+                      {subCard.value}
+                    </span>
+                  </div>
+                ))}
               </div>
-            </div>
+            );
+          }
 
-            <div className="mt-2">
-              <div
-                style={{
-                  fontSize: 'var(--text-2xl)',
-                  fontWeight: 'var(--font-extrabold)',
-                  color: 'var(--text-primary)',
-                  letterSpacing: '-0.02em',
-                  lineHeight: '1.1',
-                }}
-              >
-                {card.value}
+          const card = cardItem as {
+            title: string;
+            value: string | number;
+            subtitle?: React.ReactNode;
+            icon: any;
+            color: string;
+            bg: string;
+            isCompact?: boolean;
+          };
+
+          const isCompact = card.isCompact || card.title === activeSetName;
+          return (
+            <div
+              key={idx}
+              className={`border p-3 flex flex-col justify-between transition-all hover:shadow-xs ${
+                isCompact
+                  ? 'flex-1 min-w-[110px] max-w-[140px]'
+                  : 'flex-1 min-w-[150px]'
+              }`}
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className="truncate"
+                  style={{
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 'var(--font-semibold)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  title={typeof card.title === 'string' ? card.title : ''}
+                >
+                  {card.title}
+                </span>
+                <div
+                  className="w-6 h-6 rounded-[var(--radius-md)] flex items-center justify-center flex-none"
+                  style={{
+                    backgroundColor: card.bg,
+                    color: card.color,
+                  }}
+                >
+                  <FontAwesomeIcon icon={card.icon} className="w-2.5 h-2.5" />
+                </div>
               </div>
-              <p
-                className="mt-1 truncate"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 'var(--font-medium)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                {card.subtitle}
-              </p>
+
+              <div className="mt-1.5">
+                <div
+                  style={{
+                    fontSize: 'var(--text-xl)',
+                    fontWeight: 'var(--font-extrabold)',
+                    color: 'var(--text-primary)',
+                    letterSpacing: '-0.02em',
+                    lineHeight: '1.1',
+                  }}
+                >
+                  {card.value}
+                </div>
+                {card.subtitle && (
+                  <div
+                    className="mt-1 truncate"
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 'var(--font-medium)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {card.subtitle}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* 1. Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-          {/* Bulk Batch Actions (Visible when leads are selected) */}
+          {/* Bulk Batch Actions (Visible when leads are selected - Delete only) */}
           {selectedIds.length > 0 && (
             <div className="flex items-center gap-2 p-1 px-2 border rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] animate-in fade-in" style={{ borderColor: 'var(--color-primary)' }}>
               <span className="text-[11px] font-bold" style={{ color: 'var(--color-primary)' }}>
-                Batch ({selectedIds.length}):
+                {selectedIds.length} Selected:
               </span>
-
-              {/* Batch Mail Status */}
-              <CustomDropdown
-                value=""
-                placeholder="Mail Status..."
-                options={activeStatuses}
-                isStatus={true}
-                onChange={(val) => {
-                  if (val) {
-                    handleUpdateField(selectedIds[0], 'status', val);
-                  }
-                }}
-                width="115px"
-              />
-
-              {/* Batch LinkedIn Status */}
-              {!isEditorView && (
-                <CustomDropdown
-                  value=""
-                  placeholder="LinkedIn Status..."
-                  options={LEAD_STATUSES}
-                  isStatus={true}
-                  onChange={(val) => {
-                    if (val) {
-                      handleUpdateField(selectedIds[0], 'linkedin_status', val);
-                    }
-                  }}
-                  width="130px"
-                />
-              )}
 
               {/* Bulk Delete Button */}
               {canManageLeads && (
@@ -945,7 +1539,7 @@ export default function LeadPipelineView({
                   title="Delete Selected Leads"
                 >
                   <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-                  <span>Delete</span>
+                  <span>Delete Selected</span>
                 </button>
               )}
 
@@ -1036,30 +1630,83 @@ export default function LeadPipelineView({
             </div>
           )}
 
-          {/* CSV Export */}
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-            title="Export CSV"
-          >
-            <FontAwesomeIcon icon={faArrowUp} className="w-3 h-3" />
-            <span>Export</span>
-          </button>
+          {/* Export Dropdown */}
+          <div ref={exportDropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsExportDropdownOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              style={{
+                backgroundColor: selectedIds.length > 0 ? 'var(--color-primary-subtle)' : 'var(--bg-surface)',
+                borderColor: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--border-subtle)',
+                color: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--text-secondary)',
+              }}
+              title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
+            >
+              <FontAwesomeIcon icon={faArrowUp} className="w-3 h-3" />
+              <span>{selectedIds.length > 0 ? `Export (${selectedIds.length})` : 'Export'}</span>
+              <FontAwesomeIcon
+                icon={faArrowDown}
+                className={`w-2 h-2 ml-0.5 opacity-70 transition-transform duration-150 ${isExportDropdownOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {/* Export dropdown menu */}
+            {isExportDropdownOpen && (
+              <div
+                className="absolute right-0 top-full mt-1.5 w-56 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  boxShadow: '0 12px 28px -5px rgba(0,0,0,0.2)',
+                }}
+              >
+                {selectedIds.length > 0 && (
+                  <div className="px-3 py-1.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] border-b border-[var(--border-subtle)]">
+                    Exporting {selectedIds.length} Selected {selectedIds.length === 1 ? 'Lead' : 'Leads'}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-emerald-500/10 text-left"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-emerald-600 dark:text-emerald-400">Excel Spreadsheet</div>
+                    <div className="text-[10px] opacity-60">
+                      {selectedIds.length > 0 ? `Export ${selectedIds.length} leads as .xlsx` : 'Export as .xlsx file'}
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-sky-500/10 text-left"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-sky-600 dark:text-sky-400">CSV Document</div>
+                    <div className="text-[10px] opacity-60">
+                      {selectedIds.length > 0 ? `Export ${selectedIds.length} leads as .csv` : 'Export as .csv file'}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Add Lead — Split Dropdown */}
           {canManageLeads && (
             <div ref={addLeadDropdownRef} className="relative">
-              {/* Hidden bulk file input */}
+              {/* Hidden bulk file input (Supports CSV & Excel) */}
               <input
                 ref={bulkImportInputRef}
                 type="file"
-                accept=".csv"
+                accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
                 onChange={handleBulkImportFile}
                 className="hidden"
               />
@@ -1082,7 +1729,7 @@ export default function LeadPipelineView({
               {/* Dropdown menu */}
               {isAddLeadDropdownOpen && (
                 <div
-                  className="absolute right-0 top-full mt-1.5 w-48 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-full mt-1.5 w-52 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -1111,7 +1758,7 @@ export default function LeadPipelineView({
                     <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
                     <div>
                       <div className="font-semibold">Add Bulk</div>
-                      <div className="text-[10px] opacity-60">Import leads from CSV file</div>
+                      <div className="text-[10px] opacity-60">Import from CSV or Excel (.xlsx)</div>
                     </div>
                   </button>
                 </div>
@@ -1302,7 +1949,11 @@ export default function LeadPipelineView({
                 {isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold">Assigned</th>
                 )}
-                <th className="py-2 px-1 sm:px-2 font-bold">Mail Status</th>
+                {isEditorView ? (
+                  <th className="py-2 px-1 sm:px-2 font-bold">Edit Status</th>
+                ) : (
+                  <th className="py-2 px-1 sm:px-2 font-bold">Mail Status</th>
+                )}
                 {!isEditorView && (
                   <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">LinkedIn Status</th>
                 )}
@@ -1401,36 +2052,49 @@ export default function LeadPipelineView({
                         </div>
                       </td>
 
-                      {/* Email (Inline editable with copy and manage modal) */}
+                      {/* Email (Inline editable on Outreach view, read-only on Editor table for Owner/Admin) */}
                       <td className="py-1.5 px-1 sm:px-2 hidden lg:table-cell">
                         <div className="flex items-center gap-1" style={{ maxWidth: 'clamp(100px, 12vw, 160px)' }}>
                           <div className="relative flex-1 flex items-center min-w-0">
-                            <input
-                              type="text"
-                              defaultValue={guest.email || ''}
-                              key={guest.email || 'empty'}
-                              autoComplete="new-password"
-                              autoCorrect="off"
-                              autoCapitalize="off"
-                              spellCheck="false"
-                              data-1p-ignore="true"
-                              data-lpignore="true"
-                              data-form-type="other"
-                              aria-autocomplete="none"
-                              name={`field_email_${guest.id}`}
-                              onBlur={(e) => {
-                                if (e.target.value !== (guest.email || '')) {
-                                  handleUpdateField(guest.id, 'email', e.target.value, false);
-                                }
-                              }}
-                              placeholder="Add email..."
-                              title={guest.email || 'Add email...'}
-                              className="w-full bg-transparent border-b border-transparent hover:border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:outline-none px-0.5 py-0.5 truncate"
-                              style={{
-                                color: guest.email ? 'var(--text-primary)' : 'var(--text-muted)',
-                                fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
-                              }}
-                            />
+                            {isReadOnlyEditorTable ? (
+                              <div
+                                className="w-full text-xs px-0.5 py-0.5 truncate select-text"
+                                style={{
+                                  color: guest.email ? 'var(--text-primary)' : 'var(--text-muted)',
+                                  fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+                                }}
+                                title={guest.email || '—'}
+                              >
+                                {guest.email || '—'}
+                              </div>
+                            ) : (
+                              <input
+                                type="text"
+                                defaultValue={guest.email || ''}
+                                key={guest.email || 'empty'}
+                                autoComplete="new-password"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck="false"
+                                data-1p-ignore="true"
+                                data-lpignore="true"
+                                data-form-type="other"
+                                aria-autocomplete="none"
+                                name={`field_email_${guest.id}`}
+                                onBlur={(e) => {
+                                  if (e.target.value !== (guest.email || '')) {
+                                    handleUpdateField(guest.id, 'email', e.target.value);
+                                  }
+                                }}
+                                placeholder="Add email..."
+                                title={guest.email || 'Add email...'}
+                                className="w-full bg-transparent border-b border-transparent hover:border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:outline-none px-0.5 py-0.5 truncate"
+                                style={{
+                                  color: guest.email ? 'var(--text-primary)' : 'var(--text-muted)',
+                                  fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+                                }}
+                              />
+                            )}
                           </div>
 
                           {/* Email count badge — shown only when 2+ emails */}
@@ -1473,74 +2137,91 @@ export default function LeadPipelineView({
                             </button>
                           )}
 
-                          {/* Plus button to open modal for managing/adding more emails */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingEmailsLead(guest);
-                            }}
-                            className="p-0.5 sm:p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)] transition-colors cursor-pointer flex-none"
-                            title="Manage multiple emails"
-                          >
-                            <FontAwesomeIcon icon={faPlus} className="w-2 h-2" />
-                          </button>
+                          {/* Plus button to open modal for managing/adding more emails (Outreach view or Editor view) */}
+                          {!isReadOnlyEditorTable && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingEmailsLead(guest);
+                              }}
+                              className="p-0.5 sm:p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)] transition-colors cursor-pointer flex-none"
+                              title="Manage multiple emails"
+                            >
+                              <FontAwesomeIcon icon={faPlus} className="w-2 h-2" />
+                            </button>
+                          )}
                         </div>
                       </td>
 
                       {/* Socials & Links (Strict 3-column aligned grid with gaps) */}
                       <td className="py-1.5 px-1 sm:px-2">
                         <div className="flex items-center gap-1 w-auto">
-                          {/* Slot 1: YouTube */}
-                          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-                            {guest.youtube ? (
-                              <a
-                                href={guest.youtube.startsWith('http') ? guest.youtube : `https://${guest.youtube}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="YouTube Channel"
-                                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                                style={{ color: '#FF0000' }}
-                              >
-                                <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-                              </a>
-                            ) : null}
-                          </div>
+                          {(() => {
+                            const getSafeUrl = (raw?: string | null) => {
+                              const clean = sanitizeUrlValue(raw);
+                              if (!clean) return '';
+                              return clean.startsWith('http://') || clean.startsWith('https://') ? clean : `https://${clean}`;
+                            };
 
-                          {/* Slot 2: LinkedIn */}
-                          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-                            {guest.linkedin ? (
-                              <a
-                                href={guest.linkedin.startsWith('http') ? guest.linkedin : `https://${guest.linkedin}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="LinkedIn Profile"
-                                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                                style={{ color: '#0A66C2' }}
-                              >
-                                <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-                              </a>
-                            ) : null}
-                          </div>
+                            const ytUrl = getSafeUrl(guest.youtube);
+                            const liUrl = getSafeUrl(guest.linkedin);
+                            const webUrl = getSafeUrl(guest.website);
 
-                          {/* Slot 3: Website */}
-                          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-                            {guest.website ? (
-                              <a
-                                href={guest.website.startsWith('http') ? guest.website : `https://${guest.website}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="Website"
-                                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
-                              >
-                                <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-                              </a>
-                            ) : null}
-                          </div>
+                            return (
+                              <>
+                                {/* Slot 1: YouTube */}
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
+                                  {ytUrl ? (
+                                    <a
+                                      href={ytUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="YouTube Channel"
+                                      className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
+                                      style={{ color: '#FF0000' }}
+                                    >
+                                      <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                                    </a>
+                                  ) : null}
+                                </div>
+
+                                {/* Slot 2: LinkedIn */}
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
+                                  {liUrl ? (
+                                    <a
+                                      href={liUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="LinkedIn Profile"
+                                      className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
+                                      style={{ color: '#0A66C2' }}
+                                    >
+                                      <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                                    </a>
+                                  ) : null}
+                                </div>
+
+                                {/* Slot 3: Website */}
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
+                                  {webUrl ? (
+                                    <a
+                                      href={webUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="Website"
+                                      className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
+                                    >
+                                      <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                                    </a>
+                                  ) : null}
+                                </div>
+                              </>
+                            );
+                          })()}
                         </div>
                       </td>
 
-                      {/* ICP Tier */}
                       {/* ICP Tier */}
                       {!isEditorView && (
                         <td className="py-1.5 px-1 sm:px-2 hidden xl:table-cell">
@@ -1566,55 +2247,44 @@ export default function LeadPipelineView({
                       {/* Assigned Editor Column (for editor pipeline/editor view) */}
                       {isEditorView && (
                         <td className="py-1.5 px-1 sm:px-2">
-                          {isReadOnlyEditorTable ? (
-                            /* Admin can assign or change editor assignment */
-                            <CustomDropdown
-                              value={guest.assigned_to || ''}
-                              placeholder="Unassigned"
-                              options={[
-                                { value: '', label: 'Unassigned' },
-                                ...editorsList.map((e) => ({
-                                  value: e.id,
-                                  label: e.name,
-                                })),
-                              ]}
-                              onChange={(val) => {
-                                const matchedEditor = editorsList.find((e) => e.id === val);
-                                handleUpdateField(guest.id, 'assigned_to', val || null);
-                                if (matchedEditor) {
-                                  handleUpdateField(guest.id, 'assigned_name', matchedEditor.name);
-                                } else {
-                                  handleUpdateField(guest.id, 'assigned_name', null);
-                                }
-                              }}
-                              width="clamp(90px, 8vw, 120px)"
-                            />
-                          ) : (
-                            /* Editor view: read-only assigned badge */
-                            <div
-                              className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
-                              style={{
-                                backgroundColor: guest.assigned_name ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
-                                borderColor: 'var(--border-subtle)',
-                                color: guest.assigned_name ? 'var(--color-primary)' : 'var(--text-muted)',
-                                maxWidth: 'clamp(90px, 8vw, 120px)',
-                              }}
-                              title={guest.assigned_name || 'Unassigned'}
-                            >
-                              {guest.assigned_name || 'Unassigned'}
-                            </div>
-                          )}
+                          <div
+                            className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
+                            style={{
+                              backgroundColor: guest.assigned_name ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+                              borderColor: 'var(--border-subtle)',
+                              color: guest.assigned_name ? 'var(--color-primary)' : 'var(--text-muted)',
+                              maxWidth: 'clamp(90px, 8vw, 120px)',
+                            }}
+                            title={guest.assigned_name || 'Unassigned'}
+                          >
+                            {guest.assigned_name || 'Unassigned'}
+                          </div>
                         </td>
                       )}
 
-                      {/* Mail Status */}
+                      {/* Edit Status (Mail Status / Edit Status) */}
                       <td className="py-1.5 px-1 sm:px-2">
-                        <CustomDropdown
-                          value={guest.status || 'new'}
-                          options={activeStatuses}
-                          isStatus={true}
-                          onChange={(val) => handleUpdateField(guest.id, 'status', val)}
-                        />
+                        {isReadOnlyEditorTable ? (
+                          <div
+                            className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
+                            style={{
+                              backgroundColor: currentStatus.bg || 'var(--bg-surface-hover)',
+                              borderColor: 'var(--border-subtle)',
+                              color: currentStatus.color || 'var(--text-primary)',
+                              maxWidth: 'clamp(90px, 8vw, 120px)',
+                            }}
+                            title={currentStatus.label}
+                          >
+                            {currentStatus.label}
+                          </div>
+                        ) : (
+                          <CustomDropdown
+                            value={guest.status || 'new'}
+                            options={activeStatuses}
+                            isStatus={true}
+                            onChange={(val) => handleUpdateField(guest.id, 'status', val)}
+                          />
+                        )}
                       </td>
 
                       {/* LinkedIn Status (Outreach Pipeline only) */}

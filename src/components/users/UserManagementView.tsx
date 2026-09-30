@@ -32,7 +32,8 @@ interface UserManagementViewProps {
 const ROLE_BADGES: Record<UserRole, { label: string; color: string; bg: string }> = {
   super_admin: { label: 'Super Admin', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)' },
   agency_owner: { label: 'Agency Owner', color: 'var(--color-primary)', bg: 'var(--color-primary-subtle)' },
-  editor: { label: 'Editor', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
+  manager: { label: 'Manager', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
+  editor: { label: 'Manager', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
   client: { label: 'Client', color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
 };
 
@@ -43,7 +44,7 @@ export default function UserManagementView({
 }: UserManagementViewProps) {
   const [users, setUsers] = useState<UserManagementItem[]>(initialUsers);
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'editor' | 'agency_owner' | 'super_admin' | 'client'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'editor' | 'manager' | 'agency_owner' | 'super_admin' | 'client'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserManagementItem | null>(null);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
@@ -64,7 +65,13 @@ export default function UserManagementView({
   });
 
   const filteredUsers = users.filter((u) => {
-    if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+    if (roleFilter !== 'all') {
+      if ((roleFilter === 'editor' || roleFilter === 'manager') && (u.role === 'editor' || u.role === 'manager')) {
+        // match
+      } else if (u.role !== roleFilter) {
+        return false;
+      }
+    }
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -242,12 +249,12 @@ export default function UserManagementView({
               type="button"
               onClick={() => setRoleFilter('editor')}
               className={`px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-semibold transition-all cursor-pointer ${
-                roleFilter === 'editor'
+                roleFilter === 'editor' || roleFilter === 'manager'
                   ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)] font-bold'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
-              Editors ({users.filter((u) => u.role === 'editor').length})
+              Managers ({users.filter((u) => u.role === 'editor' || u.role === 'manager').length})
             </button>
           </div>
         </div>

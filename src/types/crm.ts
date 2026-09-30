@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'agency_owner' | 'editor' | 'client';
+export type UserRole = 'super_admin' | 'agency_owner' | 'manager' | 'editor' | 'client';
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
 export type ActionType = 'CREATE' | 'UPDATE' | 'DELETE' | 'BULK_IMPORT';
 

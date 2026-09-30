@@ -29,6 +29,7 @@ export interface UserManagementItem {
 const ROLE_HIERARCHY: Record<UserRole, number> = {
   super_admin: 4,
   agency_owner: 3,
+  manager: 2,
   editor: 2,
   client: 1,
 };

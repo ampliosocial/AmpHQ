@@ -97,6 +97,64 @@ async function touchLeadSetUpdated(supabase: any, agencyId: string, setId?: stri
   }
 }
 
+// Helpers for serializing/deserializing LinkedIn metadata transparently if database columns do not exist
+function extractLinkedinMeta(row: any): { linkedin_status: string; linkedin_touches: string[]; cleanNotes: string } {
+  let linkedin_status = row.linkedin_status || 'new';
+  let linkedin_touches = Array.isArray(row.linkedin_touches) ? row.linkedin_touches : [];
+  let cleanNotes = row.notes || '';
+
+  if (cleanNotes && cleanNotes.includes('<!--__GR_META__:')) {
+    try {
+      const match = cleanNotes.match(/<!--__GR_META__:([\s\S]*?)-->/);
+      if (match && match[1]) {
+        const meta = JSON.parse(match[1]);
+        if (meta.linkedin_status && !row.linkedin_status) {
+          linkedin_status = meta.linkedin_status;
+        }
+        if (Array.isArray(meta.linkedin_touches) && (!row.linkedin_touches || row.linkedin_touches.length === 0)) {
+          linkedin_touches = meta.linkedin_touches;
+        }
+        cleanNotes = cleanNotes.replace(/<!--__GR_META__:[\s\S]*?-->\n?/, '');
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
+  return { linkedin_status, linkedin_touches, cleanNotes };
+}
+
+function injectLinkedinMeta(
+  notes: string | undefined,
+  currentLinkedinStatus: string | undefined,
+  currentLinkedinTouches: string[] | undefined
+): string {
+  let baseNotes = notes || '';
+  let meta: { linkedin_status?: string; linkedin_touches?: string[] } = {};
+
+  if (baseNotes.includes('<!--__GR_META__:')) {
+    try {
+      const match = baseNotes.match(/<!--__GR_META__:([\s\S]*?)-->/);
+      if (match && match[1]) {
+        meta = JSON.parse(match[1]);
+        baseNotes = baseNotes.replace(/<!--__GR_META__:[\s\S]*?-->\n?/, '');
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  if (currentLinkedinStatus !== undefined) {
+    meta.linkedin_status = currentLinkedinStatus;
+  }
+  if (currentLinkedinTouches !== undefined) {
+    meta.linkedin_touches = currentLinkedinTouches;
+  }
+
+  const metaString = `<!--__GR_META__:${JSON.stringify(meta)}-->\n`;
+  return `${metaString}${baseNotes}`;
+}
+
 /**
  * Fetch all guests for the active user's agency
  */
@@ -119,8 +177,8 @@ export async function getGuestsAction(): Promise<Guest[]> {
     .select('*')
     .eq('agency_id', profile.agency_id);
 
-  // If editor or client, only fetch leads assigned to them (e.g. sample edits)
-  if (profile.role === 'editor' || profile.role === 'client') {
+  // If manager, editor or client, only fetch leads assigned to them (e.g. sample edits)
+  if (profile.role === 'editor' || profile.role === 'manager' || profile.role === 'client') {
     query = query.eq('outreach_channel', 'sample');
   }
 
@@ -133,11 +191,16 @@ export async function getGuestsAction(): Promise<Guest[]> {
     return [];
   }
 
-  return (data || []).map((g: any) => ({
-    ...g,
-    touches: Array.isArray(g.touches) ? g.touches : [],
-    linkedin_touches: Array.isArray(g.linkedin_touches) ? g.linkedin_touches : [],
-  }));
+  return (data || []).map((g: any) => {
+    const meta = extractLinkedinMeta(g);
+    return {
+      ...g,
+      linkedin_status: meta.linkedin_status,
+      linkedin_touches: meta.linkedin_touches,
+      notes: meta.cleanNotes,
+      touches: Array.isArray(g.touches) ? g.touches : [],
+    };
+  });
 }
 
 /**
@@ -159,34 +222,35 @@ export async function createGuestAction(guestData: Partial<Guest>): Promise<{ su
 
   // Admin / Direct publish
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
+    const rawNotes = guestData.notes || '';
+    const serializedNotes = injectLinkedinMeta(rawNotes, guestData.linkedin_status || 'new', guestData.linkedin_touches || []);
+
+    const insertPayload: Record<string, any> = {
+      agency_id: profile.agency_id,
+      set_id: guestData.set_id || null,
+      set_name: guestData.set_name || '',
+      set_number: guestData.set_number ?? null,
+      name: guestData.name || '',
+      company: guestData.company || '',
+      website: guestData.website || '',
+      youtube: guestData.youtube || '',
+      linkedin: guestData.linkedin || '',
+      email: guestData.email || '',
+      episode: guestData.episode || '',
+      episode_link: guestData.episode_link || '',
+      confidence: guestData.confidence || 'Medium',
+      icp_tier: guestData.icp_tier || 'unmapped',
+      outreach_channel: guestData.outreach_channel || 'unmapped',
+      role: guestData.role || '',
+      status: guestData.status || 'new',
+      touches: guestData.touches || [],
+      notes: serializedNotes,
+      created_by: user.id,
+    };
+
     const { data, error } = await supabase
       .from('guests')
-      .insert([
-        {
-          agency_id: profile.agency_id,
-          set_id: guestData.set_id || null,
-          set_name: guestData.set_name || '',
-          set_number: guestData.set_number ?? null,
-          name: guestData.name || '',
-          company: guestData.company || '',
-          website: guestData.website || '',
-          youtube: guestData.youtube || '',
-          linkedin: guestData.linkedin || '',
-          email: guestData.email || '',
-          episode: guestData.episode || '',
-          episode_link: guestData.episode_link || '',
-          confidence: guestData.confidence || 'Medium',
-          icp_tier: guestData.icp_tier || 'unmapped',
-          outreach_channel: guestData.outreach_channel || 'unmapped',
-          role: guestData.role || '',
-          status: guestData.status || 'new',
-          linkedin_status: guestData.linkedin_status || 'new',
-          touches: guestData.touches || [],
-          linkedin_touches: guestData.linkedin_touches || [],
-          notes: guestData.notes || '',
-          created_by: user.id,
-        },
-      ])
+      .insert([insertPayload])
       .select()
       .single();
 
@@ -198,9 +262,17 @@ export async function createGuestAction(guestData: Partial<Guest>): Promise<{ su
       await touchLeadSetUpdated(supabase, profile.agency_id, guestData.set_id);
     }
 
+    const meta = extractLinkedinMeta(data);
+    const cleanResult: Guest = {
+      ...data,
+      linkedin_status: meta.linkedin_status,
+      linkedin_touches: meta.linkedin_touches,
+      notes: meta.cleanNotes,
+    };
+
     revalidatePath('/dashboard/pipeline');
     revalidatePath('/dashboard');
-    return { success: true, data };
+    return { success: true, data: cleanResult };
   }
 
   // Editor Proposal
@@ -248,25 +320,71 @@ export async function updateGuestAction(
     return { success: false, error: 'No agency found' };
   }
 
+  // First fetch the current row to prepare metadata and guard against invalid changes
+  const { data: currentGuest } = await supabase
+    .from('guests')
+    .select('*')
+    .eq('id', guestId)
+    .eq('agency_id', profile.agency_id)
+    .maybeSingle();
+
+  // Guard: Strategy status cannot be changed away from 'sample' if status is ongoing or edited
+  if (
+    updatedFields.outreach_channel !== undefined &&
+    updatedFields.outreach_channel !== 'sample' &&
+    (currentGuest?.status === 'ongoing' || currentGuest?.status === 'edited')
+  ) {
+    return {
+      success: false,
+      error: `Strategy status cannot be changed because this lead is currently ${currentGuest.status}.`,
+    };
+  }
+
+  const currentMeta = extractLinkedinMeta(currentGuest || {});
+
+  const newLinkedinStatus =
+    updatedFields.linkedin_status !== undefined ? updatedFields.linkedin_status : currentMeta.linkedin_status;
+  const newLinkedinTouches =
+    updatedFields.linkedin_touches !== undefined ? updatedFields.linkedin_touches : currentMeta.linkedin_touches;
+  const rawNotes =
+    updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
+
+  const serializedNotes = injectLinkedinMeta(rawNotes, newLinkedinStatus, newLinkedinTouches);
+
+  // Prepare safe payload removing unsupported columns from direct DB update if they don't exist
+  const safePayload: Record<string, any> = {
+    ...updatedFields,
+    notes: serializedNotes,
+    updated_at: new Date().toISOString(),
+  };
+  delete safePayload.linkedin_status;
+  delete safePayload.linkedin_touches;
+
   const { data, error } = await supabase
     .from('guests')
-    .update({
-      ...updatedFields,
-      updated_at: new Date().toISOString(),
-    })
+    .update(safePayload)
     .eq('id', guestId)
     .eq('agency_id', profile.agency_id)
     .select()
     .single();
 
   if (error) {
+    console.error('updateGuestAction error:', error);
     return { success: false, error: error.message };
   }
+
+  const resultMeta = extractLinkedinMeta(data);
+  const cleanResult: Guest = {
+    ...data,
+    linkedin_status: resultMeta.linkedin_status,
+    linkedin_touches: resultMeta.linkedin_touches,
+    notes: resultMeta.cleanNotes,
+  };
 
   revalidatePath('/dashboard/pipeline');
   revalidatePath('/dashboard/editors');
   revalidatePath('/dashboard');
-  return { success: true, data };
+  return { success: true, data: cleanResult };
 }
 
 /**
@@ -287,12 +405,24 @@ export async function deleteGuestAction(guestId: string): Promise<{ success: boo
   }
 
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
-    // Check if guest belongs to a set to update set modified time
+    // Check if guest exists and whether its editing status is ongoing or edited
     const { data: targetGuest } = await supabase
       .from('guests')
-      .select('set_id')
+      .select('id, status, set_id')
       .eq('id', guestId)
+      .eq('agency_id', profile.agency_id)
       .maybeSingle();
+
+    if (!targetGuest) {
+      return { success: false, error: 'Lead not found' };
+    }
+
+    if (targetGuest.status === 'ongoing' || targetGuest.status === 'edited') {
+      return {
+        success: false,
+        error: `This lead cannot be deleted because its client edit status is currently ${targetGuest.status}.`,
+      };
+    }
 
     const { error } = await supabase
       .from('guests')
@@ -334,23 +464,36 @@ export async function bulkDeleteGuestsAction(guestIds: string[]): Promise<{ succ
   }
 
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
-    // Find any affected set IDs
+    // Find any affected set IDs and exclude locked leads (ongoing or edited)
     const { data: targetGuests } = await supabase
       .from('guests')
-      .select('set_id')
-      .in('id', guestIds);
+      .select('id, status, set_id')
+      .in('id', guestIds)
+      .eq('agency_id', profile.agency_id);
+
+    const eligibleGuests = (targetGuests || []).filter(
+      (g) => g.status !== 'ongoing' && g.status !== 'edited'
+    );
+    const eligibleIds = eligibleGuests.map((g) => g.id);
+
+    if (eligibleIds.length === 0) {
+      return {
+        success: false,
+        error: 'None of the selected leads could be deleted because their status is ongoing or edited.',
+      };
+    }
 
     const { error } = await supabase
       .from('guests')
       .delete()
-      .in('id', guestIds)
+      .in('id', eligibleIds)
       .eq('agency_id', profile.agency_id);
 
     if (error) {
       return { success: false, error: error.message };
     }
 
-    const setIds = Array.from(new Set((targetGuests || []).map((g) => g.set_id).filter(Boolean)));
+    const setIds = Array.from(new Set(eligibleGuests.map((g) => g.set_id).filter(Boolean)));
     for (const sId of setIds) {
       await touchLeadSetUpdated(supabase, profile.agency_id, sId);
     }
@@ -383,17 +526,61 @@ export async function bulkUpdateGuestsAction(
     return { success: false, error: 'No agency found' };
   }
 
-  const { error } = await supabase
-    .from('guests')
-    .update({
+  // If updating linkedin fields or notes, update with metadata preservation for each guest
+  if (
+    updatedFields.linkedin_status !== undefined ||
+    updatedFields.linkedin_touches !== undefined ||
+    updatedFields.notes !== undefined
+  ) {
+    const { data: targetGuests } = await supabase
+      .from('guests')
+      .select('*')
+      .in('id', guestIds)
+      .eq('agency_id', profile.agency_id);
+
+    for (const g of targetGuests || []) {
+      const currentMeta = extractLinkedinMeta(g);
+      const newLinkedinStatus =
+        updatedFields.linkedin_status !== undefined ? updatedFields.linkedin_status : currentMeta.linkedin_status;
+      const newLinkedinTouches =
+        updatedFields.linkedin_touches !== undefined ? updatedFields.linkedin_touches : currentMeta.linkedin_touches;
+      const rawNotes =
+        updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
+
+      const serializedNotes = injectLinkedinMeta(rawNotes, newLinkedinStatus, newLinkedinTouches);
+
+      const safePayload: Record<string, any> = {
+        ...updatedFields,
+        notes: serializedNotes,
+        updated_at: new Date().toISOString(),
+      };
+      delete safePayload.linkedin_status;
+      delete safePayload.linkedin_touches;
+
+      await supabase
+        .from('guests')
+        .update(safePayload)
+        .eq('id', g.id)
+        .eq('agency_id', profile.agency_id);
+    }
+  } else {
+    const safePayload: Record<string, any> = {
       ...updatedFields,
       updated_at: new Date().toISOString(),
-    })
-    .in('id', guestIds)
-    .eq('agency_id', profile.agency_id);
+    };
+    delete safePayload.linkedin_status;
+    delete safePayload.linkedin_touches;
 
-  if (error) {
-    return { success: false, error: error.message };
+    const { error } = await supabase
+      .from('guests')
+      .update(safePayload)
+      .in('id', guestIds)
+      .eq('agency_id', profile.agency_id);
+
+    if (error) {
+      console.error('bulkUpdateGuestsAction error:', error);
+      return { success: false, error: error.message };
+    }
   }
 
   revalidatePath('/dashboard/pipeline');
@@ -579,10 +766,18 @@ export async function deleteLeadSetAction(
 
   try {
     if (deleteLeadsAlso) {
-      // Delete all leads in this set
+      // Delete non-locked leads in this set
       await supabase
         .from('guests')
         .delete()
+        .eq('set_id', setId)
+        .eq('agency_id', profile.agency_id)
+        .not('status', 'in', '("ongoing","edited")');
+
+      // Unassign any remaining ongoing/edited leads so they are preserved
+      await supabase
+        .from('guests')
+        .update({ set_id: null, set_name: '', set_number: null })
         .eq('set_id', setId)
         .eq('agency_id', profile.agency_id);
     } else {
@@ -633,30 +828,32 @@ export async function bulkImportGuestsAction(
     return { success: false, error: 'Could not resolve agency profile' };
   }
 
-  const rows = guestsList.map((g) => ({
-    agency_id: profile.agency_id,
-    set_id: setInfo?.setId || g.set_id || null,
-    set_name: setInfo?.setName || g.set_name || '',
-    set_number: setInfo?.setNumber ?? g.set_number ?? null,
-    name: g.name || 'Unnamed Guest',
-    company: g.company || '',
-    website: g.website || '',
-    youtube: g.youtube || '',
-    linkedin: g.linkedin || '',
-    email: g.email || '',
-    episode: g.episode || '',
-    episode_link: g.episode_link || '',
-    confidence: g.confidence || 'Medium',
-    icp_tier: g.icp_tier || 'unmapped',
-    outreach_channel: g.outreach_channel || 'unmapped',
-    role: g.role || '',
-    status: g.status || 'new',
-    linkedin_status: g.linkedin_status || 'new',
-    touches: g.touches || [],
-    linkedin_touches: g.linkedin_touches || [],
-    notes: g.notes || '',
-    created_by: user.id,
-  }));
+  const rows = guestsList.map((g) => {
+    const rawNotes = g.notes || '';
+    const serializedNotes = injectLinkedinMeta(rawNotes, g.linkedin_status || 'new', g.linkedin_touches || []);
+    return {
+      agency_id: profile.agency_id,
+      set_id: setInfo?.setId || g.set_id || null,
+      set_name: setInfo?.setName || g.set_name || '',
+      set_number: setInfo?.setNumber ?? g.set_number ?? null,
+      name: g.name || 'Unnamed Guest',
+      company: g.company || '',
+      website: g.website || '',
+      youtube: g.youtube || '',
+      linkedin: g.linkedin || '',
+      email: g.email || '',
+      episode: g.episode || '',
+      episode_link: g.episode_link || '',
+      confidence: g.confidence || 'Medium',
+      icp_tier: g.icp_tier || 'unmapped',
+      outreach_channel: g.outreach_channel || 'unmapped',
+      role: g.role || '',
+      status: g.status || 'new',
+      touches: g.touches || [],
+      notes: serializedNotes,
+      created_by: user.id,
+    };
+  });
 
   const { data, error } = await supabase.from('guests').insert(rows).select();
 
@@ -670,12 +867,22 @@ export async function bulkImportGuestsAction(
     updatedSetTime = await touchLeadSetUpdated(supabase, profile.agency_id, setInfo.setId);
   }
 
+  const cleanData: Guest[] = (data || []).map((g: any) => {
+    const meta = extractLinkedinMeta(g);
+    return {
+      ...g,
+      linkedin_status: meta.linkedin_status,
+      linkedin_touches: meta.linkedin_touches,
+      notes: meta.cleanNotes,
+    };
+  });
+
   revalidatePath('/dashboard/pipeline');
   revalidatePath('/dashboard');
   return {
     success: true,
-    count: data?.length || 0,
-    data: (data || []) as Guest[],
+    count: cleanData.length,
+    data: cleanData,
     updatedSetTime: updatedSetTime || undefined,
   };
 }

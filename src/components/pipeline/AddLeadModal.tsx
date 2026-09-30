@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ICP_TIERS, OUTREACH_CHANNELS } from '@/lib/constants';
+import { ICP_TIERS, OUTREACH_CHANNELS, sanitizeUrlValue } from '@/lib/constants';
 import CustomDropdown from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faPlus } from '@fortawesome/free-solid-svg-icons';
@@ -51,9 +51,17 @@ export default function AddLeadModal({
     e.preventDefault();
     if (!formData.name.trim()) return;
 
+    const sanitizedData = {
+      ...formData,
+      website: sanitizeUrlValue(formData.website),
+      youtube: sanitizeUrlValue(formData.youtube),
+      linkedin: sanitizeUrlValue(formData.linkedin),
+      episode_link: sanitizeUrlValue(formData.episode_link),
+    };
+
     setLoading(true);
     try {
-      await onSubmit(formData);
+      await onSubmit(sanitizedData);
       onClose();
     } finally {
       setLoading(false);

@@ -8,6 +8,7 @@ import {
   faCheck,
   faArrowUpRightFromSquare,
 } from '@fortawesome/free-solid-svg-icons';
+import { sanitizeUrlValue } from '@/lib/constants';
 
 interface LeadLinksModalProps {
   isOpen: boolean;
@@ -35,24 +36,25 @@ export default function LeadLinksModal({
     setLink(initialLink || '');
   }, [initialLink, isOpen]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (readOnly || !onSave) return;
     setLoading(true);
     try {
-      await onSave(link.trim());
+      await onSave(sanitizeUrlValue(link));
       onClose();
     } finally {
       setLoading(false);
     }
   };
 
+  const cleanLink = sanitizeUrlValue(link);
   const formattedUrl =
-    link.trim().startsWith('http://') || link.trim().startsWith('https://')
-      ? link.trim()
-      : `https://${link.trim()}`;
+    cleanLink.startsWith('http://') || cleanLink.startsWith('https://')
+      ? cleanLink
+      : cleanLink.length > 0
+        ? `https://${cleanLink}`
+        : '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
