@@ -715,7 +715,7 @@ export default function LeadPipelineView({
 
     const selectedGuests = guests.filter((g) => selectedIds.includes(g.id));
     const lockedLeads = selectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
-    
+
     if (lockedLeads.length === selectedGuests.length) {
       showAlert(
         'Cannot Delete Leads',
@@ -956,21 +956,21 @@ export default function LeadPipelineView({
         });
       };
 
-      // Determine column indices from headers
+      // Determine column indices from headers (Universal Scraper & CRM mapping)
       const colMap = {
-        name: findColIdx(['name', 'guest', 'full name', 'lead name', 'client', 'contact name']),
-        company: findColIdx(['company', 'organization', 'org', 'business', 'agency', 'account']),
-        email: findColIdx(['email', 'e-mail', 'mail', 'contact email', 'primary email']),
+        name: findColIdx(['name', 'guest', 'full name', 'lead name', 'client', 'contact name', 'channel name', 'creator', 'host', 'author']),
+        company: findColIdx(['company', 'organization', 'org', 'business', 'agency', 'account', 'brand', 'channel']),
+        email: findColIdx(['email', 'e-mail', 'mail', 'contact email', 'primary email', 'business email']),
         linkedin: findColIdx(['linkedin', 'li profile', 'linkedin url', 'li url', 'linkedin link', 'li']),
-        website: findColIdx(['website', 'domain', 'web', 'site', 'url', 'homepage'], ['linkedin', 'youtube', 'episode']),
-        youtube: findColIdx(['youtube', 'yt', 'youtube link', 'yt link', 'channel']),
-        role: findColIdx(['role', 'designation', 'title', 'job title', 'position']),
-        episode: findColIdx(['episode', 'ep name', 'podcast', 'show', 'episode title'], ['link', 'url']),
-        episode_link: findColIdx(['episode link', 'ep link', 'episode url', 'show link', 'ep url']),
-        confidence: findColIdx(['confidence', 'score', 'fit']),
+        website: findColIdx(['website', 'domain', 'web', 'site', 'url', 'homepage'], ['linkedin', 'youtube', 'episode', 'video']),
+        youtube: findColIdx(['youtube', 'yt', 'youtube link', 'yt link', 'channel link', 'channel url', 'youtube channel']),
+        role: findColIdx(['role', 'designation', 'title', 'job title', 'position', 'niche', 'category']),
+        episode: findColIdx(['episode', 'ep name', 'podcast', 'show', 'episode title', 'video title', 'latest video', 'latest video title', 'video name', 'title']),
+        episode_link: findColIdx(['episode link', 'ep link', 'episode url', 'show link', 'ep url', 'video link', 'video url', 'latest video url', 'latest video link']),
+        confidence: findColIdx(['confidence', 'score', 'fit', 'rating']),
         icp_tier: findColIdx(['icp', 'tier', 'icp tier', 'icp level']),
         outreach_channel: findColIdx(['strategy', 'channel', 'outreach', 'outreach channel']),
-        notes: findColIdx(['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'description']),
+        notes: findColIdx(['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'description', 'video date', 'upload date', 'published date', 'subscribers', 'views']),
       };
 
       // Check if first row is indeed a header row
@@ -1562,11 +1562,10 @@ export default function LeadPipelineView({
           return (
             <div
               key={idx}
-              className={`border p-3 flex flex-col justify-between transition-all hover:shadow-xs ${
-                isCompact
+              className={`border p-3 flex flex-col justify-between transition-all hover:shadow-xs ${isCompact
                   ? 'flex-1 min-w-[110px] max-w-[140px]'
                   : 'flex-1 min-w-[150px]'
-              }`}
+                }`}
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -2601,9 +2600,8 @@ export default function LeadPipelineView({
       {/* Floating Lower-Right Toast Notification (Design System Aligned & Animated) */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-[var(--radius-lg)] border shadow-[var(--shadow-xl)] max-w-sm backdrop-blur-md transition-all ${
-            toast.isExiting ? 'animate-toast-out' : 'animate-toast-in'
-          }`}
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-[var(--radius-lg)] border shadow-[var(--shadow-xl)] max-w-sm backdrop-blur-md transition-all ${toast.isExiting ? 'animate-toast-out' : 'animate-toast-in'
+            }`}
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor:
