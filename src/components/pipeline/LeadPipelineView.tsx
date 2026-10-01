@@ -111,6 +111,38 @@ export default function LeadPipelineView({
   const [copiedEmailId, setCopiedEmailId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
+  const [loadingOperation, setLoadingOperation] = useState<{
+    type: 'import' | 'delete' | 'create_set';
+    message: string;
+  } | null>(null);
+  const [toast, setToast] = useState<{
+    id: string;
+    message: string;
+    type?: 'success' | 'info' | 'danger';
+    isExiting?: boolean;
+  } | null>(null);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const toastExitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const dismissToast = () => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    if (toastExitTimeoutRef.current) clearTimeout(toastExitTimeoutRef.current);
+    setToast((prev) => (prev ? { ...prev, isExiting: true } : null));
+    toastExitTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 280);
+  };
+
+  const showToast = (message: string, type: 'success' | 'info' | 'danger' = 'success') => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    if (toastExitTimeoutRef.current) clearTimeout(toastExitTimeoutRef.current);
+    const id = Date.now().toString();
+    setToast({ id, message, type, isExiting: false });
+    toastTimeoutRef.current = setTimeout(() => {
+      dismissToast();
+    }, 4000);
+  };
+
   const [isAddLeadDropdownOpen, setIsAddLeadDropdownOpen] = useState(false);
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
   const addLeadDropdownRef = useRef<HTMLDivElement>(null);
@@ -153,14 +185,23 @@ export default function LeadPipelineView({
     }
   }, [storageKey]);
 
-  // Update selectedSetId helper with localStorage persistence
+  // Update selectedSetId helper with localStorage persistence and transition wrapping
   const handleSelectSet = (newSetId: string) => {
-    setSelectedSetId(newSetId);
+    startTransition(() => {
+      setSelectedSetId(newSetId);
+    });
     try {
       localStorage.setItem(storageKey, newSetId);
     } catch {
       // Ignore
     }
+  };
+
+  // Switch tabs smoothly with transition
+  const handleTabChange = (newTab: string) => {
+    startTransition(() => {
+      setActiveTab(newTab);
+    });
   };
 
   // In-app modal confirmation & notification state
@@ -253,18 +294,31 @@ export default function LeadPipelineView({
 
   // Handle Create Lead Set (with optional CSV/Excel bulk import)
   const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
+    setLoadingOperation({
+      type: 'create_set',
+      message: file ? `Creating set "${setName}" and importing leads...` : `Creating lead set "${setName}"...`,
+    });
     startTransition(async () => {
-      const res = await createLeadSetAction(setName, creatorName);
-      if (res.success && res.data) {
-        const newSet = res.data as LeadSet;
-        setSets((prev) => [newSet, ...prev]);
-        handleSelectSet(newSet.id);
-        // If a file was attached, import leads into the newly created set
-        if (file) {
-          importLeadsFromFile(file, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
+      try {
+        const res = await createLeadSetAction(setName, creatorName, nextSetNumber);
+        if (res.success && res.data) {
+          const newSet = res.data as LeadSet;
+          setSets((prev) => [newSet, ...prev]);
+          handleSelectSet(newSet.id);
+          if (!file) {
+            showToast(`Lead set "${newSet.set_name}" created successfully!`, 'success');
+          }
+          // If a file was attached, import leads into the newly created set
+          if (file) {
+            importLeadsFromFile(file, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
+          }
+        } else {
+          showAlert('Set Creation Failed', res.error || 'Failed to create lead set. Please try again.');
         }
-      } else {
-        showAlert('Set Creation Failed', res.error || 'Failed to create lead set. Please try again.');
+      } finally {
+        if (!file) {
+          setLoadingOperation(null);
+        }
       }
     });
   };
@@ -306,6 +360,7 @@ export default function LeadPipelineView({
             prev.map((g) => (g.set_id === setId ? { ...g, set_name: updates.setName! } : g))
           );
         }
+        showToast(`Set "${updated.set_name}" updated successfully.`, 'success');
       } else {
         showAlert('Set Update Failed', res.error || 'Failed to update lead set.');
       }
@@ -314,43 +369,55 @@ export default function LeadPipelineView({
 
   // Execute Set Deletion
   const executeDeleteSet = (setId: string, deleteLeadsAlso: boolean) => {
+    const targetSet = sets.find((s) => s.id === setId);
+    const setName = targetSet?.set_name || 'set';
     // Check if any leads in this set are ongoing or edited
     const setLeads = guests.filter((g) => g.set_id === setId);
     const lockedLeads = setLeads.filter((g) => g.status === 'ongoing' || g.status === 'edited');
 
+    setLoadingOperation({
+      type: 'delete',
+      message: deleteLeadsAlso ? `Deleting set "${setName}" and associated leads...` : `Deleting set "${setName}"...`,
+    });
+
     startTransition(async () => {
-      const res = await deleteLeadSetAction(setId, deleteLeadsAlso);
-      if (res.success) {
-        setSets((prev) => prev.filter((s) => s.id !== setId));
-        if (deleteLeadsAlso) {
-          // Remove only non-locked leads; unassign locked leads
-          setGuests((prev) =>
-            prev
-              .filter((g) => {
-                if (g.set_id !== setId) return true;
-                return g.status === 'ongoing' || g.status === 'edited';
-              })
-              .map((g) =>
-                g.set_id === setId
-                  ? { ...g, set_id: null, set_name: '', set_number: null }
-                  : g
-              )
-          );
-          if (lockedLeads.length > 0) {
-            showAlert(
-              'Protected Leads Unassigned',
-              `The lead set was deleted. ${lockedLeads.length} lead(s) with "ongoing" or "edited" status were protected from deletion and moved to unassigned.`,
-              'info'
+      try {
+        const res = await deleteLeadSetAction(setId, deleteLeadsAlso);
+        if (res.success) {
+          setSets((prev) => prev.filter((s) => s.id !== setId));
+          if (deleteLeadsAlso) {
+            // Remove only non-locked leads; unassign locked leads
+            setGuests((prev) =>
+              prev
+                .filter((g) => {
+                  if (g.set_id !== setId) return true;
+                  return g.status === 'ongoing' || g.status === 'edited';
+                })
+                .map((g) =>
+                  g.set_id === setId
+                    ? { ...g, set_id: null, set_name: '', set_number: null }
+                    : g
+                )
+            );
+            if (lockedLeads.length > 0) {
+              showAlert(
+                'Protected Leads Unassigned',
+                `The lead set was deleted. ${lockedLeads.length} lead(s) with "ongoing" or "edited" status were protected from deletion and moved to unassigned.`,
+                'info'
+              );
+            }
+          } else {
+            setGuests((prev) =>
+              prev.map((g) => (g.set_id === setId ? { ...g, set_id: null, set_name: '', set_number: null } : g))
             );
           }
+          handleSelectSet('all');
+          showToast(`Set "${setName}" deleted successfully.`, 'info');
         } else {
-          setGuests((prev) =>
-            prev.map((g) => (g.set_id === setId ? { ...g, set_id: null, set_name: '', set_number: null } : g))
-          );
+          showAlert('Delete Set Failed', res.error || 'Failed to delete lead set.');
         }
-        handleSelectSet('all');
-      } else {
-        showAlert('Delete Set Failed', res.error || 'Failed to delete lead set.');
+      } finally {
+        setLoadingOperation(null);
       }
     });
   };
@@ -414,6 +481,7 @@ export default function LeadPipelineView({
             prev.map((s) => (s.id === newLead.set_id ? { ...s, updated_at: nowIso } : s))
           );
         }
+        showToast(`Lead "${newLead.name}" added successfully!`, 'success');
       }
     });
   };
@@ -558,6 +626,7 @@ export default function LeadPipelineView({
 
     startTransition(async () => {
       await deleteGuestAction(guestId);
+      showToast(`Lead "${targetGuest?.name || 'Lead'}" deleted.`, 'info');
     });
   };
 
@@ -614,16 +683,28 @@ export default function LeadPipelineView({
       );
     }
 
+    setLoadingOperation({
+      type: 'delete',
+      message: `Deleting ${eligibleIds.length} lead(s)...`,
+    });
+
     startTransition(async () => {
-      const res = await bulkDeleteGuestsAction(eligibleIds);
-      if (!res.success) {
-        showAlert('Bulk Delete Error', res.error || 'Failed to delete selected leads.');
-      } else if (lockedCount > 0) {
-        showAlert(
-          'Bulk Delete Partial Success',
-          `Successfully deleted ${eligibleIds.length} lead(s). ${lockedCount} lead(s) were protected and not deleted because their edit status is ongoing or edited.`,
-          'info'
-        );
+      try {
+        const res = await bulkDeleteGuestsAction(eligibleIds);
+        if (!res.success) {
+          showAlert('Bulk Delete Error', res.error || 'Failed to delete selected leads.');
+        } else {
+          showToast(`Successfully deleted ${eligibleIds.length} lead(s).`, 'info');
+          if (lockedCount > 0) {
+            showAlert(
+              'Bulk Delete Partial Success',
+              `Successfully deleted ${eligibleIds.length} lead(s). ${lockedCount} lead(s) were protected and not deleted because their edit status is ongoing or edited.`,
+              'info'
+            );
+          }
+        }
+      } finally {
+        setLoadingOperation(null);
       }
     });
   };
@@ -996,47 +1077,57 @@ export default function LeadPipelineView({
             ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
             : undefined;
 
+        setLoadingOperation({
+          type: 'import',
+          message: `Importing ${parsedLeads.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
+        });
+
         startTransition(async () => {
-          const res = await bulkImportGuestsAction(parsedLeads, setInfo);
-          if (res.success) {
-            if (res.data && res.data.length > 0) {
-              setGuests((prev) => [...(res.data as Guest[]), ...prev]);
+          try {
+            const res = await bulkImportGuestsAction(parsedLeads, setInfo);
+            if (res.success) {
+              if (res.data && res.data.length > 0) {
+                setGuests((prev) => [...(res.data as Guest[]), ...prev]);
+              } else {
+                // Fallback optimistic insertion
+                const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
+                  id: 'import-' + Date.now() + '-' + idx,
+                  agency_id: '',
+                  name: pl.name || '',
+                  company: pl.company || '',
+                  website: pl.website || '',
+                  youtube: pl.youtube || '',
+                  linkedin: pl.linkedin || '',
+                  email: pl.email || '',
+                  episode: pl.episode || '',
+                  episode_link: pl.episode_link || '',
+                  confidence: pl.confidence || 'Medium',
+                  icp_tier: pl.icp_tier || 'unmapped',
+                  outreach_channel: pl.outreach_channel || 'unmapped',
+                  role: pl.role || '',
+                  status: 'new',
+                  touches: [],
+                  notes: pl.notes || '',
+                  set_id: setInfo?.setId || null,
+                  set_name: setInfo?.setName || '',
+                  set_number: setInfo?.setNumber || null,
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                }));
+                setGuests((prev) => [...newGuests, ...prev]);
+              }
+              if (setInfo?.setId) {
+                const nowIso = res.updatedSetTime || new Date().toISOString();
+                setSets((prev) =>
+                  prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
+                );
+              }
+              showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
             } else {
-              // Fallback optimistic insertion
-              const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
-                id: 'import-' + Date.now() + '-' + idx,
-                agency_id: '',
-                name: pl.name || '',
-                company: pl.company || '',
-                website: pl.website || '',
-                youtube: pl.youtube || '',
-                linkedin: pl.linkedin || '',
-                email: pl.email || '',
-                episode: pl.episode || '',
-                episode_link: pl.episode_link || '',
-                confidence: pl.confidence || 'Medium',
-                icp_tier: pl.icp_tier || 'unmapped',
-                outreach_channel: pl.outreach_channel || 'unmapped',
-                role: pl.role || '',
-                status: 'new',
-                touches: [],
-                notes: pl.notes || '',
-                set_id: setInfo?.setId || null,
-                set_name: setInfo?.setName || '',
-                set_number: setInfo?.setNumber || null,
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-              }));
-              setGuests((prev) => [...newGuests, ...prev]);
+              showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
             }
-            if (setInfo?.setId) {
-              const nowIso = res.updatedSetTime || new Date().toISOString();
-              setSets((prev) =>
-                prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
-              );
-            }
-          } else {
-            showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
+          } finally {
+            setLoadingOperation(null);
           }
         });
       }
@@ -1388,7 +1479,29 @@ export default function LeadPipelineView({
   ];
 
   return (
-    <div className="space-y-4 w-full min-w-0">
+    <div className="space-y-4 w-full min-w-0 relative">
+      {/* Active Async Operation Centered Backdrop Loader */}
+      {loadingOperation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-150 pointer-events-none">
+          <div
+            className="p-4 rounded-full border shadow-2xl flex items-center justify-center animate-in zoom-in-95 duration-150"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              boxShadow: '0 12px 36px -4px rgba(0, 0, 0, 0.3)',
+            }}
+          >
+            <div
+              className="w-9 h-9 rounded-full border-[3px] border-t-transparent animate-spin"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                borderTopColor: 'var(--color-primary)',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* 0. Top Pipeline Metric Cards */}
       <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
         {pipelineCards.map((cardItem, idx) => {
@@ -1635,7 +1748,7 @@ export default function LeadPipelineView({
             <button
               type="button"
               onClick={() => setIsExportDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              className="flex items-center justify-center px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 backgroundColor: selectedIds.length > 0 ? 'var(--color-primary-subtle)' : 'var(--bg-surface)',
                 borderColor: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--border-subtle)',
@@ -1643,57 +1756,42 @@ export default function LeadPipelineView({
               }}
               title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
             >
-              <FontAwesomeIcon icon={faArrowUp} className="w-3 h-3" />
               <span>{selectedIds.length > 0 ? `Export (${selectedIds.length})` : 'Export'}</span>
-              <FontAwesomeIcon
-                icon={faArrowDown}
-                className={`w-2 h-2 ml-0.5 opacity-70 transition-transform duration-150 ${isExportDropdownOpen ? 'rotate-180' : ''}`}
-              />
             </button>
 
             {/* Export dropdown menu */}
             {isExportDropdownOpen && (
               <div
-                className="absolute right-0 top-full mt-1.5 w-56 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  boxShadow: '0 12px 28px -5px rgba(0,0,0,0.2)',
+                  boxShadow: 'var(--shadow-xl)',
                 }}
               >
                 {selectedIds.length > 0 && (
-                  <div className="px-3 py-1.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] border-b border-[var(--border-subtle)]">
-                    Exporting {selectedIds.length} Selected {selectedIds.length === 1 ? 'Lead' : 'Leads'}
+                  <div className="px-2.5 py-1 mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] border-b border-[var(--border-subtle)]">
+                    {selectedIds.length} Selected
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={handleExportExcel}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-emerald-500/10 text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] text-left"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                  <div>
-                    <div className="font-semibold text-emerald-600 dark:text-emerald-400">Excel Spreadsheet</div>
-                    <div className="text-[10px] opacity-60">
-                      {selectedIds.length > 0 ? `Export ${selectedIds.length} leads as .xlsx` : 'Export as .xlsx file'}
-                    </div>
-                  </div>
+                  <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                  <span>Excel (.xlsx)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-sky-500/10 text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] text-left"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
-                  <div>
-                    <div className="font-semibold text-sky-600 dark:text-sky-400">CSV Document</div>
-                    <div className="text-[10px] opacity-60">
-                      {selectedIds.length > 0 ? `Export ${selectedIds.length} leads as .csv` : 'Export as .csv file'}
-                    </div>
-                  </div>
+                  <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                  <span>CSV (.csv)</span>
                 </button>
               </div>
             )}
@@ -1715,51 +1813,40 @@ export default function LeadPipelineView({
               <button
                 type="button"
                 onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 pl-3.5 pr-3 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
+                className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
                 style={{ backgroundColor: 'var(--color-primary)' }}
               >
-                <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" />
                 <span>Add Lead</span>
-                <FontAwesomeIcon
-                  icon={faArrowDown}
-                  className={`w-2 h-2 ml-0.5 opacity-80 transition-transform duration-150 ${isAddLeadDropdownOpen ? 'rotate-180' : ''}`}
-                />
               </button>
 
               {/* Dropdown menu */}
               {isAddLeadDropdownOpen && (
                 <div
-                  className="absolute right-0 top-full mt-1.5 w-52 rounded-[var(--radius-lg)] border shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
-                    boxShadow: '0 12px 28px -5px rgba(0,0,0,0.2)',
+                    boxShadow: 'var(--shadow-xl)',
                   }}
                 >
                   <button
                     type="button"
                     onClick={() => { setIsAddModalOpen(true); setIsAddLeadDropdownOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
-                    <div>
-                      <div className="font-semibold">Add Single</div>
-                      <div className="text-[10px] opacity-60">Open the add lead form</div>
-                    </div>
+                    <span>Single Lead</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
-                    <div>
-                      <div className="font-semibold">Add Bulk</div>
-                      <div className="text-[10px] opacity-60">Import from CSV or Excel (.xlsx)</div>
-                    </div>
+                    <span>Bulk Import</span>
                   </button>
                 </div>
               )}
@@ -1796,7 +1883,7 @@ export default function LeadPipelineView({
             return (
               <button
                 key={tab.value}
-                onClick={() => setActiveTab(tab.value)}
+                onClick={() => handleTabChange(tab.value)}
                 className="h-6 sm:h-7 flex items-center gap-1 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
                 style={{
                   backgroundColor: isActive ? 'var(--color-primary-subtle)' : 'transparent',
@@ -2510,6 +2597,67 @@ export default function LeadPipelineView({
         onConfirm={confirmModalConfig.onConfirm}
         actions={confirmModalConfig.actions}
       />
+
+      {/* Floating Lower-Right Toast Notification (Design System Aligned & Animated) */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-[var(--radius-lg)] border shadow-[var(--shadow-xl)] max-w-sm backdrop-blur-md transition-all ${
+            toast.isExiting ? 'animate-toast-out' : 'animate-toast-in'
+          }`}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor:
+              toast.type === 'danger'
+                ? '#ef4444'
+                : toast.type === 'info'
+                  ? 'var(--color-primary)'
+                  : '#10b981',
+          }}
+        >
+          <div
+            className="w-7 h-7 rounded-[var(--radius-md)] flex items-center justify-center flex-shrink-0"
+            style={{
+              backgroundColor:
+                toast.type === 'danger'
+                  ? 'rgba(239, 68, 68, 0.12)'
+                  : toast.type === 'info'
+                    ? 'var(--color-primary-subtle)'
+                    : 'rgba(16, 185, 129, 0.12)',
+              color:
+                toast.type === 'danger'
+                  ? '#ef4444'
+                  : toast.type === 'info'
+                    ? 'var(--color-primary)'
+                    : '#10b981',
+            }}
+          >
+            <FontAwesomeIcon
+              icon={
+                toast.type === 'danger'
+                  ? faCircleXmark
+                  : toast.type === 'info'
+                    ? faInfoCircle
+                    : faCircleCheck
+              }
+              className="w-3.5 h-3.5"
+            />
+          </div>
+          <p
+            className="text-xs font-semibold leading-snug flex-1"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            {toast.message}
+          </p>
+          <button
+            type="button"
+            onClick={dismissToast}
+            className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+            title="Dismiss"
+          >
+            <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

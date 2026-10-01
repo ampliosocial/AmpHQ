@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { loginAction } from '@/actions/auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock, faUser, faArrowRight, faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { faLock, faUser, faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -101,10 +101,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-50 text-[var(--btn-primary-text)] text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm"
+              className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-60 text-[var(--btn-primary-text)] text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm"
             >
+              {loading && (
+                <div
+                  className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin flex-shrink-0"
+                />
+              )}
               <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-              <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
             </button>
           </form>
         </div>

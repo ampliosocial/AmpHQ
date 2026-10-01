@@ -3,11 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { Guest, ChangeRequest, Profile, LeadSet } from '@/types/crm';
 import { revalidatePath } from 'next/cache';
+import { cache } from 'react';
 
 /**
- * Helper to ensure a profile exists for the user
+ * Helper to ensure a profile exists for the user (cached per request)
  */
-async function getOrCreateProfile(supabase: any, user: any): Promise<Profile | null> {
+export const getOrCreateProfile = cache(async (supabase: any, user: any): Promise<Profile | null> => {
   try {
     const { data: profile, error: profileErr } = await supabase
       .from('profiles')
@@ -76,7 +77,7 @@ async function getOrCreateProfile(supabase: any, user: any): Promise<Profile | n
     console.error('getOrCreateProfile exception:', err);
     return null;
   }
-}
+});
 
 /**
  * Touch lead_sets updated_at timestamp whenever leads are added, deleted, or updated in that set
@@ -383,7 +384,6 @@ export async function updateGuestAction(
 
   revalidatePath('/dashboard/pipeline');
   revalidatePath('/dashboard/editors');
-  revalidatePath('/dashboard');
   return { success: true, data: cleanResult };
 }
 
@@ -630,7 +630,8 @@ export async function getLeadSetsAction(): Promise<LeadSet[]> {
  */
 export async function createLeadSetAction(
   setName: string,
-  creatorNameInput?: string
+  creatorNameInput?: string,
+  providedNextNumber?: number
 ): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -646,16 +647,19 @@ export async function createLeadSetAction(
   }
 
   try {
-    // Determine next set number
-    const { data: latestSet } = await supabase
-      .from('lead_sets')
-      .select('set_number')
-      .eq('agency_id', profile.agency_id)
-      .order('set_number', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    let nextSetNumber = providedNextNumber;
+    if (!nextSetNumber) {
+      // Determine next set number if not passed
+      const { data: latestSet } = await supabase
+        .from('lead_sets')
+        .select('set_number')
+        .eq('agency_id', profile.agency_id)
+        .order('set_number', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      nextSetNumber = (latestSet?.set_number || 0) + 1;
+    }
 
-    const nextSetNumber = (latestSet?.set_number || 0) + 1;
     const creatorName = creatorNameInput?.trim() || profile.full_name || user.email?.split('@')[0] || 'Admin';
 
     const { data, error } = await supabase
@@ -676,7 +680,6 @@ export async function createLeadSetAction(
       return { success: false, error: error.message };
     }
 
-    revalidatePath('/dashboard/pipeline');
     return { success: true, data: data as LeadSet };
   } catch (err: any) {
     return { success: false, error: err.message || 'Failed to create set' };
@@ -766,42 +769,43 @@ export async function deleteLeadSetAction(
 
   try {
     if (deleteLeadsAlso) {
-      // Delete non-locked leads in this set
-      await supabase
-        .from('guests')
-        .delete()
-        .eq('set_id', setId)
-        .eq('agency_id', profile.agency_id)
-        .not('status', 'in', '("ongoing","edited")');
+      // Delete non-locked leads in this set and delete lead_set concurrently
+      await Promise.all([
+        supabase
+          .from('guests')
+          .delete()
+          .eq('set_id', setId)
+          .eq('agency_id', profile.agency_id)
+          .not('status', 'in', '("ongoing","edited")'),
+        supabase
+          .from('lead_sets')
+          .delete()
+          .eq('id', setId)
+          .eq('agency_id', profile.agency_id),
+      ]);
 
-      // Unassign any remaining ongoing/edited leads so they are preserved
+      // Unassign any preserved ongoing/edited leads
       await supabase
         .from('guests')
         .update({ set_id: null, set_name: '', set_number: null })
         .eq('set_id', setId)
         .eq('agency_id', profile.agency_id);
     } else {
-      // Unassign leads from this set
-      await supabase
-        .from('guests')
-        .update({ set_id: null, set_name: '', set_number: null })
-        .eq('set_id', setId)
-        .eq('agency_id', profile.agency_id);
+      // Unassign leads from this set and delete the set concurrently
+      await Promise.all([
+        supabase
+          .from('guests')
+          .update({ set_id: null, set_name: '', set_number: null })
+          .eq('set_id', setId)
+          .eq('agency_id', profile.agency_id),
+        supabase
+          .from('lead_sets')
+          .delete()
+          .eq('id', setId)
+          .eq('agency_id', profile.agency_id),
+      ]);
     }
 
-    // Delete the lead_set
-    const { error } = await supabase
-      .from('lead_sets')
-      .delete()
-      .eq('id', setId)
-      .eq('agency_id', profile.agency_id);
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard');
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err.message || 'Failed to delete set' };
@@ -809,7 +813,7 @@ export async function deleteLeadSetAction(
 }
 
 /**
- * Bulk Import Guests (CSV) into a specific Set
+ * Bulk Import Guests (CSV/Excel) into a specific Set
  */
 export async function bulkImportGuestsAction(
   guestsList: Partial<Guest>[],
@@ -878,13 +882,97 @@ export async function bulkImportGuestsAction(
   });
 
   revalidatePath('/dashboard/pipeline');
-  revalidatePath('/dashboard');
   return {
     success: true,
     count: cleanData.length,
     data: cleanData,
     updatedSetTime: updatedSetTime || undefined,
   };
+}
+
+/**
+ * Consolidated Pipeline Initial Data Fetcher
+ * Avoids 4 separate auth.getUser() + getOrCreateProfile() DB queries by resolving user & agency ONCE,
+ * then running guests, lead_sets, and editors queries in parallel.
+ */
+export async function getPipelineInitialDataAction(): Promise<{
+  guests: Guest[];
+  sets: LeadSet[];
+  profile: Profile | null;
+  editors: { id: string; name: string }[];
+}> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { guests: [], sets: [], profile: null, editors: [] };
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+  if (!profile?.agency_id) {
+    return { guests: [], sets: [], profile, editors: [] };
+  }
+
+  const agencyId = profile.agency_id;
+  const isEditorRole = profile.role === 'editor' || profile.role === 'manager' || profile.role === 'client';
+
+  // Build guests query
+  let guestsQuery = supabase
+    .from('guests')
+    .select('*')
+    .eq('agency_id', agencyId);
+
+  if (isEditorRole) {
+    guestsQuery = guestsQuery.eq('outreach_channel', 'sample');
+  }
+
+  guestsQuery = guestsQuery
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
+
+  // Build sets query
+  const setsQuery = supabase
+    .from('lead_sets')
+    .select('*')
+    .eq('agency_id', agencyId)
+    .order('set_number', { ascending: false });
+
+  // Build editors query
+  const editorsQuery = supabase
+    .from('profiles')
+    .select('id, full_name, role')
+    .eq('agency_id', agencyId)
+    .order('full_name', { ascending: true });
+
+  // Execute all 3 data queries simultaneously
+  const [guestsRes, setsRes, editorsRes] = await Promise.all([
+    guestsQuery,
+    setsQuery,
+    editorsQuery,
+  ]);
+
+  const rawGuests = guestsRes.data || [];
+  const guests: Guest[] = rawGuests.map((g: any) => {
+    const meta = extractLinkedinMeta(g);
+    return {
+      ...g,
+      linkedin_status: meta.linkedin_status,
+      linkedin_touches: meta.linkedin_touches,
+      notes: meta.cleanNotes,
+      touches: Array.isArray(g.touches) ? g.touches : [],
+    };
+  });
+
+  const sets: LeadSet[] = (setsRes.data || []) as LeadSet[];
+
+  const editors = (editorsRes.data || []).map((p: any) => ({
+    id: p.id,
+    name: p.full_name || 'Unnamed Editor',
+  }));
+
+  return { guests, sets, profile, editors };
 }
 
 /**

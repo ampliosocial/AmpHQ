@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { getCurrentUserProfileAction } from '@/actions/guests';
+import { getOrCreateProfile } from '@/actions/guests';
 import DashboardClientLayout from '@/components/dashboard/DashboardClientLayout';
 
 export default async function DashboardLayout({
@@ -17,7 +17,7 @@ export default async function DashboardLayout({
     redirect('/login');
   }
 
-  const profile = await getCurrentUserProfileAction();
+  const profile = await getOrCreateProfile(supabase, user);
   const rawEmail = user.email || 'user@feelzfilms.internal';
   const username = rawEmail.includes('@') ? rawEmail.split('@')[0] : rawEmail;
   const userRole = profile?.role || 'agency_owner';

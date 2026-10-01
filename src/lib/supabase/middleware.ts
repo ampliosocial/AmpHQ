@@ -26,10 +26,31 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh auth token
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh auth token safely
+  let user = null;
+  try {
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError) {
+      // If refresh token is expired or deleted from Supabase Auth DB, clear cookies
+      if (authError.message?.includes('Refresh Token') || authError.code === 'refresh_token_not_found') {
+        const allCookies = request.cookies.getAll();
+        allCookies.forEach((c) => {
+          if (c.name.includes('sb-') || c.name.includes('auth-token')) {
+            request.cookies.delete(c.name);
+            supabaseResponse.cookies.delete(c.name);
+          }
+        });
+      }
+    } else {
+      user = authUser;
+    }
+  } catch (err) {
+    // Suppress refresh token mismatch errors in middleware
+  }
 
   const isAuthRoute =
     request.nextUrl.pathname.startsWith('/login') ||
