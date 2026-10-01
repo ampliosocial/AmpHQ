@@ -2021,8 +2021,8 @@ export default function LeadPipelineView({
                     title={isAllFilteredSelected ? "Deselect all visible" : "Select all visible"}
                   />
                 </th>
-                <th className="py-2 px-1 sm:px-2 font-bold">Name</th>
                 <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell">Company</th>
+                <th className="py-2 px-1 sm:px-2 font-bold">Name</th>
                 <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">Designation</th>
                 <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell">Email</th>
                 <th className="py-2 px-1 sm:px-2 font-bold">Socials</th>
@@ -2086,6 +2086,20 @@ export default function LeadPipelineView({
                         />
                       </td>
 
+                      {/* Company (Desktop/Tablet) */}
+                      <td className="py-1.5 px-1 sm:px-2 hidden sm:table-cell">
+                        <div
+                          className="text-[var(--text-secondary)] font-medium leading-tight truncate"
+                          style={{
+                            fontSize: 'clamp(9px, 0.2vw + 7px, 11px)',
+                            maxWidth: 'clamp(65px, 7.5vw, 105px)',
+                          }}
+                          title={guest.company || ''}
+                        >
+                          {guest.company || '—'}
+                        </div>
+                      </td>
+
                       {/* Name (+ sub-company on mobile) */}
                       <td className="py-1.5 px-1 sm:px-2">
                         <div
@@ -2107,20 +2121,6 @@ export default function LeadPipelineView({
                           title={guest.company || guest.role || ''}
                         >
                           {guest.company || guest.role || ''}
-                        </div>
-                      </td>
-
-                      {/* Company (Desktop/Tablet) */}
-                      <td className="py-1.5 px-1 sm:px-2 hidden sm:table-cell">
-                        <div
-                          className="text-[var(--text-secondary)] font-medium leading-tight truncate"
-                          style={{
-                            fontSize: 'clamp(9px, 0.2vw + 7px, 11px)',
-                            maxWidth: 'clamp(65px, 7.5vw, 105px)',
-                          }}
-                          title={guest.company || ''}
-                        >
-                          {guest.company || '—'}
                         </div>
                       </td>
 
