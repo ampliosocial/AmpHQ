@@ -26,7 +26,7 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh auth token safely
+  // Check user session safely without dumping raw AuthApiError in console on stale/deleted tokens
   let user = null;
   try {
     const {
@@ -35,11 +35,15 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authError) {
-      // If refresh token is expired or deleted from Supabase Auth DB, clear cookies
-      if (authError.message?.includes('Refresh Token') || authError.code === 'refresh_token_not_found') {
+      // Clear all auth cookies when refresh token is invalid or expired
+      if (
+        authError.name === 'AuthApiError' ||
+        authError.code === 'refresh_token_not_found' ||
+        authError.message?.toLowerCase().includes('refresh token')
+      ) {
         const allCookies = request.cookies.getAll();
         allCookies.forEach((c) => {
-          if (c.name.includes('sb-') || c.name.includes('auth-token')) {
+          if (c.name.startsWith('sb-') || c.name.includes('auth-token')) {
             request.cookies.delete(c.name);
             supabaseResponse.cookies.delete(c.name);
           }
@@ -48,8 +52,8 @@ export async function updateSession(request: NextRequest) {
     } else {
       user = authUser;
     }
-  } catch (err) {
-    // Suppress refresh token mismatch errors in middleware
+  } catch {
+    // Suppress unhandled auth exceptions
   }
 
   const isAuthRoute =

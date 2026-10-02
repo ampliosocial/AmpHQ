@@ -12,15 +12,15 @@ import {
   faArrowRight,
   faWandMagicSparkles,
   faTableColumns,
+  faRobot,
+  faArrowUpRightFromSquare,
 } from '@fortawesome/free-solid-svg-icons';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const [allGuests, profile] = await Promise.all([
-    getGuestsAction(),
-    getCurrentUserProfileAction(),
-  ]);
+  const profile = await getCurrentUserProfileAction();
+  const allGuests = await getGuestsAction();
 
   const isEditor = profile?.role === 'editor' || profile?.role === 'manager' || profile?.role === 'client';
   const guests = isEditor ? allGuests.filter((g) => g.outreach_channel === 'sample') : allGuests;
@@ -248,6 +248,23 @@ export default async function DashboardPage() {
                 </div>
                 <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
               </Link>
+
+              <a
+                href="https://feelz-bot.onrender.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-between p-3 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)]"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <FontAwesomeIcon icon={faRobot} className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+                  <span>Open Scraper Bot</span>
+                </div>
+                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+              </a>
             </div>
           </div>
 

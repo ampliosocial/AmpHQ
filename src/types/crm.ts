@@ -30,6 +30,7 @@ export interface LeadSet {
   created_at: string;
   updated_at: string;
   lead_count?: number;
+  pipeline_type?: 'lead' | 'yt_sorting' | string;
 }
 
 export interface Guest {
@@ -57,6 +58,8 @@ export interface Guest {
   notes: string;
   assigned_to?: string | null;
   assigned_name?: string | null;
+  pipeline_type?: 'lead' | 'yt_sorting' | string;
+  potential?: 'good' | 'special_case' | 'bad' | string;
   created_by?: string;
   created_at: string;
   updated_at: string;

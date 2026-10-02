@@ -1,16 +1,16 @@
 import React from 'react';
 import { getPipelineInitialDataAction } from '@/actions/guests';
-import LeadPipelineView from '@/components/pipeline/LeadPipelineView';
+import OutreachPipelineView from '@/components/pipeline/OutreachPipelineView';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PipelinePage() {
-  const { guests, sets, profile, editors } = await getPipelineInitialDataAction();
+  const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'lead');
 
   const userRole = profile?.role || 'agency_owner';
 
   return (
-    <LeadPipelineView
+    <OutreachPipelineView
       initialGuests={guests}
       initialSets={sets}
       currentUserRole={userRole}

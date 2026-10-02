@@ -13,7 +13,10 @@ import {
   faUserGear,
   faUsers,
   faPaperPlane,
+  faRobot,
+  faArrowUpRightFromSquare,
 } from '@fortawesome/free-solid-svg-icons';
+import { faYoutube } from '@fortawesome/free-brands-svg-icons';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -138,6 +141,7 @@ export default function DashboardSidebar({
         {/* 1. Dashboard Link */}
         <Link
           href="/dashboard"
+          prefetch={true}
           className="flex items-center transition-all cursor-pointer"
           style={{
             paddingLeft: collapsed ? '0' : 'var(--space-3)',
@@ -170,7 +174,83 @@ export default function DashboardSidebar({
           {!collapsed && <span>Dashboard</span>}
         </Link>
 
-        {/* 2. Outreach Expandable Accordion (for both Admin and Editor) */}
+        {/* 2. Scraper Link */}
+        <a
+          href="https://feelz-bot.onrender.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between transition-all cursor-pointer group"
+          style={{
+            paddingLeft: collapsed ? '0' : 'var(--space-3)',
+            paddingRight: collapsed ? '0' : 'var(--space-3)',
+            paddingTop: 'var(--space-2)',
+            paddingBottom: 'var(--space-2)',
+            justifyContent: collapsed ? 'center' : 'space-between',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-xs)',
+            fontWeight: 'var(--font-medium)',
+            backgroundColor: 'transparent',
+            color: 'var(--text-secondary)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+            e.currentTarget.style.color = 'var(--text-primary)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = 'transparent';
+            e.currentTarget.style.color = 'var(--text-secondary)';
+          }}
+          title={collapsed ? 'Scraper (External Tool)' : undefined}
+        >
+          <div className="flex items-center gap-3">
+            <FontAwesomeIcon icon={faRobot} className="w-3.5 h-3.5 flex-none" />
+            {!collapsed && <span>Scraper</span>}
+          </div>
+          {!collapsed && (
+            <FontAwesomeIcon
+              icon={faArrowUpRightFromSquare}
+              className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100 transition-opacity"
+            />
+          )}
+        </a>
+
+        {/* 3. YT Sorting Button */}
+        <Link
+          href="/dashboard/yt-sorting"
+          prefetch={true}
+          className="flex items-center transition-all cursor-pointer"
+          style={{
+            paddingLeft: collapsed ? '0' : 'var(--space-3)',
+            paddingRight: collapsed ? '0' : 'var(--space-3)',
+            paddingTop: 'var(--space-2)',
+            paddingBottom: 'var(--space-2)',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            gap: 'var(--space-3)',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-xs)',
+            fontWeight: pathname === '/dashboard/yt-sorting' ? 'var(--font-bold)' : 'var(--font-medium)',
+            backgroundColor: pathname === '/dashboard/yt-sorting' ? 'var(--color-primary-subtle)' : 'transparent',
+            color: pathname === '/dashboard/yt-sorting' ? 'var(--color-primary)' : 'var(--text-secondary)',
+          }}
+          onMouseEnter={(e) => {
+            if (pathname !== '/dashboard/yt-sorting') {
+              e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (pathname !== '/dashboard/yt-sorting') {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = 'var(--text-secondary)';
+            }
+          }}
+          title={collapsed ? 'YT Sorting' : undefined}
+        >
+          <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5 flex-none" />
+          {!collapsed && <span>YT Sorting</span>}
+        </Link>
+
+        {/* 4. Outreach Expandable Accordion (for both Admin and Editor) */}
         <div>
           <button
             type="button"
@@ -225,6 +305,7 @@ export default function DashboardSidebar({
               {/* Lead Pipeline (for both Admin & Editor) */}
               <Link
                 href="/dashboard/pipeline"
+                prefetch={true}
                 className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                 style={{
                   fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
@@ -252,6 +333,7 @@ export default function DashboardSidebar({
               {canManageUsers && (
                 <Link
                   href="/dashboard/editors"
+                  prefetch={true}
                   className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                   style={{
                     fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
@@ -291,6 +373,7 @@ export default function DashboardSidebar({
         >
           <Link
             href="/dashboard/users"
+            prefetch={true}
             className="flex items-center transition-all cursor-pointer"
             style={{
               paddingLeft: collapsed ? '0' : 'var(--space-3)',

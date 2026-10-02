@@ -29,6 +29,12 @@ export const EDITOR_LEAD_STATUSES = [
   { value: 'dropped', label: 'Dropped', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' },
 ];
 
+export const POTENTIAL_OPTIONS = [
+  { value: 'good', label: 'Good', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
+  { value: 'special_case', label: 'Special Case', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
+  { value: 'bad', label: 'Bad', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' },
+];
+
 export const CONFIDENCE_LEVELS = ['High', 'Medium', 'Low'];
 
 export const PIPELINE_TABS = [

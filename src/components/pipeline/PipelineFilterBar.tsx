@@ -1,0 +1,225 @@
+'use client';
+
+import React from 'react';
+import { PIPELINE_TABS, ICP_TIERS, POTENTIAL_OPTIONS } from '@/lib/constants';
+import CustomDropdown from './CustomDropdown';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faMagnifyingGlass,
+  faChevronLeft,
+  faChevronRight,
+} from '@fortawesome/free-solid-svg-icons';
+import { Guest } from '@/types/crm';
+
+interface PipelineFilterBarProps {
+  isYtSorting: boolean;
+  isEditorView: boolean;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+  filteredGuestsCount: number;
+  allGuests: Guest[];
+  selectedSetId: string;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  statusFilter: string;
+  onStatusChange: (status: string) => void;
+  activeStatuses: { value: string; label: string; color?: string; bg?: string }[];
+  icpFilter: string;
+  onIcpChange: (icp: string) => void;
+  potentialFilter: string;
+  onPotentialChange: (potential: string) => void;
+  currentPage: number;
+  totalPages: number;
+  onPrevPage: () => void;
+  onNextPage: () => void;
+}
+
+export default function PipelineFilterBar({
+  isYtSorting,
+  isEditorView,
+  activeTab,
+  onTabChange,
+  filteredGuestsCount,
+  allGuests,
+  selectedSetId,
+  searchQuery,
+  onSearchChange,
+  statusFilter,
+  onStatusChange,
+  activeStatuses,
+  icpFilter,
+  onIcpChange,
+  potentialFilter,
+  onPotentialChange,
+  currentPage,
+  totalPages,
+  onPrevPage,
+  onNextPage,
+}: PipelineFilterBarProps) {
+  return (
+    <div
+      className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 p-2 border rounded-[var(--radius-lg)]"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+      }}
+    >
+      {/* Strategy Tabs / Sorting Pipeline Indicator */}
+      <div className="flex items-center gap-1 overflow-x-auto min-w-0 py-0.5 no-scrollbar">
+        {isYtSorting ? (
+          <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-bold" style={{ color: 'var(--color-primary)' }}>
+            <span>YT Channel Sorting</span>
+            <span
+              className="rounded-full px-1.5 py-0.1 text-[9px]"
+              style={{
+                backgroundColor: 'var(--color-primary-subtle)',
+                color: 'var(--color-primary)',
+              }}
+            >
+              {filteredGuestsCount}
+            </span>
+          </div>
+        ) : (
+          (isEditorView ? PIPELINE_TABS.filter((t) => t.value === 'sample') : PIPELINE_TABS).map((tab) => {
+            const isActive = activeTab === tab.value;
+            const setScoped =
+              selectedSetId === 'all'
+                ? allGuests
+                : selectedSetId === 'unassigned'
+                  ? allGuests.filter((g) => !g.set_id)
+                  : allGuests.filter((g) => g.set_id === selectedSetId);
+
+            const tabCount =
+              tab.value === 'all'
+                ? setScoped.length
+                : setScoped.filter((g) => g.outreach_channel === tab.value).length;
+
+            return (
+              <button
+                key={tab.value}
+                onClick={() => onTabChange(tab.value)}
+                className="h-6 sm:h-7 flex items-center gap-1 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                style={{
+                  backgroundColor: isActive ? 'var(--color-primary-subtle)' : 'transparent',
+                  color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
+                }}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className="rounded-full px-1.5 py-0.1 text-[9px]"
+                  style={{
+                    backgroundColor: isActive ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
+                    color: isActive ? '#ffffff' : 'var(--text-muted)',
+                  }}
+                >
+                  {tabCount}
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {/* Search, Filters & Pagination Controls - Compact Inline Row */}
+      <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0 justify-end">
+        {/* Quick Search */}
+        <div
+          className="h-7 flex items-center px-2 border rounded-[var(--radius-sm)] flex-shrink-0"
+          style={{
+            backgroundColor: 'var(--bg-app)',
+            borderColor: 'var(--border-subtle)',
+            width: 'clamp(100px, 8vw, 130px)',
+          }}
+        >
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            className="w-2.5 h-2.5 mr-1 flex-none"
+            style={{ color: 'var(--text-muted)' }}
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Filter leads..."
+            className="bg-transparent text-[11px] focus:outline-none w-full"
+            style={{ color: 'var(--text-primary)' }}
+          />
+        </div>
+
+        {/* Potential Select for YT Sorting */}
+        {isYtSorting && (
+          <CustomDropdown
+            value={potentialFilter}
+            options={[
+              { value: 'all', label: 'All Potentials' },
+              ...POTENTIAL_OPTIONS,
+            ]}
+            isStatus={true}
+            onChange={(val) => onPotentialChange(val)}
+            width="115px"
+          />
+        )}
+
+        {/* Status Select (Outreach / Editor views only) */}
+        {!isYtSorting && (
+          <CustomDropdown
+            value={statusFilter}
+            options={[
+              { value: 'all', label: 'All Statuses' },
+              ...activeStatuses,
+            ]}
+            onChange={(val) => onStatusChange(val)}
+            width="105px"
+          />
+        )}
+
+        {/* ICP Select (Outreach view only) */}
+        {!isEditorView && !isYtSorting && (
+          <CustomDropdown
+            value={icpFilter}
+            options={[
+              { value: 'all', label: 'All ICP Tiers' },
+              ...ICP_TIERS,
+            ]}
+            onChange={(val) => onIcpChange(val)}
+            width="105px"
+          />
+        )}
+
+        {/* Pagination Controls */}
+        <div
+          className="h-7 flex items-center gap-0.5 border rounded-[var(--radius-sm)] px-1 flex-shrink-0"
+          style={{
+            backgroundColor: 'var(--bg-app)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={onPrevPage}
+            className="h-5 w-5 flex items-center justify-center rounded text-[10px] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+            style={{ color: 'var(--text-secondary)' }}
+            title="Previous 20 rows"
+          >
+            <FontAwesomeIcon icon={faChevronLeft} className="w-2 h-2" />
+          </button>
+          <span className="text-[10px] font-bold px-0.5 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+            {currentPage}/{totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={onNextPage}
+            className="h-5 w-5 flex items-center justify-center rounded text-[10px] disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+            style={{ color: 'var(--text-secondary)' }}
+            title="Next 20 rows"
+          >
+            <FontAwesomeIcon icon={faChevronRight} className="w-2 h-2" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

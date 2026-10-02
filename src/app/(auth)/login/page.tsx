@@ -105,7 +105,11 @@ export default function LoginPage() {
             >
               {loading && (
                 <div
-                  className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin flex-shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
+                  style={{
+                    borderColor: 'rgba(255, 255, 255, 0.25)',
+                    borderTopColor: '#ffffff',
+                  }}
                 />
               )}
               <span>{loading ? 'Signing in...' : 'Sign in'}</span>

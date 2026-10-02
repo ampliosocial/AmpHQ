@@ -1,6 +1,6 @@
 import React from 'react';
 import { getPipelineInitialDataAction } from '@/actions/guests';
-import LeadPipelineView from '@/components/pipeline/LeadPipelineView';
+import EditorsPipelineView from '@/components/pipeline/EditorsPipelineView';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,11 +8,10 @@ export default async function EditorsPipelinePage() {
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction();
 
   return (
-    <LeadPipelineView
+    <EditorsPipelineView
       initialGuests={guests}
       initialSets={sets}
       currentUserRole={profile?.role || 'editor'}
-      isEditorPipeline={true}
       editorsList={editors}
     />
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ICP_TIERS, OUTREACH_CHANNELS, sanitizeUrlValue } from '@/lib/constants';
+import { ICP_TIERS, OUTREACH_CHANNELS, POTENTIAL_OPTIONS, sanitizeUrlValue } from '@/lib/constants';
 import CustomDropdown from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faPlus } from '@fortawesome/free-solid-svg-icons';
@@ -13,6 +13,7 @@ interface AddGuestModalProps {
   isOpen: boolean;
   sets?: LeadSet[];
   activeSetId?: string;
+  isYtSorting?: boolean;
   onClose: () => void;
   onSubmit: (guestData: Record<string, unknown>) => Promise<void>;
 }
@@ -21,6 +22,7 @@ export default function AddLeadModal({
   isOpen,
   sets = [],
   activeSetId,
+  isYtSorting = false,
   onClose,
   onSubmit,
 }: AddGuestModalProps) {
@@ -36,6 +38,7 @@ export default function AddLeadModal({
     set_id: activeSetId && activeSetId !== 'all' && activeSetId !== 'unassigned' ? activeSetId : '',
     icp_tier: 'unmapped',
     outreach_channel: 'unmapped',
+    potential: 'good',
     role: '',
     notes: '',
   });
@@ -255,33 +258,49 @@ export default function AddLeadModal({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          {isYtSorting ? (
             <div>
               <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                ICP Tier
+                Potential
               </label>
               <CustomDropdown
-                value={formData.icp_tier}
-                options={ICP_TIERS}
-                onChange={(val) => setFormData((prev) => ({ ...prev, icp_tier: val }))}
+                value={formData.potential || 'good'}
+                options={POTENTIAL_OPTIONS}
+                isStatus={true}
+                onChange={(val) => setFormData((prev) => ({ ...prev, potential: val }))}
                 size="md"
                 className="w-full"
               />
             </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  ICP Tier
+                </label>
+                <CustomDropdown
+                  value={formData.icp_tier}
+                  options={ICP_TIERS}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, icp_tier: val }))}
+                  size="md"
+                  className="w-full"
+                />
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                Outreach Strategy
-              </label>
-              <CustomDropdown
-                value={formData.outreach_channel}
-                options={OUTREACH_CHANNELS}
-                onChange={(val) => setFormData((prev) => ({ ...prev, outreach_channel: val }))}
-                size="md"
-                className="w-full"
-              />
+              <div>
+                <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  Outreach Strategy
+                </label>
+                <CustomDropdown
+                  value={formData.outreach_channel}
+                  options={OUTREACH_CHANNELS}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, outreach_channel: val }))}
+                  size="md"
+                  className="w-full"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>

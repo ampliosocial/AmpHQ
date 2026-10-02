@@ -57,6 +57,7 @@ export default function DashboardNavbar({
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/editors')) return 'Editor Pipeline';
     if (pathname.includes('/users')) return 'User & Team Settings';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
