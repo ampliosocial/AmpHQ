@@ -38,7 +38,7 @@ export default function AddLeadModal({
     set_id: activeSetId && activeSetId !== 'all' && activeSetId !== 'unassigned' ? activeSetId : '',
     icp_tier: 'unmapped',
     outreach_channel: 'unmapped',
-    potential: 'good',
+    potential: 'unmapped',
     role: '',
     notes: '',
   });

@@ -269,7 +269,7 @@ export default function PipelineTable({
                         {/* Potential (Dropdown) */}
                         <td className="py-1.5 px-1 sm:px-2">
                           <CustomDropdown
-                            value={guest.potential || 'good'}
+                            value={guest.potential || 'unmapped'}
                             options={POTENTIAL_OPTIONS}
                             isStatus={true}
                             onChange={(val) => onUpdateField(guest.id, 'potential', val)}

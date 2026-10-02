@@ -30,6 +30,7 @@ export const EDITOR_LEAD_STATUSES = [
 ];
 
 export const POTENTIAL_OPTIONS = [
+  { value: 'unmapped', label: 'Unmapped', color: 'var(--text-secondary)', bg: 'var(--bg-surface-hover)' },
   { value: 'good', label: 'Good', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
   { value: 'special_case', label: 'Special Case', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
   { value: 'bad', label: 'Bad', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' },

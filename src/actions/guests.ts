@@ -98,18 +98,20 @@ async function touchLeadSetUpdated(supabase: any, agencyId: string, setId?: stri
   }
 }
 
-// Helpers for serializing/deserializing Guest metadata (LinkedIn, pipeline_type, potential) transparently
+// Helpers for serializing/deserializing Guest metadata (LinkedIn, pipeline_type, potential, raw_data) transparently
 function extractGuestMetadata(row: any): {
   linkedin_status: string;
   linkedin_touches: string[];
   pipeline_type: 'lead' | 'yt_sorting' | string;
   potential: 'good' | 'special_case' | 'bad' | string;
+  raw_data?: Record<string, string>;
   cleanNotes: string;
 } {
   let linkedin_status = row.linkedin_status || 'new';
   let linkedin_touches = Array.isArray(row.linkedin_touches) ? row.linkedin_touches : [];
   let pipeline_type = row.pipeline_type || 'lead';
-  let potential = row.potential || 'good';
+  let potential = row.potential || 'unmapped';
+  let raw_data = row.raw_data;
   let cleanNotes = row.notes || '';
 
   if (cleanNotes && cleanNotes.includes('<!--__GR_META__:')) {
@@ -129,6 +131,9 @@ function extractGuestMetadata(row: any): {
         if (meta.potential && !row.potential) {
           potential = meta.potential;
         }
+        if (meta.raw_data && !row.raw_data) {
+          raw_data = meta.raw_data;
+        }
         cleanNotes = cleanNotes.replace(/<!--__GR_META__:[\s\S]*?-->\n?/, '');
       }
     } catch {
@@ -136,7 +141,7 @@ function extractGuestMetadata(row: any): {
     }
   }
 
-  return { linkedin_status, linkedin_touches, pipeline_type, potential, cleanNotes };
+  return { linkedin_status, linkedin_touches, pipeline_type, potential, raw_data, cleanNotes };
 }
 
 function injectGuestMetadata(
@@ -144,7 +149,8 @@ function injectGuestMetadata(
   currentLinkedinStatus: string | undefined,
   currentLinkedinTouches: string[] | undefined,
   currentPipelineType: string | undefined,
-  currentPotential: string | undefined
+  currentPotential: string | undefined,
+  currentRawData: Record<string, string> | undefined
 ): string {
   let baseNotes = notes || '';
   let meta: {
@@ -152,6 +158,7 @@ function injectGuestMetadata(
     linkedin_touches?: string[];
     pipeline_type?: string;
     potential?: string;
+    raw_data?: Record<string, string>;
   } = {};
 
   if (baseNotes.includes('<!--__GR_META__:')) {
@@ -177,6 +184,9 @@ function injectGuestMetadata(
   }
   if (currentPotential !== undefined) {
     meta.potential = currentPotential;
+  }
+  if (currentRawData !== undefined) {
+    meta.raw_data = currentRawData;
   }
 
   const metaString = `<!--__GR_META__:${JSON.stringify(meta)}-->\n`;
@@ -315,7 +325,8 @@ export async function createGuestAction(
       guestData.linkedin_status || 'new',
       guestData.linkedin_touches || [],
       targetPipelineType,
-      guestData.potential || 'good'
+      guestData.potential || 'unmapped',
+      guestData.raw_data
     );
 
     const insertPayload: Record<string, any> = {
@@ -362,6 +373,7 @@ export async function createGuestAction(
       potential: meta.potential,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
+      raw_data: meta.raw_data,
       notes: meta.cleanNotes,
     };
 
@@ -447,10 +459,12 @@ export async function updateGuestAction(
     updatedFields.pipeline_type !== undefined ? updatedFields.pipeline_type : currentMeta.pipeline_type;
   const newPotential =
     updatedFields.potential !== undefined ? updatedFields.potential : currentMeta.potential;
+  const newRawData =
+    updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
   const rawNotes =
     updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
-  const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential);
+  const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential, newRawData);
 
   // Prepare safe payload removing unsupported columns from direct DB update if they don't exist
   const safePayload: Record<string, any> = {
@@ -462,6 +476,7 @@ export async function updateGuestAction(
   delete safePayload.linkedin_touches;
   delete safePayload.pipeline_type;
   delete safePayload.potential;
+  delete safePayload.raw_data;
 
   const { data, error } = await supabase
     .from('guests')
@@ -483,6 +498,7 @@ export async function updateGuestAction(
     potential: resultMeta.potential,
     linkedin_status: resultMeta.linkedin_status,
     linkedin_touches: resultMeta.linkedin_touches,
+    raw_data: resultMeta.raw_data,
     notes: resultMeta.cleanNotes,
   };
 
@@ -639,6 +655,7 @@ export async function bulkUpdateGuestsAction(
     updatedFields.linkedin_touches !== undefined ||
     updatedFields.pipeline_type !== undefined ||
     updatedFields.potential !== undefined ||
+    updatedFields.raw_data !== undefined ||
     updatedFields.notes !== undefined
   ) {
     const { data: targetGuests } = await supabase
@@ -657,10 +674,12 @@ export async function bulkUpdateGuestsAction(
         updatedFields.pipeline_type !== undefined ? updatedFields.pipeline_type : currentMeta.pipeline_type;
       const newPotential =
         updatedFields.potential !== undefined ? updatedFields.potential : currentMeta.potential;
+      const newRawData =
+        updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
       const rawNotes =
         updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
-      const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential);
+      const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential, newRawData);
 
       const safePayload: Record<string, any> = {
         ...updatedFields,
@@ -671,6 +690,7 @@ export async function bulkUpdateGuestsAction(
       delete safePayload.linkedin_touches;
       delete safePayload.pipeline_type;
       delete safePayload.potential;
+      delete safePayload.raw_data;
 
       await supabase
         .from('guests')
@@ -994,7 +1014,7 @@ export async function bulkImportGuestsAction(
 
   const targetPipelineType = pipelineType || 'lead';
 
-  const rows = guestsList.map((g) => {
+  const rows = guestsList.map((g, idx) => {
     const rawNotes = g.notes || '';
     const itemPipelineType = g.pipeline_type || targetPipelineType;
     const serializedNotes = injectGuestMetadata(
@@ -1002,8 +1022,10 @@ export async function bulkImportGuestsAction(
       g.linkedin_status || 'new',
       g.linkedin_touches || [],
       itemPipelineType,
-      g.potential || 'good'
+      g.potential || 'unmapped',
+      g.raw_data
     );
+    const baseTime = Date.now();
     return {
       agency_id: profile.agency_id,
       set_id: setInfo?.setId || g.set_id || null,
@@ -1025,6 +1047,8 @@ export async function bulkImportGuestsAction(
       touches: g.touches || [],
       notes: serializedNotes,
       created_by: user.id,
+      // Stagger created_at so first row in CSV has the highest timestamp and preserves top-to-bottom order
+      created_at: new Date(baseTime - idx * 10).toISOString(),
     };
   });
 
@@ -1048,6 +1072,7 @@ export async function bulkImportGuestsAction(
       potential: meta.potential,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
+      raw_data: meta.raw_data,
       notes: meta.cleanNotes,
     };
   });

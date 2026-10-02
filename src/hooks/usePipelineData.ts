@@ -108,6 +108,7 @@ export function usePipelineData({
               assigned_name: serverGuest.assigned_name,
               notes: serverGuest.notes,
               episode_link: serverGuest.episode_link,
+              raw_data: serverGuest.raw_data,
             }
           : g;
       });
@@ -210,7 +211,7 @@ export function usePipelineData({
       if (!isYtSorting && icpFilter !== 'all' && guest.icp_tier !== icpFilter) {
         return false;
       }
-      if (isYtSorting && potentialFilter !== 'all' && (guest.potential || 'good') !== potentialFilter) {
+      if (isYtSorting && potentialFilter !== 'all' && (guest.potential || 'unmapped') !== potentialFilter) {
         return false;
       }
       if (searchQuery.trim()) {
@@ -742,7 +743,16 @@ export function usePipelineData({
       const isLikelyLinkedIn = (val: string) => val.toLowerCase().includes('linkedin.com/') || val.toLowerCase().includes('linkedin.com/in/');
       const isLikelyYouTube = (val: string) => val.toLowerCase().includes('youtube.com/') || val.toLowerCase().includes('youtu.be/');
 
+      const originalHeaderRow = hasHeader ? parsedRows[0] : [];
+
       dataRows.forEach((r) => {
+        // Build raw_data key-value mapping from original file headers and cells
+        const rowRawData: Record<string, string> = {};
+        r.forEach((cellVal, cIdx) => {
+          const headerName = originalHeaderRow[cIdx] ? String(originalHeaderRow[cIdx]).trim() : `Column ${cIdx + 1}`;
+          rowRawData[headerName] = String(cellVal ?? '');
+        });
+
         let name = (colMap.name !== -1 ? r[colMap.name] : r[0]) || '';
         let company = (colMap.company !== -1 ? r[colMap.company] : r[1]) || '';
         let email = (colMap.email !== -1 ? r[colMap.email] : '') || '';
@@ -756,6 +766,53 @@ export function usePipelineData({
         let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
         let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
         let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
+
+        // If pipeline is yt_sorting, we only want company and socials (youtube, linkedin, website)
+        // All other CSV columns remain intact in raw_data, but are not extracted into pipeline fields
+        if (pipelineType === 'yt_sorting') {
+          // If company is empty, try name
+          if (!company && name) company = name;
+          // Set name to company or creator so DB record is valid
+          if (!name && company) name = company;
+          if (!name) name = 'Lead';
+
+          // Scan row only for socials if not found via headers
+          if (!linkedin || !website || !youtube) {
+            r.forEach((rawCell) => {
+              const cell = String(rawCell || '').trim();
+              if (!cell || isUnavailableText(cell)) return;
+              if (!linkedin && isLikelyLinkedIn(cell)) {
+                linkedin = cell;
+                return;
+              }
+              if (!youtube && isLikelyYouTube(cell)) {
+                youtube = cell;
+                return;
+              }
+            });
+          }
+
+          parsedLeads.push({
+            name: String(name).trim() || 'Lead',
+            company: isUnavailableText(company) ? '' : String(company).trim(),
+            linkedin: sanitizeUrlValue(linkedin),
+            website: sanitizeUrlValue(website),
+            youtube: sanitizeUrlValue(youtube),
+            email: '',
+            episode: '',
+            episode_link: '',
+            confidence: 'Medium',
+            icp_tier: 'unmapped',
+            outreach_channel: 'unmapped',
+            role: '',
+            status: 'new',
+            potential: 'unmapped',
+            notes: '',
+            touches: [],
+            raw_data: rowRawData,
+          });
+          return;
+        }
 
         if (!email || !linkedin || !website || !youtube) {
           r.forEach((rawCell, cIdx) => {
@@ -812,6 +869,7 @@ export function usePipelineData({
           status: 'new',
           notes: String(notes).trim(),
           touches: [],
+          raw_data: rowRawData,
         });
       });
 
@@ -851,8 +909,10 @@ export function usePipelineData({
                   outreach_channel: pl.outreach_channel || 'unmapped',
                   role: pl.role || '',
                   status: 'new',
+                  potential: pl.potential || 'unmapped',
                   touches: [],
                   notes: pl.notes || '',
+                  raw_data: pl.raw_data,
                   set_id: setInfo?.setId || null,
                   set_name: setInfo?.setName || '',
                   set_number: setInfo?.setNumber || null,
@@ -946,27 +1006,83 @@ export function usePipelineData({
         : filteredGuests;
 
     if (isYtSorting) {
-      const ytHeaders = [
-        'Set Name',
-        'Company',
-        'Website',
-        'YouTube',
-        'LinkedIn',
-        'Potential',
-        'Notes',
-      ];
-      const ytDataRows = exportTargets.map((g) => {
-        const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'good'))?.label || 'Good';
-        return [
-          g.set_name || '',
-          g.company || g.name || '',
-          g.website || '',
-          g.youtube || '',
-          g.linkedin || '',
-          potLabel,
-          g.notes || '',
+      // Check if any leads have preserved raw_data from their original import
+      const hasAnyRawData = exportTargets.some((g) => g.raw_data && Object.keys(g.raw_data).length > 0);
+
+      let ytHeaders: string[] = [];
+      let ytDataRows: (string | number)[][] = [];
+
+      if (hasAnyRawData) {
+        // Collect all distinct original keys while preserving first-seen order
+        const rawKeys: string[] = [];
+        exportTargets.forEach((g) => {
+          if (g.raw_data) {
+            Object.keys(g.raw_data).forEach((k) => {
+              if (!rawKeys.includes(k)) {
+                rawKeys.push(k);
+              }
+            });
+          }
+        });
+
+        // If 'Potential' is not in rawKeys, append it. Also check for Notes.
+        const headersToExport = [...rawKeys];
+        const hasPotentialCol = headersToExport.some((h) => h.toLowerCase() === 'potential');
+        if (!hasPotentialCol) {
+          headersToExport.push('Potential');
+        }
+        const hasNotesCol = headersToExport.some((h) => h.toLowerCase() === 'notes' || h.toLowerCase() === 'note');
+        if (!hasNotesCol) {
+          headersToExport.push('Notes');
+        }
+
+        ytHeaders = headersToExport;
+        ytDataRows = exportTargets.map((g) => {
+          const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
+          return headersToExport.map((colHeader) => {
+            const lowerHeader = colHeader.toLowerCase();
+            if (lowerHeader === 'potential') {
+              return potLabel;
+            }
+            if (lowerHeader === 'notes' || lowerHeader === 'note') {
+              return g.notes || g.raw_data?.[colHeader] || '';
+            }
+            // If the column exists in raw_data, return the original data
+            if (g.raw_data && g.raw_data[colHeader] !== undefined) {
+              return g.raw_data[colHeader];
+            }
+            // Fallbacks for leads added manually without raw_data
+            if (lowerHeader.includes('company') || lowerHeader.includes('channel')) return g.company || g.name || '';
+            if (lowerHeader.includes('website') || lowerHeader.includes('domain')) return g.website || '';
+            if (lowerHeader.includes('youtube') || lowerHeader.includes('yt')) return g.youtube || '';
+            if (lowerHeader.includes('linkedin')) return g.linkedin || '';
+            return '';
+          });
+        });
+      } else {
+        ytHeaders = [
+          'Set Name',
+          'Company',
+          'Website',
+          'YouTube',
+          'LinkedIn',
+          'Potential',
+          'Notes',
         ];
-      });
+        ytDataRows = exportTargets.map((g) => {
+          const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
+          return [
+            g.set_name || '',
+            g.company || g.name || '',
+            g.website || '',
+            g.youtube || '',
+            g.linkedin || '',
+            potLabel,
+            g.notes || '',
+          ];
+        });
+      }
+
       const prefix = selectedIds.length > 0 ? `selected_${selectedIds.length}_` : '';
       const baseName =
         selectedSetId !== 'all' && activeSetName
@@ -1036,8 +1152,8 @@ export function usePipelineData({
   const handleExportCSV = (activeSetName: string) => {
     const { headers, dataRows, baseName } = getExportData(activeSetName);
     const csvContent = [
-      headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(','),
-      ...dataRows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')),
+      headers.map((h) => `"${String(h ?? '').replace(/"/g, '""')}"`).join(','),
+      ...dataRows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')),
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

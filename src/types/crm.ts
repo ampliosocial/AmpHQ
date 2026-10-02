@@ -59,7 +59,8 @@ export interface Guest {
   assigned_to?: string | null;
   assigned_name?: string | null;
   pipeline_type?: 'lead' | 'yt_sorting' | string;
-  potential?: 'good' | 'special_case' | 'bad' | string;
+  potential?: 'unmapped' | 'good' | 'special_case' | 'bad' | string;
+  raw_data?: Record<string, string>;
   created_by?: string;
   created_at: string;
   updated_at: string;
