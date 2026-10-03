@@ -278,8 +278,11 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-              className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
-              style={{ backgroundColor: 'var(--color-primary)' }}
+              className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all hover:brightness-105 shadow-sm"
+              style={{
+                backgroundColor: 'var(--btn-primary-bg)',
+                color: 'var(--btn-primary-text)',
+              }}
             >
               <span>Add Lead</span>
             </button>
