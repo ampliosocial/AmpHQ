@@ -3,10 +3,10 @@
 @layer base {
   :root {
     /* Brand Tokens (Primary Accent) */
-    --color-primary: #39FF14;
-    --color-primary-hover: #2ecc0e;
-    --color-primary-subtle: #ebffea;
-    --text-brand: #1f8a07;
+    --color-primary: #00885a;
+    --color-primary-hover: #006f48;
+    --color-primary-subtle: #e6f5ef;
+    --text-brand: #00885a;
     
     /* Layout & Surface Backgrounds */
     --bg-app: #f4f5f8;
@@ -15,7 +15,7 @@
     
     /* Borders (Only subtle, soft borders) */
     --border-subtle: #e2e8f0;
-    --border-focus: #39FF14;
+    --border-focus: #00885a;
     
     /* Typography */
     --text-primary: #0a0a0c;
@@ -23,9 +23,9 @@
     --text-muted: #9ca3af;
     
     /* Primary Button */
-    --btn-primary-bg: #39FF14;
-    --btn-primary-text: #0a0a0c;
-    --btn-primary-hover: #2ecc0e;
+    --btn-primary-bg: #00885a;
+    --btn-primary-text: #ffffff;
+    --btn-primary-hover: #006f48;
     
     /* Secondary Button */
     --btn-secondary-bg: #ffffff;

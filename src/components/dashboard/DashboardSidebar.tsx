@@ -71,7 +71,7 @@ export default function DashboardSidebar({
                 className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-extrabold text-xs flex-none"
                 style={{
                   backgroundColor: 'var(--color-primary)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--btn-primary-text)',
                 }}
               >
                 A
@@ -143,7 +143,7 @@ export default function DashboardSidebar({
             fontSize: 'var(--text-xs)',
             fontWeight: isDashboardActive ? 'var(--font-bold)' : 'var(--font-medium)',
             backgroundColor: isDashboardActive ? 'var(--color-primary-subtle)' : 'transparent',
-            color: isDashboardActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+            color: isDashboardActive ? 'var(--color-primary)' : 'var(--text-secondary)',
           }}
           onMouseEnter={(e) => {
             if (!isDashboardActive) {
@@ -161,7 +161,7 @@ export default function DashboardSidebar({
         >
           <FontAwesomeIcon
             icon={faChartSimple}
-            className={`w-3.5 h-3.5 flex-none ${isDashboardActive ? 'text-[var(--text-secondary)]' : ''}`}
+            className={`w-3.5 h-3.5 flex-none ${isDashboardActive ? 'text-[var(--color-primary)]' : ''}`}
           />
           {!collapsed && <span>Dashboard</span>}
         </Link>
@@ -222,7 +222,7 @@ export default function DashboardSidebar({
             fontSize: 'var(--text-xs)',
             fontWeight: pathname === '/dashboard/yt-sorting' ? 'var(--font-bold)' : 'var(--font-medium)',
             backgroundColor: pathname === '/dashboard/yt-sorting' ? 'var(--color-primary-subtle)' : 'transparent',
-            color: pathname === '/dashboard/yt-sorting' ? 'var(--text-primary)' : 'var(--text-secondary)',
+            color: pathname === '/dashboard/yt-sorting' ? 'var(--color-primary)' : 'var(--text-secondary)',
           }}
           onMouseEnter={(e) => {
             if (pathname !== '/dashboard/yt-sorting') {
@@ -240,7 +240,7 @@ export default function DashboardSidebar({
         >
           <FontAwesomeIcon
             icon={faYoutube}
-            className={`w-3.5 h-3.5 flex-none ${pathname === '/dashboard/yt-sorting' ? 'text-[var(--text-secondary)]' : ''}`}
+            className={`w-3.5 h-3.5 flex-none ${pathname === '/dashboard/yt-sorting' ? 'text-[var(--color-primary)]' : ''}`}
           />
           {!collapsed && <span>YT Sorting</span>}
         </Link>
@@ -268,7 +268,7 @@ export default function DashboardSidebar({
               fontSize: 'var(--text-xs)',
               fontWeight: isOutreachActive ? 'var(--font-bold)' : 'var(--font-medium)',
               backgroundColor: isOutreachActive && !outreachOpen ? 'var(--color-primary-subtle)' : 'transparent',
-              color: isOutreachActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: isOutreachActive ? 'var(--color-primary)' : 'var(--text-secondary)',
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
@@ -276,12 +276,12 @@ export default function DashboardSidebar({
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.backgroundColor = isOutreachActive && !outreachOpen ? 'var(--color-primary-subtle)' : 'transparent';
-              e.currentTarget.style.color = isOutreachActive ? 'var(--text-primary)' : 'var(--text-secondary)';
+              e.currentTarget.style.color = isOutreachActive ? 'var(--color-primary)' : 'var(--text-secondary)';
             }}
             title={collapsed ? 'Outreach' : undefined}
           >
             <div className="flex items-center gap-3">
-              <FontAwesomeIcon icon={faPaperPlane} className="w-3.5 h-3.5 flex-none text-[var(--text-secondary)]" />
+              <FontAwesomeIcon icon={faPaperPlane} className={`w-3.5 h-3.5 flex-none ${isOutreachActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
               {!collapsed && <span>Outreach</span>}
             </div>
             {!collapsed && (
@@ -305,7 +305,7 @@ export default function DashboardSidebar({
                 style={{
                   fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isPipelineActive ? 'var(--color-primary-subtle)' : 'transparent',
-                  color: isPipelineActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  color: isPipelineActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isPipelineActive) {
@@ -320,7 +320,7 @@ export default function DashboardSidebar({
                   }
                 }}
               >
-                <FontAwesomeIcon icon={faTableColumns} className="w-3 h-3 flex-none text-[var(--text-secondary)]" />
+                <FontAwesomeIcon icon={faTableColumns} className={`w-3 h-3 flex-none ${isPipelineActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
                 <span>Lead Pipeline</span>
               </Link>
 
@@ -332,7 +332,7 @@ export default function DashboardSidebar({
                 style={{
                   fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
-                  color: isEditorsActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isEditorsActive) {
@@ -347,7 +347,7 @@ export default function DashboardSidebar({
                   }
                 }}
               >
-                <FontAwesomeIcon icon={faUsers} className="w-3 h-3 flex-none text-[var(--text-secondary)]" />
+                <FontAwesomeIcon icon={faUsers} className={`w-3 h-3 flex-none ${isEditorsActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
                 <span>Editor Pipeline</span>
               </Link>
             </div>
