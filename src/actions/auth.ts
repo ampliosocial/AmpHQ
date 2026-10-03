@@ -2,6 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 
 export interface AuthActionResult {
   error?: string;
@@ -38,11 +40,30 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     return { error: 'Invalid username or password.' };
   }
 
+  revalidatePath('/', 'layout');
   redirect('/dashboard');
 }
 
 export async function logoutAction() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: 'local' });
+  const cookieStore = await cookies();
+  const allCookies = cookieStore.getAll();
+
+  // Delete all Supabase auth cookie chunks for this device/browser
+  for (const cookie of allCookies) {
+    if (cookie.name.startsWith('sb-') || cookie.name.includes('auth-token')) {
+      cookieStore.delete(cookie.name);
+    }
+  }
+
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch {
+    // Ignore any network/remote error on local signOut
+  }
+
+  // Invalidate cached layouts across the app
+  revalidatePath('/', 'layout');
+
   redirect('/login');
 }
