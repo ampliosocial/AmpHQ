@@ -144,15 +144,15 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={onCreateSetOpen}
-              className="flex items-center gap-1 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
-                color: 'var(--color-primary)',
+                color: 'var(--text-primary)',
               }}
               title="Create New Set / Group"
             >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3" />
+              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-secondary)]" />
               <span className="hidden sm:inline">New Set</span>
             </button>
 
@@ -161,16 +161,16 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onSetDetailsOpen}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--color-primary)',
+                  color: 'var(--text-primary)',
                 }}
                 title={isCurrentSetOwner ? 'View Set Details & Rename' : 'View Set Details (Read Only)'}
               >
-                <FontAwesomeIcon icon={isCurrentSetOwner ? faGear : faLock} style={{ width: '12px', height: '12px' }} />
-                <span className="hidden sm:inline">{isCurrentSetOwner ? 'Set Info' : 'Set Info'}</span>
+                <FontAwesomeIcon icon={isCurrentSetOwner ? faGear : faLock} className="w-3 h-3 text-[var(--text-secondary)]" />
+                <span className="hidden sm:inline">Set Info</span>
               </button>
             )}
 

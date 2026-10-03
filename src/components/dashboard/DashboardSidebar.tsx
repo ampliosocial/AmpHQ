@@ -68,10 +68,10 @@ export default function DashboardSidebar({
             {/* Logo + Name on the Left */}
             <div className="flex items-center gap-2 overflow-hidden">
               <div
-                className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none"
+                className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-extrabold text-xs flex-none"
                 style={{
                   backgroundColor: 'var(--color-primary)',
-                  color: '#ffffff',
+                  color: '#0a0a0c',
                 }}
               >
                 A
