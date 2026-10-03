@@ -32,7 +32,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Clean Header */}
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">Feelz Films</h1>
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">AmpHQ</h1>
           <p className="text-[var(--text-secondary)] text-xs mt-1">Sign in to your workspace</p>
         </div>
 

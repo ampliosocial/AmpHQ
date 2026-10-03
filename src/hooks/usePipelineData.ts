@@ -44,10 +44,10 @@ export function usePipelineData({
   const canManageLeads = !isActualEditor && !isEditorPipeline;
 
   const storageKey = isEditorView
-    ? 'greenroom_editor_selected_set_id'
+    ? 'amphq_editor_selected_set_id'
     : pipelineType === 'yt_sorting'
-      ? 'greenroom_yt_sorting_selected_set_id'
-      : 'greenroom_selected_set_id';
+      ? 'amphq_yt_sorting_selected_set_id'
+      : 'amphq_selected_set_id';
 
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
   const [prevInitialGuests, setPrevInitialGuests] = useState<Guest[]>(initialGuests);
@@ -93,10 +93,10 @@ export function usePipelineData({
 
   const subscribeToStorage = useCallback((callback: () => void) => {
     window.addEventListener('storage', callback);
-    window.addEventListener('greenroom_storage_change', callback);
+    window.addEventListener('amphq_storage_change', callback);
     return () => {
       window.removeEventListener('storage', callback);
-      window.removeEventListener('greenroom_storage_change', callback);
+      window.removeEventListener('amphq_storage_change', callback);
     };
   }, []);
 
@@ -167,7 +167,7 @@ export function usePipelineData({
     });
     try {
       localStorage.setItem(storageKey, newSetId);
-      window.dispatchEvent(new Event('greenroom_storage_change'));
+      window.dispatchEvent(new Event('amphq_storage_change'));
     } catch {
       // Ignore
     }
@@ -204,6 +204,19 @@ export function usePipelineData({
       cancelText: 'Dismiss',
     });
   };
+
+  // Duplicate leads confirmation modal state for imports
+  const [duplicateModalConfig, setDuplicateModalConfig] = useState<{
+    isOpen: boolean;
+    duplicates: Partial<Guest>[];
+    onConfirmYes: () => void;
+    onConfirmNo: () => void;
+  }>({
+    isOpen: false,
+    duplicates: [],
+    onConfirmYes: () => {},
+    onConfirmNo: () => {},
+  });
 
   const PAGE_SIZE = 20;
 
@@ -662,42 +675,27 @@ export function usePipelineData({
     );
   };
 
-  const importLeadsFromFile = async (
-    file: File,
-    overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
+  const executeImport = async (
+    leadsToImport: Partial<Guest>[],
+    setInfo?: { setId?: string; setName?: string; setNumber?: number }
   ) => {
+    if (leadsToImport.length === 0) {
+      showToast('No leads to import.', 'info');
+      return;
+    }
+
     setLoadingOperation({
       type: 'import',
-      message: `Reading and parsing ${file.name}...`,
+      message: `Importing ${leadsToImport.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
     });
 
     try {
-      const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
-      const { leads: parsedLeads } = await parseLeadFile(file, pipelineType);
-
-      if (parsedLeads.length === 0) {
-        showAlert('Import Warning', 'No valid leads found in the selected file.');
-        return;
-      }
-
-      const activeSet = sets.find((s) => s.id === selectedSetId);
-      const setInfo = overrideSetInfo
-        ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
-        : activeSet
-          ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
-          : undefined;
-
-      setLoadingOperation({
-        type: 'import',
-        message: `Importing ${parsedLeads.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
-      });
-
-      const res = await bulkImportGuestsAction(parsedLeads, setInfo, pipelineType);
+      const res = await bulkImportGuestsAction(leadsToImport, setInfo, pipelineType);
       if (res.success) {
         if (res.data && res.data.length > 0) {
           setGuests((prev) => [...(res.data as Guest[]), ...prev]);
         } else {
-          const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
+          const newGuests: Guest[] = leadsToImport.map((pl, idx) => ({
             id: 'import-' + Date.now() + '-' + idx,
             agency_id: '',
             name: pl.name || '',
@@ -731,13 +729,102 @@ export function usePipelineData({
             prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
           );
         }
-        showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
+        showToast(`Imported ${leadsToImport.length} lead(s) successfully!`, 'success');
       } else {
         showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
       }
     } catch (err: unknown) {
-      showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
+      showAlert('Import Error', (err as Error)?.message || 'Failed to import leads.');
     } finally {
+      setLoadingOperation(null);
+    }
+  };
+
+  const importLeadsFromFile = async (
+    file: File,
+    overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
+  ) => {
+    setLoadingOperation({
+      type: 'import',
+      message: `Reading and parsing ${file.name}...`,
+    });
+
+    try {
+      const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
+      const { leads: parsedLeads } = await parseLeadFile(file, pipelineType);
+
+      if (parsedLeads.length === 0) {
+        showAlert('Import Warning', 'No valid leads found in the selected file.');
+        return;
+      }
+
+      const activeSet = sets.find((s) => s.id === selectedSetId);
+      const setInfo = overrideSetInfo
+        ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
+        : activeSet
+          ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
+          : undefined;
+
+      // Duplicate detection in YouTube Sorting mode
+      if (isYtSorting) {
+        // Find existing leads in the target scope (current sheet / selected set)
+        const existingInSheet =
+          setInfo?.setId
+            ? guests.filter((g) => g.set_id === setInfo.setId)
+            : selectedSetId === 'all'
+              ? guests
+              : selectedSetId === 'unassigned'
+                ? guests.filter((g) => !g.set_id)
+                : guests.filter((g) => g.set_id === selectedSetId);
+
+        const normalizeUrl = (url?: string) => {
+          if (!url) return '';
+          return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+        };
+
+        const existingYoutubes = new Set(existingInSheet.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
+        const existingWebsites = new Set(existingInSheet.map((g) => normalizeUrl(g.website)).filter(Boolean));
+        const existingLinkedins = new Set(existingInSheet.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
+        const existingCompanies = new Set(existingInSheet.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
+
+        const isDuplicate = (lead: Partial<Guest>) => {
+          const yt = normalizeUrl(lead.youtube);
+          if (yt && existingYoutubes.has(yt)) return true;
+          const ws = normalizeUrl(lead.website);
+          if (ws && existingWebsites.has(ws)) return true;
+          const li = normalizeUrl(lead.linkedin);
+          if (li && existingLinkedins.has(li)) return true;
+          const comp = lead.company?.trim().toLowerCase();
+          if (comp && existingCompanies.has(comp)) return true;
+          return false;
+        };
+
+        const duplicateLeads = parsedLeads.filter(isDuplicate);
+        const nonDuplicateLeads = parsedLeads.filter((l) => !isDuplicate(l));
+
+        if (duplicateLeads.length > 0) {
+          setLoadingOperation(null);
+          setDuplicateModalConfig({
+            isOpen: true,
+            duplicates: duplicateLeads,
+            onConfirmYes: () => {
+              executeImport(parsedLeads, setInfo);
+            },
+            onConfirmNo: () => {
+              if (nonDuplicateLeads.length === 0) {
+                showToast('All rows in the file were duplicates and have been skipped.', 'info');
+              } else {
+                executeImport(nonDuplicateLeads, setInfo);
+              }
+            },
+          });
+          return;
+        }
+      }
+
+      await executeImport(parsedLeads, setInfo);
+    } catch (err: unknown) {
+      showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
       setLoadingOperation(null);
     }
   };
@@ -960,6 +1047,8 @@ export function usePipelineData({
     showToast,
     confirmModalConfig,
     setConfirmModalConfig,
+    duplicateModalConfig,
+    setDuplicateModalConfig,
     showAlert,
     handleCreateSet,
     handleUpdateSet,

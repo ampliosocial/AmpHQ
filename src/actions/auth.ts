@@ -10,8 +10,11 @@ export interface AuthActionResult {
   success?: boolean;
 }
 
-const AUTH_DOMAIN = '@feelzfilms.com';
+const AUTH_DOMAIN = '@amphq.com';
 
+/**
+ * Normalizes username input to email format
+ */
 function normalizeAuthIdentifier(input: string): string {
   const trimmed = input.trim().toLowerCase();
   if (trimmed.includes('@')) {
@@ -20,6 +23,12 @@ function normalizeAuthIdentifier(input: string): string {
   return `${trimmed}${AUTH_DOMAIN}`;
 }
 
+/**
+ * Login Action:
+ * - Signs in the user with password on this device.
+ * - Stores JWT credentials in device-scoped cookies.
+ * - Invalidates cache and redirects to /dashboard.
+ */
 export async function loginAction(formData: FormData): Promise<AuthActionResult> {
   const identifier = formData.get('username') as string;
   const password = formData.get('password') as string;
@@ -44,17 +53,29 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
   redirect('/dashboard');
 }
 
+/**
+ * Logout Action:
+ * - Completely purges all auth cookies on the local device.
+ * - Invokes local-scoped signOut to cleanly tear down local client state without sending global revocation.
+ * - Invalidates local Next.js cache and redirects to /login.
+ * - All other devices/sessions for this account remain active.
+ */
 export async function logoutAction() {
   const cookieStore = await cookies();
   const allCookies = cookieStore.getAll();
 
-  // Delete all Supabase auth cookie chunks for this device/browser
+  // 1. Delete all Supabase auth cookie chunks for this device/browser
   for (const cookie of allCookies) {
-    if (cookie.name.startsWith('sb-') || cookie.name.includes('auth-token')) {
+    if (
+      cookie.name.startsWith('sb-') ||
+      cookie.name.includes('auth-token') ||
+      cookie.name.includes('supabase')
+    ) {
       cookieStore.delete(cookie.name);
     }
   }
 
+  // 2. Perform safe local sign out
   try {
     const supabase = await createClient();
     await supabase.auth.signOut({ scope: 'local' });
@@ -62,8 +83,9 @@ export async function logoutAction() {
     // Ignore any network/remote error on local signOut
   }
 
-  // Invalidate cached layouts across the app
+  // 3. Invalidate cached layouts across the app on this device
   revalidatePath('/', 'layout');
 
+  // 4. Redirect to login
   redirect('/login');
 }

@@ -18,7 +18,7 @@ export default async function DashboardLayout({
   }
 
   const profile = await getOrCreateProfile(supabase, user);
-  const rawEmail = user.email || 'user@feelzfilms.internal';
+  const rawEmail = user.email || 'user@amphq.internal';
   const username = rawEmail.includes('@') ? rawEmail.split('@')[0] : rawEmail;
   const userRole = profile?.role || 'agency_owner';
   const canManageUsers = userRole === 'super_admin' || userRole === 'agency_owner';

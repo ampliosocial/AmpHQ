@@ -6,7 +6,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { getOrCreateProfile } from '@/lib/profiles';
 
-const AUTH_DOMAIN = '@feelzfilms.com';
+const AUTH_DOMAIN = '@amphq.com';
 
 function normalizeAuthIdentifier(input: string): string {
   const trimmed = input.trim().toLowerCase();

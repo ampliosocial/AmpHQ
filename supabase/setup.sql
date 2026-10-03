@@ -1,6 +1,6 @@
 -- =========================================================================
--- GREENROOM MULTI-TENANT DATABASE SCHEMA & SETUP
--- Run this script in the Supabase SQL Editor (https://supabase.com/dashboard/project/qmjfvvvbgoyyvhjgovfh/sql)
+-- AMPHQ MULTI-TENANT DATABASE SCHEMA & SETUP
+-- Run this script in the Supabase SQL Editor (https://supabase.com/dashboard/project/oikeakxmgbofxqewgvql/sql)
 -- =========================================================================
 
 -- 1. Create Enums
@@ -249,7 +249,7 @@ DECLARE
   v_agency_id UUID;
 BEGIN
   INSERT INTO public.agencies (name)
-  VALUES (COALESCE(new.raw_user_meta_data->>'agency_name', 'Feelz Films Agency'))
+  VALUES (COALESCE(new.raw_user_meta_data->>'agency_name', 'AmpHQ'))
   RETURNING id INTO v_agency_id;
 
   INSERT INTO public.profiles (id, agency_id, full_name, role, can_direct_publish)

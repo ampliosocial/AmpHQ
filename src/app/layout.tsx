@@ -20,7 +20,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'Feelz Films CRM | Greenroom Multi-Tenant Hub',
+  title: 'AmpHQ | Multi-Tenant Hub',
   description: 'Enterprise podcast guest outreach and production management system for agencies.',
 };
 

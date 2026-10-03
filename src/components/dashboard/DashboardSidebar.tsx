@@ -78,7 +78,7 @@ export default function DashboardSidebar({
                   color: '#ffffff',
                 }}
               >
-                G
+                A
               </div>
               <span
                 style={{
@@ -88,7 +88,7 @@ export default function DashboardSidebar({
                   letterSpacing: '-0.01em',
                 }}
               >
-                Greenroom
+                AmpHQ
               </span>
             </div>
 

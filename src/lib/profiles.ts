@@ -30,7 +30,7 @@ export const getOrCreateProfile = cache(async (supabase: SupabaseClient, user: U
     } else {
       const { data: newAgency, error: agencyErr } = await supabase
         .from('agencies')
-        .insert([{ name: 'Feelz Films Agency' }])
+        .insert([{ name: 'AmpHQ' }])
         .select('id')
         .single();
       if (agencyErr) {
