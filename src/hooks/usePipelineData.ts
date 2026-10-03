@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition, useMemo, useRef } from 'react';
+import React, { useState, useTransition, useMemo, useRef, useSyncExternalStore, useCallback } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import {
   createGuestAction,
@@ -91,17 +91,34 @@ export function usePipelineData({
     setSets(initialSets);
   }
 
-  const [selectedSetId, setSelectedSetId] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) return saved;
-      } catch {
-        // Ignore
-      }
+  const subscribeToStorage = useCallback((callback: () => void) => {
+    window.addEventListener('storage', callback);
+    window.addEventListener('greenroom_storage_change', callback);
+    return () => {
+      window.removeEventListener('storage', callback);
+      window.removeEventListener('greenroom_storage_change', callback);
+    };
+  }, []);
+
+  const getClientSnapshot = useCallback(() => {
+    try {
+      return localStorage.getItem(storageKey) || 'all';
+    } catch {
+      return 'all';
     }
-    return 'all';
-  });
+  }, [storageKey]);
+
+  const getServerSnapshot = useCallback(() => 'all', []);
+
+  const storedSetId = useSyncExternalStore(
+    subscribeToStorage,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+
+  const [localSelectedSetId, setLocalSelectedSetId] = useState<string | null>(null);
+  const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
+
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -146,10 +163,11 @@ export function usePipelineData({
 
   const handleSelectSet = (newSetId: string) => {
     startTransition(() => {
-      setSelectedSetId(newSetId);
+      setLocalSelectedSetId(newSetId);
     });
     try {
       localStorage.setItem(storageKey, newSetId);
+      window.dispatchEvent(new Event('greenroom_storage_change'));
     } catch {
       // Ignore
     }
@@ -644,7 +662,7 @@ export function usePipelineData({
     );
   };
 
-  const importLeadsFromFile = (
+  const importLeadsFromFile = async (
     file: File,
     overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
   ) => {
@@ -653,77 +671,75 @@ export function usePipelineData({
       message: `Reading and parsing ${file.name}...`,
     });
 
-    startTransition(async () => {
-      try {
-        const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
-        const { leads: parsedLeads } = await parseLeadFile(file, pipelineType);
+    try {
+      const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
+      const { leads: parsedLeads } = await parseLeadFile(file, pipelineType);
 
-        if (parsedLeads.length === 0) {
-          showAlert('Import Warning', 'No valid leads found in the selected file.');
-          return;
-        }
-
-        const activeSet = sets.find((s) => s.id === selectedSetId);
-        const setInfo = overrideSetInfo
-          ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
-          : activeSet
-            ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
-            : undefined;
-
-        setLoadingOperation({
-          type: 'import',
-          message: `Importing ${parsedLeads.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
-        });
-
-        const res = await bulkImportGuestsAction(parsedLeads, setInfo, pipelineType);
-        if (res.success) {
-          if (res.data && res.data.length > 0) {
-            setGuests((prev) => [...(res.data as Guest[]), ...prev]);
-          } else {
-            const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
-              id: 'import-' + Date.now() + '-' + idx,
-              agency_id: '',
-              name: pl.name || '',
-              company: pl.company || '',
-              website: pl.website || '',
-              youtube: pl.youtube || '',
-              linkedin: pl.linkedin || '',
-              email: pl.email || '',
-              episode: pl.episode || '',
-              episode_link: pl.episode_link || '',
-              confidence: pl.confidence || 'Medium',
-              icp_tier: pl.icp_tier || 'unmapped',
-              outreach_channel: pl.outreach_channel || 'unmapped',
-              role: pl.role || '',
-              status: 'new',
-              potential: pl.potential || 'unmapped',
-              touches: [],
-              notes: pl.notes || '',
-              raw_data: pl.raw_data,
-              set_id: setInfo?.setId || null,
-              set_name: setInfo?.setName || '',
-              set_number: setInfo?.setNumber || null,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            }));
-            setGuests((prev) => [...newGuests, ...prev]);
-          }
-          if (setInfo?.setId) {
-            const nowIso = res.updatedSetTime || new Date().toISOString();
-            setSets((prev) =>
-              prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
-            );
-          }
-          showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
-        } else {
-          showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
-        }
-      } catch (err: unknown) {
-        showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
-      } finally {
-        setLoadingOperation(null);
+      if (parsedLeads.length === 0) {
+        showAlert('Import Warning', 'No valid leads found in the selected file.');
+        return;
       }
-    });
+
+      const activeSet = sets.find((s) => s.id === selectedSetId);
+      const setInfo = overrideSetInfo
+        ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
+        : activeSet
+          ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
+          : undefined;
+
+      setLoadingOperation({
+        type: 'import',
+        message: `Importing ${parsedLeads.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
+      });
+
+      const res = await bulkImportGuestsAction(parsedLeads, setInfo, pipelineType);
+      if (res.success) {
+        if (res.data && res.data.length > 0) {
+          setGuests((prev) => [...(res.data as Guest[]), ...prev]);
+        } else {
+          const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
+            id: 'import-' + Date.now() + '-' + idx,
+            agency_id: '',
+            name: pl.name || '',
+            company: pl.company || '',
+            website: pl.website || '',
+            youtube: pl.youtube || '',
+            linkedin: pl.linkedin || '',
+            email: pl.email || '',
+            episode: pl.episode || '',
+            episode_link: pl.episode_link || '',
+            confidence: pl.confidence || 'Medium',
+            icp_tier: pl.icp_tier || 'unmapped',
+            outreach_channel: pl.outreach_channel || 'unmapped',
+            role: pl.role || '',
+            status: 'new',
+            potential: pl.potential || 'unmapped',
+            touches: [],
+            notes: pl.notes || '',
+            raw_data: pl.raw_data,
+            set_id: setInfo?.setId || null,
+            set_name: setInfo?.setName || '',
+            set_number: setInfo?.setNumber || null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }));
+          setGuests((prev) => [...newGuests, ...prev]);
+        }
+        if (setInfo?.setId) {
+          const nowIso = res.updatedSetTime || new Date().toISOString();
+          setSets((prev) =>
+            prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
+          );
+        }
+        showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
+      } else {
+        showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
+      }
+    } catch (err: unknown) {
+      showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
+    } finally {
+      setLoadingOperation(null);
+    }
   };
 
   const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
@@ -731,28 +747,26 @@ export function usePipelineData({
       type: 'create_set',
       message: file ? `Creating set "${setName}" and importing leads...` : `Creating lead set "${setName}"...`,
     });
-    startTransition(async () => {
-      try {
-        const res = await createLeadSetAction(setName, creatorName, nextSetNumber, pipelineType);
-        if (res.success && res.data) {
-          const newSet = res.data as LeadSet;
-          setSets((prev) => [newSet, ...prev]);
-          handleSelectSet(newSet.id);
-          if (!file) {
-            showToast(`Lead set "${newSet.set_name}" created successfully!`, 'success');
-          }
-          if (file) {
-            importLeadsFromFile(file, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
-          }
-        } else {
-          showAlert('Set Creation Failed', res.error || 'Failed to create lead set. Please try again.');
-        }
-      } finally {
+    try {
+      const res = await createLeadSetAction(setName, creatorName, nextSetNumber, pipelineType);
+      if (res.success && res.data) {
+        const newSet = res.data as LeadSet;
+        setSets((prev) => [newSet, ...prev]);
+        handleSelectSet(newSet.id);
         if (!file) {
-          setLoadingOperation(null);
+          showToast(`Lead set "${newSet.set_name}" created successfully!`, 'success');
         }
+        if (file) {
+          await importLeadsFromFile(file, { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number });
+        }
+      } else {
+        showAlert('Set Creation Failed', res.error || 'Failed to create lead set. Please try again.');
       }
-    });
+    } finally {
+      if (!file) {
+        setLoadingOperation(null);
+      }
+    }
   };
 
   const getExportData = (activeSetName: string) => {

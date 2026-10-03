@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { UserRole, Profile } from '@/types/crm';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
+import { getOrCreateProfile } from '@/lib/profiles';
 
 const AUTH_DOMAIN = '@feelzfilms.com';
 
@@ -57,7 +58,7 @@ async function getActorProfile(supabase: SupabaseClient) {
 /**
  * List all users within the actor's agency (Super Admin / Agency Owner only)
  */
-export async function getUsersListAction(): Promise<{
+export async function getUsersListAction(preloadedProfile?: Profile | null): Promise<{
   success: boolean;
   users?: UserManagementItem[];
   currentUserRole?: UserRole;
@@ -65,7 +66,19 @@ export async function getUsersListAction(): Promise<{
 }> {
   try {
     const supabase = await createClient();
-    const actor = await getActorProfile(supabase);
+    let actor = preloadedProfile;
+
+    if (!actor) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        return { success: false, error: 'Unauthorized' };
+      }
+
+      actor = await getOrCreateProfile(supabase, user);
+    }
 
     if (!actor) {
       return { success: false, error: 'Unauthorized' };
@@ -84,34 +97,39 @@ export async function getUsersListAction(): Promise<{
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
       const adminClient = createAdminClient(supabaseUrl, serviceRoleKey);
 
-      // 1. Fetch all profiles
+      // 1. Concurrently fetch all profiles and all auth users
       let profQuery = adminClient.from('profiles').select('*');
       if (actor.role !== 'super_admin') {
         profQuery = profQuery.eq('agency_id', actor.agency_id);
       }
-      const { data: profiles, error: pErr } = await profQuery.order('created_at', { ascending: false });
-      if (pErr) {
-        return { success: false, error: pErr.message };
+
+      const [profilesRes, authUsersRes] = await Promise.all([
+        profQuery.order('created_at', { ascending: false }),
+        adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      ]);
+
+      if (profilesRes.error) {
+        return { success: false, error: profilesRes.error.message };
       }
 
-      // 2. Fetch all Auth users to catch any orphan accounts with missing profiles
-      const { data: authUsersData } = await adminClient.auth.admin.listUsers();
-      const allAuthUsers = authUsersData?.users || [];
+      const profiles = profilesRes.data || [];
+      const allAuthUsers = authUsersRes.data?.users || [];
 
       const profileMap = new Map<string, Profile>();
-      (profiles || []).forEach((p: Profile) => profileMap.set(p.id, p));
+      profiles.forEach((p: Profile) => profileMap.set(p.id, p));
 
-      // For every auth user belonging to agency or missing profile, ensure they are represented
+      // Collect missing profiles and bulk upsert concurrently if any missing
+      const missingProfilesToInsert: Array<Record<string, unknown>> = [];
+
       for (const aUser of allAuthUsers) {
-        let prof = profileMap.get(aUser.id);
         const userAgencyId = (aUser.user_metadata?.agency_id as string) || actor.agency_id;
 
         if (actor.role !== 'super_admin' && userAgencyId !== actor.agency_id) {
           continue;
         }
 
+        let prof = profileMap.get(aUser.id);
         if (!prof) {
-          // Auto-repair missing profile
           const metaName = aUser.user_metadata?.full_name || aUser.email?.split('@')[0] || 'Member';
           const metaRole: UserRole = (aUser.user_metadata?.role as UserRole) || 'editor';
           const newProf = {
@@ -122,7 +140,7 @@ export async function getUsersListAction(): Promise<{
             can_direct_publish: metaRole === 'super_admin' || metaRole === 'agency_owner',
             updated_at: new Date().toISOString(),
           };
-          await adminClient.from('profiles').upsert(newProf);
+          missingProfilesToInsert.push(newProf);
           prof = {
             ...newProf,
             assigned_channels: [],
@@ -132,8 +150,13 @@ export async function getUsersListAction(): Promise<{
         }
       }
 
+      if (missingProfilesToInsert.length > 0) {
+        // Fire-and-forget or batch upsert without sequential loop
+        adminClient.from('profiles').upsert(missingProfilesToInsert).then(() => {});
+      }
+
       const userAuthMap = new Map<string, { id: string; email?: string; user_metadata?: Record<string, unknown> }>();
-      (allAuthUsers || []).forEach((u) => userAuthMap.set(u.id, u as { id: string; email?: string; user_metadata?: Record<string, unknown> }));
+      allAuthUsers.forEach((u) => userAuthMap.set(u.id, u as { id: string; email?: string; user_metadata?: Record<string, unknown> }));
 
       userItems = Array.from(profileMap.values()).map((p: Profile) => {
         const authUser = userAuthMap.get(p.id);

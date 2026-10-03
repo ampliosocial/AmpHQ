@@ -79,14 +79,19 @@ export async function createLeadSetAction(
   providedNextNumber?: number,
   pipelineType: 'lead' | 'yt_sorting' = 'lead'
 ): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
+  const t0 = Date.now();
   const supabase = await createClient();
+  const tClient = Date.now();
+
   const { data: { user } } = await supabase.auth.getUser();
+  const tUser = Date.now();
 
   if (!user) {
     return { success: false, error: 'Unauthorized' };
   }
 
   const profile = await getOrCreateProfile(supabase, user);
+  const tProfile = Date.now();
 
   if (!profile?.agency_id) {
     return { success: false, error: 'Could not resolve agency profile' };
@@ -104,6 +109,7 @@ export async function createLeadSetAction(
         .maybeSingle();
       nextSetNumber = (latestSet?.set_number || 0) + 1;
     }
+    const tNextNum = Date.now();
 
     const rawCreatorName = creatorNameInput?.trim() || profile.full_name || (user.email ? user.email.split('@')[0] : 'User');
     const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, pipelineType);
@@ -121,6 +127,7 @@ export async function createLeadSetAction(
       ])
       .select()
       .single();
+    const tInsert = Date.now();
 
     if (error) {
       return { success: false, error: error.message };
@@ -132,6 +139,14 @@ export async function createLeadSetAction(
       pipeline_type: meta.pipeline_type,
       creator_name: meta.cleanCreatorName,
     };
+
+    console.log(`⏱️ [createLeadSetAction Timing Breakdown]:
+      - createClient: ${tClient - t0}ms
+      - auth.getUser(): ${tUser - tClient}ms
+      - getOrCreateProfile(): ${tProfile - tUser}ms
+      - latestSet query: ${tNextNum - tProfile}ms
+      - lead_sets.insert(): ${tInsert - tNextNum}ms
+      - Total server action: ${Date.now() - t0}ms`);
 
     return { success: true, data: cleanSet };
   } catch (err: unknown) {
@@ -226,14 +241,19 @@ export async function deleteLeadSetAction(
   setId: string,
   deleteLeadsAlso: boolean = false
 ): Promise<{ success: boolean; error?: string }> {
+  const t0 = Date.now();
   const supabase = await createClient();
+  const tClient = Date.now();
+
   const { data: { user } } = await supabase.auth.getUser();
+  const tUser = Date.now();
 
   if (!user) {
     return { success: false, error: 'Unauthorized' };
   }
 
   const profile = await getOrCreateProfile(supabase, user);
+  const tProfile = Date.now();
 
   if (!profile?.agency_id) {
     return { success: false, error: 'No agency found' };
@@ -277,6 +297,14 @@ export async function deleteLeadSetAction(
           .eq('agency_id', profile.agency_id),
       ]);
     }
+    const tDelete = Date.now();
+
+    console.log(`⏱️ [deleteLeadSetAction Timing Breakdown]:
+      - createClient: ${tClient - t0}ms
+      - auth.getUser(): ${tUser - tClient}ms
+      - getOrCreateProfile(): ${tProfile - tUser}ms
+      - DB Delete/Unassign: ${tDelete - tProfile}ms
+      - Total server action: ${Date.now() - t0}ms`);
 
     return { success: true };
   } catch (err: unknown) {

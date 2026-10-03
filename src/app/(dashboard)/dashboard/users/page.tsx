@@ -2,6 +2,7 @@ import React from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { getUsersListAction } from '@/actions/users';
+import { getOrCreateProfile } from '@/lib/profiles';
 import UserManagementView from '@/components/users/UserManagementView';
 
 export const dynamic = 'force-dynamic';
@@ -16,9 +17,15 @@ export default async function UsersPage() {
     redirect('/login');
   }
 
-  const { success, users, currentUserRole } = await getUsersListAction();
+  const profile = await getOrCreateProfile(supabase, user);
 
-  if (!success || !currentUserRole || (currentUserRole !== 'super_admin' && currentUserRole !== 'agency_owner')) {
+  if (!profile || (profile.role !== 'super_admin' && profile.role !== 'agency_owner')) {
+    redirect('/dashboard');
+  }
+
+  const { success, users, currentUserRole } = await getUsersListAction(profile);
+
+  if (!success || !currentUserRole) {
     redirect('/dashboard');
   }
 

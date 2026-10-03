@@ -19,7 +19,9 @@ export async function getPipelineInitialDataAction(
   profile: Profile | null;
   editors: { id: string; name: string }[];
 }> {
+  const t0 = Date.now();
   const supabase = await createClient();
+  const tClient = Date.now();
 
   let profile = preloadedProfile;
   if (!profile) {
@@ -32,6 +34,7 @@ export async function getPipelineInitialDataAction(
     }
     profile = await getOrCreateProfile(supabase, user);
   }
+  const tProfile = Date.now();
 
   if (!profile?.agency_id) {
     return { guests: [], sets: [], profile: profile || null, editors: [] };
@@ -70,10 +73,11 @@ export async function getPipelineInitialDataAction(
 
   // Execute all 3 data queries simultaneously
   const [guestsRes, setsRes, editorsRes] = await Promise.all([
-    guestsQuery,
-    setsQuery,
-    editorsQuery,
+    guestsQuery.then((r) => { console.log(`⏱️ [DB: guests query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
+    setsQuery.then((r) => { console.log(`⏱️ [DB: lead_sets query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
+    editorsQuery.then((r) => { console.log(`⏱️ [DB: profiles/editors query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
   ]);
+  const tQueries = Date.now();
 
   const rawGuests = (guestsRes.data || []) as Record<string, unknown>[];
   const allGuests: Guest[] = rawGuests.map((g) => {
@@ -107,6 +111,13 @@ export async function getPipelineInitialDataAction(
     id: p.id,
     name: p.full_name || 'Unnamed Editor',
   }));
+
+  console.log(`⏱️ [getPipelineInitialDataAction (${pipelineType}) Timing Breakdown]:
+    - createClient: ${tClient - t0}ms
+    - auth/profile resolve: ${tProfile - tClient}ms
+    - 3 parallel DB queries: ${tQueries - tProfile}ms
+    - Data parsing & mapping: ${Date.now() - tQueries}ms
+    - Total: ${Date.now() - t0}ms`);
 
   return { guests, sets, profile, editors };
 }
