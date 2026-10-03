@@ -23,6 +23,7 @@ interface YtSortingViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
+  currentUserId?: string;
 }
 
 export default function YtSortingView({
@@ -30,6 +31,7 @@ export default function YtSortingView({
   initialSets = [],
   currentUserRole = 'agency_owner',
   currentUserName,
+  currentUserId,
 }: YtSortingViewProps) {
   const {
     guests,
@@ -72,12 +74,16 @@ export default function YtSortingView({
     handleExportCSV,
     metrics,
     canManageLeads,
+    canEditGuest,
+    isCurrentSetOwner,
+    selectedSetCreator,
   } = usePipelineData({
     initialGuests,
     initialSets,
     currentUserRole,
     pipelineType: 'yt_sorting',
     currentUserName,
+    currentUserId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -128,6 +134,8 @@ export default function YtSortingView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
+        isCurrentSetOwner={isCurrentSetOwner}
+        selectedSetCreator={selectedSetCreator}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -175,6 +183,7 @@ export default function YtSortingView({
         isEditorView={false}
         isReadOnlyEditorTable={false}
         canManageLeads={canManageLeads}
+        canEditGuest={canEditGuest}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -215,6 +224,7 @@ export default function YtSortingView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          isOwner={isCurrentSetOwner}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -228,7 +238,7 @@ export default function YtSortingView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
-          readOnly={false}
+          readOnly={!canEditGuest(editingNotesLead)}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {

@@ -24,6 +24,7 @@ interface EditorsPipelineViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
+  currentUserId?: string;
 }
 
 export default function EditorsPipelineView({
@@ -31,6 +32,7 @@ export default function EditorsPipelineView({
   initialSets = [],
   currentUserRole = 'editor',
   currentUserName,
+  currentUserId,
 }: EditorsPipelineViewProps) {
   const {
     guests,
@@ -72,6 +74,9 @@ export default function EditorsPipelineView({
     metrics,
     canManageLeads,
     isReadOnlyEditorTable,
+    canEditGuest,
+    isCurrentSetOwner,
+    selectedSetCreator,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -79,6 +84,7 @@ export default function EditorsPipelineView({
     isEditorPipeline: true,
     pipelineType: 'lead',
     currentUserName,
+    currentUserId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -190,6 +196,8 @@ export default function EditorsPipelineView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
+        isCurrentSetOwner={isCurrentSetOwner}
+        selectedSetCreator={selectedSetCreator}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -237,6 +245,7 @@ export default function EditorsPipelineView({
         isEditorView={true}
         isReadOnlyEditorTable={isReadOnlyEditorTable}
         canManageLeads={canManageLeads}
+        canEditGuest={canEditGuest}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -292,6 +301,7 @@ export default function EditorsPipelineView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          isOwner={isCurrentSetOwner}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}

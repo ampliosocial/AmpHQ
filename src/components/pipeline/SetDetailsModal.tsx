@@ -19,6 +19,7 @@ interface SetDetailsModalProps {
   isOpen: boolean;
   set: LeadSet | null;
   leadCount: number;
+  isOwner?: boolean;
   onClose: () => void;
   onUpdate: (setId: string, updates: { setName?: string; creatorName?: string }) => Promise<void>;
   onDelete: (setId: string) => Promise<void>;
@@ -28,6 +29,7 @@ export default function SetDetailsModal({
   isOpen,
   set,
   leadCount,
+  isOwner = true,
   onClose,
   onUpdate,
   onDelete,
@@ -129,13 +131,26 @@ export default function SetDetailsModal({
 
         {/* Body Content */}
         <form onSubmit={handleSave} className="p-4 space-y-3.5">
+          {!isOwner && (
+            <div
+              className="p-2.5 rounded-[var(--radius-md)] border text-[11px] flex items-center gap-2"
+              style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                borderColor: 'rgba(245, 158, 11, 0.3)',
+                color: '#d97706',
+              }}
+            >
+              <span>🔒 <strong>View-Only:</strong> This set was created by {set.creator_name || 'another user'}. Only the creator can rename or delete this set.</span>
+            </div>
+          )}
+
           {/* Set Name (Editable or Readonly) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
                 Set Name
               </label>
-              {!isEditing && (
+              {isOwner && !isEditing && (
                 <button
                   type="button"
                   onClick={() => setIsEditing(true)}
@@ -148,7 +163,7 @@ export default function SetDetailsModal({
               )}
             </div>
 
-            {isEditing ? (
+            {isEditing && isOwner ? (
               <input
                 type="text"
                 value={setName}
@@ -180,7 +195,7 @@ export default function SetDetailsModal({
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
               Created By
             </label>
-            {isEditing ? (
+            {isEditing && isOwner ? (
               <input
                 type="text"
                 value={creatorName}
@@ -261,25 +276,29 @@ export default function SetDetailsModal({
             className="flex items-center justify-between pt-3 border-t"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onDelete(set.id);
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)]"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)',
-                backgroundColor: 'var(--bg-app)',
-              }}
-            >
-              <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
-              <span>Delete Set</span>
-            </button>
+            {isOwner ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onDelete(set.id);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)]"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                  backgroundColor: 'var(--bg-app)',
+                }}
+              >
+                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
+                <span>Delete Set</span>
+              </button>
+            ) : (
+              <div />
+            )}
 
             <div className="flex items-center gap-2">
-              {isEditing ? (
+              {isEditing && isOwner ? (
                 <>
                   <button
                     type="button"

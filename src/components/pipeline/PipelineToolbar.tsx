@@ -13,6 +13,7 @@ import {
   faFileCsv,
   faPlus,
   faArrowDown,
+  faLock,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface PipelineToolbarProps {
@@ -21,6 +22,8 @@ interface PipelineToolbarProps {
   sets: LeadSet[];
   selectedSetId: string;
   canManageLeads: boolean;
+  isCurrentSetOwner?: boolean;
+  selectedSetCreator?: string;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
   onClearSelection: () => void;
@@ -39,6 +42,8 @@ export default function PipelineToolbar({
   sets,
   selectedSetId,
   canManageLeads,
+  isCurrentSetOwner = true,
+  selectedSetCreator = '',
   onSelectSet,
   onBulkDelete,
   onClearSelection,
@@ -162,15 +167,15 @@ export default function PipelineToolbar({
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--color-primary)',
                 }}
-                title="View Set Details & Rename"
+                title={isCurrentSetOwner ? 'View Set Details & Rename' : 'View Set Details (Read Only)'}
               >
-                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} />
-                <span className="hidden sm:inline">Set Info</span>
+                <FontAwesomeIcon icon={isCurrentSetOwner ? faGear : faLock} style={{ width: '12px', height: '12px' }} />
+                <span className="hidden sm:inline">{isCurrentSetOwner ? 'Set Info' : 'Set Info'}</span>
               </button>
             )}
 
-            {/* Delete Set Button */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+            {/* Delete Set Button (Owner only) */}
+            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && isCurrentSetOwner && (
               <button
                 type="button"
                 onClick={() => onDeleteSet(selectedSetId)}
@@ -185,6 +190,23 @@ export default function PipelineToolbar({
                 <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
                 <span className="hidden sm:inline">Delete Set</span>
               </button>
+            )}
+
+            {/* Read-Only Badge when viewing another user's set */}
+            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && !isCurrentSetOwner && (
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-md)] text-[11px] font-semibold border"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-muted)',
+                }}
+                title={`Created by ${selectedSetCreator || 'another user'}. You can view the data, but cannot edit or delete.`}
+              >
+                <FontAwesomeIcon icon={faLock} className="w-2.5 h-2.5 text-amber-500" />
+                <span className="hidden md:inline">View-Only</span>
+                <span className="text-[10px] opacity-75">({selectedSetCreator || 'Other User'})</span>
+              </div>
             )}
           </div>
         )}
@@ -242,8 +264,8 @@ export default function PipelineToolbar({
           )}
         </div>
 
-        {/* Add Lead — Split Dropdown */}
-        {canManageLeads && (
+        {/* Add Lead — Split Dropdown (Only when set is owned by current user or in all/unassigned view) */}
+        {canManageLeads && isCurrentSetOwner && (
           <div ref={addLeadDropdownRef} className="relative">
             <input
               ref={bulkImportInputRef}

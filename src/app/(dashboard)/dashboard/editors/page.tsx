@@ -8,6 +8,7 @@ export default async function EditorsPipelinePage() {
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction();
 
   const currentUserName = profile?.full_name?.trim() || '';
+  const currentUserId = profile?.id || '';
 
   return (
     <EditorsPipelineView
@@ -16,6 +17,7 @@ export default async function EditorsPipelinePage() {
       currentUserRole={profile?.role || 'editor'}
       editorsList={editors}
       currentUserName={currentUserName}
+      currentUserId={currentUserId}
     />
   );
 }

@@ -27,6 +27,7 @@ export interface UsePipelineOptions {
   isEditorPipeline?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
+  currentUserId?: string;
 }
 
 export function usePipelineData({
@@ -36,6 +37,7 @@ export function usePipelineData({
   isEditorPipeline = false,
   pipelineType = 'lead',
   currentUserName,
+  currentUserId,
 }: UsePipelineOptions) {
   const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isYtSorting = pipelineType === 'yt_sorting';
@@ -118,6 +120,47 @@ export function usePipelineData({
 
   const [localSelectedSetId, setLocalSelectedSetId] = useState<string | null>(null);
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
+
+  // Permission checkers for set & lead ownership
+  const canEditSet = useCallback(
+    (leadSet: LeadSet | null | undefined): boolean => {
+      if (!leadSet) return true;
+      if (leadSet.created_by && currentUserId) {
+        return leadSet.created_by === currentUserId;
+      }
+      if (leadSet.creator_name && currentUserName) {
+        return leadSet.creator_name.toLowerCase() === currentUserName.toLowerCase();
+      }
+      return true;
+    },
+    [currentUserId, currentUserName]
+  );
+
+  const canEditGuest = useCallback(
+    (guest: Guest | null | undefined): boolean => {
+      if (!guest) return false;
+      if (isEditorView) return false;
+      if (guest.set_id) {
+        const guestSet = sets.find((s) => s.id === guest.set_id);
+        if (guestSet) {
+          return canEditSet(guestSet);
+        }
+      }
+      if (guest.created_by && currentUserId) {
+        return guest.created_by === currentUserId;
+      }
+      return true;
+    },
+    [isEditorView, sets, canEditSet, currentUserId]
+  );
+
+  const currentSelectedSet =
+    selectedSetId !== 'all' && selectedSetId !== 'unassigned'
+      ? sets.find((s) => s.id === selectedSetId) || null
+      : null;
+
+  const isCurrentSetOwner = currentSelectedSet ? canEditSet(currentSelectedSet) : true;
+  const selectedSetCreator = currentSelectedSet?.creator_name || '';
 
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -340,6 +383,15 @@ export function usePipelineData({
     const targetSet = sets.find((s) => s.id === setId);
     if (!targetSet) return;
 
+    if (!canEditSet(targetSet)) {
+      showAlert(
+        'Permission Denied',
+        `You cannot delete this set because it was created by ${targetSet.creator_name || 'another user'}.`,
+        'danger'
+      );
+      return;
+    }
+
     const setLeads = guests.filter((g) => g.set_id === setId);
     const lockedLeads = setLeads.filter((g) => g.status === 'ongoing' || g.status === 'edited');
 
@@ -374,6 +426,16 @@ export function usePipelineData({
   };
 
   const handleUpdateSet = async (setId: string, updates: { setName?: string; creatorName?: string }) => {
+    const targetSet = sets.find((s) => s.id === setId);
+    if (targetSet && !canEditSet(targetSet)) {
+      showAlert(
+        'Permission Denied',
+        `You cannot modify this set because it was created by ${targetSet.creator_name || 'another user'}.`,
+        'warning'
+      );
+      return;
+    }
+
     startTransition(async () => {
       const res = await updateLeadSetAction(setId, updates);
       if (res.success && res.data) {
@@ -392,6 +454,19 @@ export function usePipelineData({
   };
 
   const handleAddLead = async (formData: Record<string, unknown>) => {
+    const targetSetId = (formData.set_id as string) || (selectedSetId !== 'all' && selectedSetId !== 'unassigned' ? selectedSetId : null);
+    if (targetSetId) {
+      const targetSet = sets.find((s) => s.id === targetSetId);
+      if (targetSet && !canEditSet(targetSet)) {
+        showAlert(
+          'Permission Denied',
+          `You cannot add leads to this set because it was created by ${targetSet.creator_name || 'another user'}.`,
+          'warning'
+        );
+        return;
+      }
+    }
+
     startTransition(async () => {
       const res = await createGuestAction(formData as Partial<Guest>, pipelineType);
       if (res.success && res.data) {
@@ -416,6 +491,14 @@ export function usePipelineData({
     resetTouches: boolean = false
   ) => {
     const currentGuest = guests.find((g) => g.id === guestId);
+    if (currentGuest && !canEditGuest(currentGuest)) {
+      showAlert(
+        'Permission Denied',
+        'You cannot edit leads that belong to another user\'s set.',
+        'warning'
+      );
+      return;
+    }
 
     const SYNC_STATUSES = ['converted', 'rejected', 'meeting'];
     const shouldSyncStatus =
@@ -543,6 +626,15 @@ export function usePipelineData({
 
   const handleDelete = (guestId: string) => {
     const target = guests.find((g) => g.id === guestId);
+    if (target && !canEditGuest(target)) {
+      showAlert(
+        'Permission Denied',
+        'You cannot delete leads that belong to another user\'s set.',
+        'danger'
+      );
+      return;
+    }
+
     if (target && (target.status === 'ongoing' || target.status === 'edited')) {
       showAlert(
         'Cannot Delete Lead',
@@ -621,12 +713,23 @@ export function usePipelineData({
     if (selectedIds.length === 0) return;
 
     const selectedGuests = guests.filter((g) => selectedIds.includes(g.id));
-    const lockedLeads = selectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
+    const editableSelectedGuests = selectedGuests.filter((g) => canEditGuest(g));
 
-    if (lockedLeads.length === selectedGuests.length) {
+    if (editableSelectedGuests.length === 0) {
+      showAlert(
+        'Permission Denied',
+        'None of the selected leads can be deleted because they belong to other users\' sets.',
+        'danger'
+      );
+      return;
+    }
+
+    const lockedLeads = editableSelectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
+
+    if (lockedLeads.length === editableSelectedGuests.length) {
       showAlert(
         'Cannot Delete Leads',
-        'All selected leads cannot be deleted because their client edit status is currently ongoing or edited.',
+        'All editable selected leads cannot be deleted because their client edit status is currently ongoing or edited.',
         'warning'
       );
       return;
@@ -744,6 +847,19 @@ export function usePipelineData({
     file: File,
     overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
   ) => {
+    const targetSetId = overrideSetInfo?.setId || (selectedSetId !== 'all' && selectedSetId !== 'unassigned' ? selectedSetId : null);
+    if (targetSetId) {
+      const targetSet = sets.find((s) => s.id === targetSetId);
+      if (targetSet && !canEditSet(targetSet)) {
+        showAlert(
+          'Permission Denied',
+          `You cannot import leads into this set because it was created by ${targetSet.creator_name || 'another user'}.`,
+          'warning'
+        );
+        return;
+      }
+    }
+
     setLoadingOperation({
       type: 'import',
       message: `Reading and parsing ${file.name}...`,
@@ -1070,5 +1186,9 @@ export function usePipelineData({
     isReadOnlyEditorTable,
     isEditorView,
     isYtSorting,
+    canEditGuest,
+    canEditSet,
+    isCurrentSetOwner,
+    selectedSetCreator,
   };
 }

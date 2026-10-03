@@ -29,6 +29,7 @@ interface LeadPipelineViewProps {
   showMetrics?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
+  currentUserId?: string;
 }
 
 export default function LeadPipelineView({
@@ -39,6 +40,7 @@ export default function LeadPipelineView({
   showMetrics = true,
   pipelineType = 'lead',
   currentUserName,
+  currentUserId,
 }: LeadPipelineViewProps) {
   const {
     guests,
@@ -86,6 +88,9 @@ export default function LeadPipelineView({
     isReadOnlyEditorTable,
     isEditorView,
     isYtSorting,
+    canEditGuest,
+    isCurrentSetOwner,
+    selectedSetCreator,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -93,6 +98,7 @@ export default function LeadPipelineView({
     isEditorPipeline,
     pipelineType,
     currentUserName,
+    currentUserId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -206,6 +212,8 @@ export default function LeadPipelineView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
+        isCurrentSetOwner={isCurrentSetOwner}
+        selectedSetCreator={selectedSetCreator}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -253,6 +261,7 @@ export default function LeadPipelineView({
         isEditorView={false}
         isReadOnlyEditorTable={false}
         canManageLeads={canManageLeads}
+        canEditGuest={canEditGuest}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -308,6 +317,7 @@ export default function LeadPipelineView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          isOwner={isCurrentSetOwner}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -338,7 +348,7 @@ export default function LeadPipelineView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
-          readOnly={isReadOnlyEditorTable}
+          readOnly={isReadOnlyEditorTable || !canEditGuest(editingNotesLead)}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {

@@ -81,6 +81,20 @@ export async function createGuestAction(
 
   const targetPipelineType = guestData.pipeline_type || pipelineType || 'lead';
 
+  // Permission guard: If adding to a specific set, verify the user owns the set
+  if (guestData.set_id) {
+    const { data: targetSet } = await supabase
+      .from('lead_sets')
+      .select('created_by')
+      .eq('id', guestData.set_id)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    if (targetSet?.created_by && targetSet.created_by !== user.id) {
+      return { success: false, error: 'You do not have permission to add leads to another user\'s set.' };
+    }
+  }
+
   // Admin / Direct publish
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
     const rawNotes = guestData.notes || '';
@@ -201,6 +215,26 @@ export async function updateGuestAction(
     .eq('agency_id', profile.agency_id)
     .maybeSingle();
 
+  if (!currentGuest) {
+    return { success: false, error: 'Lead not found' };
+  }
+
+  // Permission guard: Only the creator of the set (or lead) can edit this lead
+  if (currentGuest.set_id) {
+    const { data: parentSet } = await supabase
+      .from('lead_sets')
+      .select('created_by')
+      .eq('id', currentGuest.set_id)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    if (parentSet?.created_by && parentSet.created_by !== user.id) {
+      return { success: false, error: 'You do not have permission to edit leads in another user\'s set.' };
+    }
+  } else if (currentGuest.created_by && currentGuest.created_by !== user.id) {
+    return { success: false, error: 'You do not have permission to edit this lead.' };
+  }
+
   // Guard: Strategy status cannot be changed away from 'sample' if status is ongoing or edited
   if (
     updatedFields.outreach_channel !== undefined &&
@@ -292,13 +326,29 @@ export async function deleteGuestAction(guestId: string): Promise<{ success: boo
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
     const { data: targetGuest } = await supabase
       .from('guests')
-      .select('id, status, set_id')
+      .select('id, status, set_id, created_by')
       .eq('id', guestId)
       .eq('agency_id', profile.agency_id)
       .maybeSingle();
 
     if (!targetGuest) {
       return { success: false, error: 'Lead not found' };
+    }
+
+    // Permission guard: Only the creator of the set (or lead) can delete this lead
+    if (targetGuest.set_id) {
+      const { data: parentSet } = await supabase
+        .from('lead_sets')
+        .select('created_by')
+        .eq('id', targetGuest.set_id)
+        .eq('agency_id', profile.agency_id)
+        .maybeSingle();
+
+      if (parentSet?.created_by && parentSet.created_by !== user.id) {
+        return { success: false, error: 'You do not have permission to delete leads in another user\'s set.' };
+      }
+    } else if (targetGuest.created_by && targetGuest.created_by !== user.id) {
+      return { success: false, error: 'You do not have permission to delete this lead.' };
     }
 
     if (targetGuest.status === 'ongoing' || targetGuest.status === 'edited') {
@@ -351,19 +401,44 @@ export async function bulkDeleteGuestsAction(guestIds: string[]): Promise<{ succ
   if (profile.can_direct_publish || profile.role === 'agency_owner' || profile.role === 'super_admin') {
     const { data: targetGuests } = await supabase
       .from('guests')
-      .select('id, status, set_id')
+      .select('id, status, set_id, created_by')
       .in('id', guestIds)
       .eq('agency_id', profile.agency_id);
 
     const eligibleGuests = (targetGuests || []).filter(
       (g) => g.status !== 'ongoing' && g.status !== 'edited'
     );
-    const eligibleIds = eligibleGuests.map((g) => g.id);
+
+    // Permission guard: check parent sets
+    const targetSetIds = Array.from(new Set(eligibleGuests.map((g) => g.set_id).filter(Boolean))) as string[];
+    const authorizedSetIds = new Set<string>();
+    if (targetSetIds.length > 0) {
+      const { data: parentSets } = await supabase
+        .from('lead_sets')
+        .select('id, created_by')
+        .in('id', targetSetIds)
+        .eq('agency_id', profile.agency_id);
+
+      (parentSets || []).forEach((s) => {
+        if (!s.created_by || s.created_by === user.id) {
+          authorizedSetIds.add(s.id);
+        }
+      });
+    }
+
+    const authorizedGuests = eligibleGuests.filter((g) => {
+      if (g.set_id) {
+        return authorizedSetIds.has(g.set_id);
+      }
+      return !g.created_by || g.created_by === user.id;
+    });
+
+    const eligibleIds = authorizedGuests.map((g) => g.id);
 
     if (eligibleIds.length === 0) {
       return {
         success: false,
-        error: 'None of the selected leads could be deleted because their status is ongoing or edited.',
+        error: 'You do not have permission to delete the selected leads (they belong to another user\'s set).',
       };
     }
 
@@ -510,6 +585,20 @@ export async function bulkImportGuestsAction(
   }
 
   const targetPipelineType = pipelineType || 'lead';
+
+  // Permission guard: If importing into an existing set, verify set creator
+  if (setInfo?.setId) {
+    const { data: parentSet } = await supabase
+      .from('lead_sets')
+      .select('created_by')
+      .eq('id', setInfo.setId)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    if (parentSet?.created_by && parentSet.created_by !== user.id) {
+      return { success: false, error: 'You do not have permission to import leads into another user\'s set.' };
+    }
+  }
 
   const rows = guestsList.map((g, idx) => {
     const rawNotes = g.notes || '';
