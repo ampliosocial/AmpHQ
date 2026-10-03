@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { UserRole, Profile } from '@/types/crm';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 
 const AUTH_DOMAIN = '@feelzfilms.com';
@@ -37,7 +38,7 @@ const ROLE_HIERARCHY: Record<UserRole, number> = {
 /**
  * Get current actor's profile and check permissions
  */
-async function getActorProfile(supabase: any) {
+async function getActorProfile(supabase: SupabaseClient) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -131,20 +132,19 @@ export async function getUsersListAction(): Promise<{
         }
       }
 
-      const userAuthMap = new Map<string, any>();
-      (allAuthUsers || []).forEach((u) => userAuthMap.set(u.id, u));
+      const userAuthMap = new Map<string, { id: string; email?: string; user_metadata?: Record<string, unknown> }>();
+      (allAuthUsers || []).forEach((u) => userAuthMap.set(u.id, u as { id: string; email?: string; user_metadata?: Record<string, unknown> }));
 
       userItems = Array.from(profileMap.values()).map((p: Profile) => {
         const authUser = userAuthMap.get(p.id);
         const username =
-          authUser?.user_metadata?.username ||
+          (typeof authUser?.user_metadata?.username === 'string' ? authUser.user_metadata.username : null) ||
           (authUser?.email ? authUser.email.split('@')[0] : null) ||
           (p.full_name?.includes('@') ? p.full_name.split('@')[0] : p.full_name);
         const rawEmail = authUser?.email || (username ? `${username}${AUTH_DOMAIN}` : p.full_name);
         const pwd =
-          authUser?.user_metadata?.initial_password ||
-          authUser?.user_metadata?.password ||
-          undefined;
+          (typeof authUser?.user_metadata?.initial_password === 'string' ? authUser.user_metadata.initial_password : null) ||
+          (typeof authUser?.user_metadata?.password === 'string' ? authUser.user_metadata.password : undefined);
 
         return {
           id: p.id,
@@ -190,8 +190,9 @@ export async function getUsersListAction(): Promise<{
       users: userItems,
       currentUserRole: actor.role,
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Failed to list users.' };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to list users.';
+    return { success: false, error: errorMsg };
   }
 }
 
@@ -350,8 +351,9 @@ export async function createUserAction(data: {
         created_at: new Date().toISOString(),
       },
     };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'An unexpected error occurred.' };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'An unexpected error occurred.';
+    return { success: false, error: errorMsg };
   }
 }
 
@@ -416,10 +418,10 @@ export async function updateUserAction(data: {
 
       // Fetch existing user auth data to preserve existing user_metadata
       const { data: authUserData } = await adminClient.auth.admin.getUserById(data.userId);
-      const existingMeta = authUserData?.user?.user_metadata || {};
+      const existingMeta = (authUserData?.user?.user_metadata || {}) as Record<string, unknown>;
 
-      const authUpdatePayload: any = {};
-      const userMetaUpdates: any = { ...existingMeta };
+      const authUpdatePayload: { password?: string; email?: string; user_metadata?: Record<string, unknown> } = {};
+      const userMetaUpdates: Record<string, unknown> = { ...existingMeta };
 
       if (data.password) {
         authUpdatePayload.password = data.password;
@@ -478,8 +480,9 @@ export async function updateUserAction(data: {
 
     revalidatePath('/dashboard/users');
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Failed to update user.' };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to update user.';
+    return { success: false, error: errorMsg };
   }
 }
 
@@ -543,7 +546,8 @@ export async function deleteUserAction(userId: string): Promise<{ success: boole
 
     revalidatePath('/dashboard/users');
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Failed to remove user.' };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to remove user.';
+    return { success: false, error: errorMsg };
   }
 }

@@ -3,14 +3,16 @@
 import React, { useState, useMemo } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { usePipelineData } from '@/hooks/usePipelineData';
+import dynamic from 'next/dynamic';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
-import AddLeadModal from '@/components/pipeline/AddLeadModal';
-import CreateSetModal from '@/components/pipeline/CreateSetModal';
-import SetDetailsModal from '@/components/pipeline/SetDetailsModal';
-import LeadNotesModal from '@/components/pipeline/LeadNotesModal';
-import ConfirmModal from '@/components/common/ConfirmModal';
+
+const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
+const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
+const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
+const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
+const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
@@ -41,7 +43,6 @@ export default function YtSortingView({
     currentPage,
     setCurrentPage,
     totalPages,
-    filteredGuests,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
@@ -145,7 +146,6 @@ export default function YtSortingView({
         isEditorView={false}
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        filteredGuestsCount={filteredGuests.length}
         allGuests={guests}
         selectedSetId={selectedSetId}
         searchQuery={searchQuery}

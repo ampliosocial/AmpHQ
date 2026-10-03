@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faXmark,
@@ -32,18 +32,21 @@ export default function SetDetailsModal({
   onUpdate,
   onDelete,
 }: SetDetailsModalProps) {
-  const [setName, setSetName] = useState('');
-  const [creatorName, setCreatorName] = useState('');
+  const [setName, setSetName] = useState(set ? (set.set_name || `Set #${set.set_number}`) : '');
+  const [creatorName, setCreatorName] = useState(set ? (set.creator_name || '') : '');
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  // Sync state if set prop changes
+  const [prevSet, setPrevSet] = useState<LeadSet | null>(set);
+  if (set !== prevSet) {
+    setPrevSet(set);
     if (set) {
       setSetName(set.set_name || `Set #${set.set_number}`);
       setCreatorName(set.creator_name || '');
       setIsEditing(false);
     }
-  }, [set]);
+  }
 
   if (!isOpen || !set) return null;
 

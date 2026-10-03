@@ -40,16 +40,16 @@ export default function CustomDropdown({
   disabled = false,
 }: CustomDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [coords, setCoords] = useState<{ top: number; left: number; buttonWidth: number }>({ top: 0, left: 0, buttonWidth: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find((opt) => opt.value === value) || (placeholder ? undefined : options[0]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const updatePosition = () => {
     if (buttonRef.current) {
@@ -65,6 +65,7 @@ export default function CustomDropdown({
       setCoords({
         top: Math.max(8, top),
         left: Math.max(8, rect.left),
+        buttonWidth: rect.width,
       });
     }
   };
@@ -164,8 +165,8 @@ export default function CustomDropdown({
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,
-              minWidth: minMenuWidth || (isMd ? `${buttonRef.current?.offsetWidth || 192}px` : '12rem'),
-              width: isMd ? `${buttonRef.current?.offsetWidth || 192}px` : undefined,
+              minWidth: minMenuWidth || (isMd ? `${coords.buttonWidth || 192}px` : '12rem'),
+              width: isMd ? `${coords.buttonWidth || 192}px` : undefined,
               maxWidth: '90vw',
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

@@ -1,0 +1,293 @@
+'use server';
+
+import { createClient } from '@/lib/supabase/server';
+import { LeadSet } from '@/types/crm';
+import { SupabaseClient } from '@supabase/supabase-js';
+import { revalidatePath } from 'next/cache';
+import { getOrCreateProfile } from '@/lib/profiles';
+import { extractLeadSetMetadata, injectLeadSetMetadata } from '@/lib/metadataSerializer';
+
+/**
+ * Touch lead_sets updated_at timestamp whenever leads are added, deleted, or updated in that set
+ */
+export async function touchLeadSetUpdated(supabase: SupabaseClient, agencyId: string, setId?: string | null): Promise<string | null> {
+  if (!setId) return null;
+  try {
+    const nowIso = new Date().toISOString();
+    await supabase
+      .from('lead_sets')
+      .update({ updated_at: nowIso })
+      .eq('id', setId)
+      .eq('agency_id', agencyId);
+    return nowIso;
+  } catch (err) {
+    console.warn('Could not touch lead_sets updated_at:', err);
+    return null;
+  }
+}
+
+/**
+ * Fetch all Lead Sets for the agency
+ */
+export async function getLeadSetsAction(pipelineType: 'lead' | 'yt_sorting' = 'lead'): Promise<LeadSet[]> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return [];
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+
+  if (!profile?.agency_id) {
+    return [];
+  }
+
+  try {
+    const { data: sets, error } = await supabase
+      .from('lead_sets')
+      .select('*')
+      .eq('agency_id', profile.agency_id)
+      .order('set_number', { ascending: false });
+
+    if (error) {
+      console.warn('Could not query lead_sets table, fallback:', error.message);
+      return [];
+    }
+
+    const allSets: LeadSet[] = ((sets || []) as Record<string, unknown>[]).map((s) => {
+      const meta = extractLeadSetMetadata(s);
+      return {
+        ...(s as unknown as LeadSet),
+        pipeline_type: meta.pipeline_type,
+        creator_name: meta.cleanCreatorName,
+      };
+    });
+
+    return allSets.filter((s) => (s.pipeline_type || 'lead') === pipelineType);
+  } catch (err) {
+    console.error('getLeadSetsAction exception:', err);
+    return [];
+  }
+}
+
+/**
+ * Create a new Lead Set (Group)
+ */
+export async function createLeadSetAction(
+  setName: string,
+  creatorNameInput?: string,
+  providedNextNumber?: number,
+  pipelineType: 'lead' | 'yt_sorting' = 'lead'
+): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+
+  if (!profile?.agency_id) {
+    return { success: false, error: 'Could not resolve agency profile' };
+  }
+
+  try {
+    let nextSetNumber = providedNextNumber;
+    if (!nextSetNumber) {
+      const { data: latestSet } = await supabase
+        .from('lead_sets')
+        .select('set_number')
+        .eq('agency_id', profile.agency_id)
+        .order('set_number', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      nextSetNumber = (latestSet?.set_number || 0) + 1;
+    }
+
+    const rawCreatorName = creatorNameInput?.trim() || profile.full_name || user.email?.split('@')[0] || 'Admin';
+    const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, pipelineType);
+
+    const { data, error } = await supabase
+      .from('lead_sets')
+      .insert([
+        {
+          agency_id: profile.agency_id,
+          set_name: setName.trim() || `Set #${nextSetNumber}`,
+          set_number: nextSetNumber,
+          created_by: user.id,
+          creator_name: serializedCreatorName,
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    const meta = extractLeadSetMetadata(data);
+    const cleanSet: LeadSet = {
+      ...data,
+      pipeline_type: meta.pipeline_type,
+      creator_name: meta.cleanCreatorName,
+    };
+
+    revalidatePath('/dashboard/pipeline');
+    revalidatePath('/dashboard/yt-sorting');
+    return { success: true, data: cleanSet };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to create set';
+    return { success: false, error: errorMsg };
+  }
+}
+
+/**
+ * Update a Lead Set (Rename, change creator, etc.)
+ */
+export async function updateLeadSetAction(
+  setId: string,
+  updates: { setName?: string; creatorName?: string; pipelineType?: 'lead' | 'yt_sorting' }
+): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+
+  if (!profile?.agency_id) {
+    return { success: false, error: 'No agency found' };
+  }
+
+  try {
+    const { data: currentSet } = await supabase
+      .from('lead_sets')
+      .select('*')
+      .eq('id', setId)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    const currentMeta = extractLeadSetMetadata(currentSet || {});
+    const newPipelineType = updates.pipelineType !== undefined ? updates.pipelineType : currentMeta.pipeline_type;
+    const rawCreatorName = updates.creatorName !== undefined ? updates.creatorName.trim() : currentMeta.cleanCreatorName;
+    const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, newPipelineType);
+
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+      creator_name: serializedCreatorName,
+    };
+
+    if (updates.setName !== undefined) {
+      updatePayload.set_name = updates.setName.trim();
+    }
+
+    const { data, error } = await supabase
+      .from('lead_sets')
+      .update(updatePayload)
+      .eq('id', setId)
+      .eq('agency_id', profile.agency_id)
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    // Also update denormalized set_name on guests in this set
+    if (updates.setName) {
+      await supabase
+        .from('guests')
+        .update({ set_name: updates.setName.trim() })
+        .eq('set_id', setId)
+        .eq('agency_id', profile.agency_id);
+    }
+
+    const meta = extractLeadSetMetadata(data);
+    const cleanSet: LeadSet = {
+      ...data,
+      pipeline_type: meta.pipeline_type,
+      creator_name: meta.cleanCreatorName,
+    };
+
+    revalidatePath('/dashboard/pipeline');
+    revalidatePath('/dashboard/yt-sorting');
+    revalidatePath('/dashboard');
+    return { success: true, data: cleanSet };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to update set';
+    return { success: false, error: errorMsg };
+  }
+}
+
+/**
+ * Delete a Lead Set (Group)
+ */
+export async function deleteLeadSetAction(
+  setId: string,
+  deleteLeadsAlso: boolean = false
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+
+  if (!profile?.agency_id) {
+    return { success: false, error: 'No agency found' };
+  }
+
+  try {
+    if (deleteLeadsAlso) {
+      // Delete non-locked leads in this set and delete lead_set concurrently
+      await Promise.all([
+        supabase
+          .from('guests')
+          .delete()
+          .eq('set_id', setId)
+          .eq('agency_id', profile.agency_id)
+          .not('status', 'in', '("ongoing","edited")'),
+        supabase
+          .from('lead_sets')
+          .delete()
+          .eq('id', setId)
+          .eq('agency_id', profile.agency_id),
+      ]);
+
+      // Unassign any preserved ongoing/edited leads
+      await supabase
+        .from('guests')
+        .update({ set_id: null, set_name: '', set_number: null })
+        .eq('set_id', setId)
+        .eq('agency_id', profile.agency_id);
+    } else {
+      // Unassign leads from this set and delete the set concurrently
+      await Promise.all([
+        supabase
+          .from('guests')
+          .update({ set_id: null, set_name: '', set_number: null })
+          .eq('set_id', setId)
+          .eq('agency_id', profile.agency_id),
+        supabase
+          .from('lead_sets')
+          .delete()
+          .eq('id', setId)
+          .eq('agency_id', profile.agency_id),
+      ]);
+    }
+
+    revalidatePath('/dashboard/pipeline');
+    revalidatePath('/dashboard/yt-sorting');
+    revalidatePath('/dashboard');
+    return { success: true };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to delete set';
+    return { success: false, error: errorMsg };
+  }
+}

@@ -45,7 +45,6 @@ export default function EditorsPipelineView({
     currentPage,
     setCurrentPage,
     totalPages,
-    filteredGuests,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
@@ -212,7 +211,6 @@ export default function EditorsPipelineView({
         isEditorView={true}
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        filteredGuestsCount={filteredGuests.length}
         allGuests={guests}
         selectedSetId={selectedSetId}
         searchQuery={searchQuery}

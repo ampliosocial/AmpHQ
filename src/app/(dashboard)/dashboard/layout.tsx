@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { getOrCreateProfile } from '@/actions/guests';
+import { getOrCreateProfile } from '@/lib/profiles';
 import DashboardClientLayout from '@/components/dashboard/DashboardClientLayout';
 
 export default async function DashboardLayout({

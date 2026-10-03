@@ -43,16 +43,17 @@ export default function UserModal({
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (isOpen) {
-      setUsername(userToEdit ? userToEdit.username : '');
-      setFullName(userToEdit ? userToEdit.full_name : '');
-      setPassword('');
-      setShowPassword(false);
-      setRole(userToEdit ? userToEdit.role : 'editor');
-      setErrorMessage(null);
-    }
-  }, [isOpen, userToEdit]);
+  // Sync state if userToEdit changes
+  const [prevUserToEditId, setPrevUserToEditId] = useState<string | undefined>(userToEdit?.id);
+  if (userToEdit?.id !== prevUserToEditId) {
+    setPrevUserToEditId(userToEdit?.id);
+    setUsername(userToEdit ? userToEdit.username : '');
+    setFullName(userToEdit ? userToEdit.full_name : '');
+    setPassword('');
+    setShowPassword(false);
+    setRole(userToEdit ? userToEdit.role : 'editor');
+    setErrorMessage(null);
+  }
 
   if (!isOpen) return null;
 

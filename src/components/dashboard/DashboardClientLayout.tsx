@@ -17,7 +17,6 @@ export default function DashboardClientLayout({
   children,
   username,
   email,
-  userRole = 'agency_owner',
   canManageUsers = true,
 }: ClientLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);

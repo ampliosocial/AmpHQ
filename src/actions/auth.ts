@@ -43,6 +43,6 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 
 export async function logoutAction() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   redirect('/login');
 }

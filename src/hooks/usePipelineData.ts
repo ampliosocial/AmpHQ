@@ -1,24 +1,24 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, useMemo, useRef } from 'react';
+import React, { useState, useTransition, useMemo, useRef } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
-import {
-  isUnavailableText,
-  sanitizeUrlValue,
-  POTENTIAL_OPTIONS,
-} from '@/lib/constants';
 import {
   createGuestAction,
   updateGuestAction,
   deleteGuestAction,
   bulkDeleteGuestsAction,
   bulkImportGuestsAction,
+} from '@/actions/leads';
+import {
   createLeadSetAction,
   updateLeadSetAction,
   deleteLeadSetAction,
-} from '@/actions/guests';
-import * as XLSX from 'xlsx';
+} from '@/actions/sets';
 import { ConfirmModalAction } from '@/components/common/ConfirmModal';
+import {
+  buildPipelineExportData,
+  exportToCSVFile,
+} from '@/lib/exporters/pipelineExporter';
 
 export interface UsePipelineOptions {
   initialGuests: Guest[];
@@ -41,9 +41,65 @@ export function usePipelineData({
   const isReadOnlyEditorTable = !isActualEditor && isEditorPipeline;
   const canManageLeads = !isActualEditor && !isEditorPipeline;
 
+  const storageKey = isEditorView
+    ? 'greenroom_editor_selected_set_id'
+    : pipelineType === 'yt_sorting'
+      ? 'greenroom_yt_sorting_selected_set_id'
+      : 'greenroom_selected_set_id';
+
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
+  const [prevInitialGuests, setPrevInitialGuests] = useState<Guest[]>(initialGuests);
+  if (initialGuests !== prevInitialGuests) {
+    setPrevInitialGuests(initialGuests);
+    if (guests.length === 0) {
+      setGuests(initialGuests);
+    } else {
+      const initialMap = new Map(initialGuests.map((g) => [g.id, g]));
+      const updated = guests.map((g) => {
+        const serverGuest = initialMap.get(g.id);
+        return serverGuest
+          ? {
+              ...serverGuest,
+              ...g,
+              potential: serverGuest.potential,
+              status: serverGuest.status,
+              linkedin_status: serverGuest.linkedin_status,
+              touches: serverGuest.touches,
+              linkedin_touches: serverGuest.linkedin_touches,
+              icp_tier: serverGuest.icp_tier,
+              outreach_channel: serverGuest.outreach_channel,
+              assigned_to: serverGuest.assigned_to,
+              assigned_name: serverGuest.assigned_name,
+              notes: serverGuest.notes,
+              episode_link: serverGuest.episode_link,
+              raw_data: serverGuest.raw_data,
+            }
+          : g;
+      });
+      const existingIds = new Set(guests.map((g) => g.id));
+      const newlyAdded = initialGuests.filter((g) => !existingIds.has(g.id));
+      setGuests(newlyAdded.length > 0 ? [...newlyAdded, ...updated] : updated);
+    }
+  }
+
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
-  const [selectedSetId, setSelectedSetId] = useState<string>('all');
+  const [prevInitialSets, setPrevInitialSets] = useState<LeadSet[]>(initialSets);
+  if (initialSets !== prevInitialSets) {
+    setPrevInitialSets(initialSets);
+    setSets(initialSets);
+  }
+
+  const [selectedSetId, setSelectedSetId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) return saved;
+      } catch {
+        // Ignore
+      }
+    }
+    return 'all';
+  });
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -85,61 +141,6 @@ export function usePipelineData({
       dismissToast();
     }, 4000);
   };
-
-  // Sync state with server-revalidated props without losing order or pending in-flight updates
-  useEffect(() => {
-    setGuests((prev) => {
-      if (prev.length === 0) return initialGuests;
-      const initialMap = new Map(initialGuests.map((g) => [g.id, g]));
-      const updated = prev.map((g) => {
-        const serverGuest = initialMap.get(g.id);
-        return serverGuest
-          ? {
-              ...serverGuest,
-              ...g,
-              potential: serverGuest.potential,
-              status: serverGuest.status,
-              linkedin_status: serverGuest.linkedin_status,
-              touches: serverGuest.touches,
-              linkedin_touches: serverGuest.linkedin_touches,
-              icp_tier: serverGuest.icp_tier,
-              outreach_channel: serverGuest.outreach_channel,
-              assigned_to: serverGuest.assigned_to,
-              assigned_name: serverGuest.assigned_name,
-              notes: serverGuest.notes,
-              episode_link: serverGuest.episode_link,
-              raw_data: serverGuest.raw_data,
-            }
-          : g;
-      });
-      const existingIds = new Set(prev.map((g) => g.id));
-      const newlyAdded = initialGuests.filter((g) => !existingIds.has(g.id));
-      return newlyAdded.length > 0 ? [...newlyAdded, ...updated] : updated;
-    });
-  }, [initialGuests]);
-
-  useEffect(() => {
-    setSets(initialSets);
-  }, [initialSets]);
-
-  // Key storage namespace based on view & pipeline type
-  const storageKey = isEditorView
-    ? 'greenroom_editor_selected_set_id'
-    : pipelineType === 'yt_sorting'
-      ? 'greenroom_yt_sorting_selected_set_id'
-      : 'greenroom_selected_set_id';
-
-  // Restore selected set from localStorage on initial render
-  useEffect(() => {
-    try {
-      const savedSet = localStorage.getItem(storageKey);
-      if (savedSet) {
-        setSelectedSetId(savedSet);
-      }
-    } catch {
-      // Ignore localStorage errors in private browsing
-    }
-  }, [storageKey]);
 
   const handleSelectSet = (newSetId: string) => {
     startTransition(() => {
@@ -230,9 +231,13 @@ export function usePipelineData({
     });
   }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, isYtSorting, searchQuery]);
 
-  useEffect(() => {
+  // Reset current page when filters change
+  const [filterSignature, setFilterSignature] = useState(() => `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${searchQuery}`);
+  const currentFilterSignature = `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${searchQuery}`;
+  if (currentFilterSignature !== filterSignature) {
+    setFilterSignature(currentFilterSignature);
     setCurrentPage(1);
-  }, [selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, searchQuery]);
+  }
 
   const totalPages = Math.ceil(filteredGuests.length / PAGE_SIZE) || 1;
   const paginatedGuests = useMemo(() => {
@@ -386,7 +391,7 @@ export function usePipelineData({
       SYNC_STATUSES.includes(value) &&
       (field === 'status' || field === 'linkedin_status');
 
-    let patchPayload: Partial<Guest> = shouldSyncStatus
+    const patchPayload: Partial<Guest> = shouldSyncStatus
       ? { status: value, linkedin_status: value }
       : { [field]: value };
 
@@ -637,243 +642,25 @@ export function usePipelineData({
     );
   };
 
-  const parseCsvText = (text: string): string[][] => {
-    const rows: string[][] = [];
-    let i = 0;
-    let field = '';
-    let row: string[] = [];
-    let inQuotes = false;
-    const cleanText = text.replace(/\r\n/g, '\n');
-
-    while (i < cleanText.length) {
-      const c = cleanText[i];
-      if (inQuotes) {
-        if (c === '"') {
-          if (cleanText[i + 1] === '"') {
-            field += '"';
-            i += 2;
-            continue;
-          }
-          inQuotes = false;
-          i++;
-          continue;
-        }
-        field += c;
-        i++;
-        continue;
-      } else {
-        if (c === '"') {
-          inQuotes = true;
-          i++;
-          continue;
-        }
-        if (c === ',') {
-          row.push(field);
-          field = '';
-          i++;
-          continue;
-        }
-        if (c === '\n') {
-          row.push(field);
-          rows.push(row);
-          row = [];
-          field = '';
-          i++;
-          continue;
-        }
-        field += c;
-        i++;
-        continue;
-      }
-    }
-    if (field.length || row.length) {
-      row.push(field);
-      rows.push(row);
-    }
-    return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
-  };
-
   const importLeadsFromFile = (
     file: File,
     overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
   ) => {
-    const fileName = file.name.toLowerCase();
-    const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+    setLoadingOperation({
+      type: 'import',
+      message: `Reading and parsing ${file.name}...`,
+    });
 
-    const processRows = (parsedRows: string[][]) => {
-      if (parsedRows.length === 0) return;
+    startTransition(async () => {
+      try {
+        const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
+        const { leads: parsedLeads } = await parseLeadFile(file, pipelineType);
 
-      const headers = parsedRows[0].map((s) => String(s || '').trim().toLowerCase());
-      const findColIdx = (keywords: string[], excludeKeywords: string[] = []): number => {
-        return headers.findIndex((h) => {
-          if (!h) return false;
-          const matches = keywords.some((k) => h === k || h.includes(k));
-          const excluded = excludeKeywords.some((e) => h.includes(e));
-          return matches && !excluded;
-        });
-      };
-
-      const colMap = {
-        name: findColIdx(['name', 'guest', 'full name', 'lead name', 'client', 'contact name', 'channel name', 'creator', 'host', 'author']),
-        company: findColIdx(['company', 'organization', 'org', 'business', 'agency', 'account', 'brand', 'channel']),
-        email: findColIdx(['email', 'e-mail', 'mail', 'contact email', 'primary email', 'business email']),
-        linkedin: findColIdx(['linkedin', 'li profile', 'linkedin url', 'li url', 'linkedin link', 'li']),
-        website: findColIdx(['website', 'domain', 'web', 'site', 'url', 'homepage'], ['linkedin', 'youtube', 'episode', 'video']),
-        youtube: findColIdx(['youtube', 'yt', 'youtube link', 'yt link', 'channel link', 'channel url', 'youtube channel']),
-        role: findColIdx(['role', 'designation', 'title', 'job title', 'position', 'niche', 'category']),
-        episode: findColIdx(['episode', 'ep name', 'podcast', 'show', 'episode title', 'video title', 'latest video', 'latest video title', 'video name', 'title']),
-        episode_link: findColIdx(['episode link', 'ep link', 'episode url', 'show link', 'ep url', 'video link', 'video url', 'latest video url', 'latest video link']),
-        confidence: findColIdx(['confidence', 'score', 'fit', 'rating']),
-        icp_tier: findColIdx(['icp', 'tier', 'icp tier', 'icp level']),
-        outreach_channel: findColIdx(['strategy', 'channel', 'outreach', 'outreach channel']),
-        notes: findColIdx(['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'description', 'video date', 'upload date', 'published date', 'subscribers', 'views']),
-      };
-
-      const hasHeader =
-        colMap.name !== -1 ||
-        colMap.company !== -1 ||
-        colMap.email !== -1 ||
-        colMap.linkedin !== -1;
-
-      const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
-      const parsedLeads: Partial<Guest>[] = [];
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      const isLikelyEmail = (val: string) => emailRegex.test(val);
-      const isLikelyLinkedIn = (val: string) => val.toLowerCase().includes('linkedin.com/') || val.toLowerCase().includes('linkedin.com/in/');
-      const isLikelyYouTube = (val: string) => val.toLowerCase().includes('youtube.com/') || val.toLowerCase().includes('youtu.be/');
-
-      const originalHeaderRow = hasHeader ? parsedRows[0] : [];
-
-      dataRows.forEach((r) => {
-        // Build raw_data key-value mapping from original file headers and cells
-        const rowRawData: Record<string, string> = {};
-        r.forEach((cellVal, cIdx) => {
-          const headerName = originalHeaderRow[cIdx] ? String(originalHeaderRow[cIdx]).trim() : `Column ${cIdx + 1}`;
-          rowRawData[headerName] = String(cellVal ?? '');
-        });
-
-        let name = (colMap.name !== -1 ? r[colMap.name] : r[0]) || '';
-        let company = (colMap.company !== -1 ? r[colMap.company] : r[1]) || '';
-        let email = (colMap.email !== -1 ? r[colMap.email] : '') || '';
-        let linkedin = (colMap.linkedin !== -1 ? r[colMap.linkedin] : '') || '';
-        let website = (colMap.website !== -1 ? r[colMap.website] : '') || '';
-        let youtube = (colMap.youtube !== -1 ? r[colMap.youtube] : '') || '';
-        let role = (colMap.role !== -1 ? r[colMap.role] : '') || '';
-        let episode = (colMap.episode !== -1 ? r[colMap.episode] : '') || '';
-        let episode_link = (colMap.episode_link !== -1 ? r[colMap.episode_link] : '') || '';
-        let confidence = (colMap.confidence !== -1 ? r[colMap.confidence] : '') || '';
-        let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
-        let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
-        let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
-
-        // If pipeline is yt_sorting, we only want company and socials (youtube, linkedin, website)
-        // All other CSV columns remain intact in raw_data, but are not extracted into pipeline fields
-        if (pipelineType === 'yt_sorting') {
-          // If company is empty, try name
-          if (!company && name) company = name;
-          // Set name to company or creator so DB record is valid
-          if (!name && company) name = company;
-          if (!name) name = 'Lead';
-
-          // Scan row only for socials if not found via headers
-          if (!linkedin || !website || !youtube) {
-            r.forEach((rawCell) => {
-              const cell = String(rawCell || '').trim();
-              if (!cell || isUnavailableText(cell)) return;
-              if (!linkedin && isLikelyLinkedIn(cell)) {
-                linkedin = cell;
-                return;
-              }
-              if (!youtube && isLikelyYouTube(cell)) {
-                youtube = cell;
-                return;
-              }
-            });
-          }
-
-          parsedLeads.push({
-            name: String(name).trim() || 'Lead',
-            company: isUnavailableText(company) ? '' : String(company).trim(),
-            linkedin: sanitizeUrlValue(linkedin),
-            website: sanitizeUrlValue(website),
-            youtube: sanitizeUrlValue(youtube),
-            email: '',
-            episode: '',
-            episode_link: '',
-            confidence: 'Medium',
-            icp_tier: 'unmapped',
-            outreach_channel: 'unmapped',
-            role: '',
-            status: 'new',
-            potential: 'unmapped',
-            notes: '',
-            touches: [],
-            raw_data: rowRawData,
-          });
+        if (parsedLeads.length === 0) {
+          showAlert('Import Warning', 'No valid leads found in the selected file.');
           return;
         }
 
-        if (!email || !linkedin || !website || !youtube) {
-          r.forEach((rawCell, cIdx) => {
-            const cell = String(rawCell || '').trim();
-            if (!cell || isUnavailableText(cell)) return;
-
-            if (!email && isLikelyEmail(cell)) {
-              email = cell;
-              return;
-            }
-            if (!linkedin && isLikelyLinkedIn(cell)) {
-              linkedin = cell;
-              return;
-            }
-            if (!youtube && isLikelyYouTube(cell)) {
-              youtube = cell;
-              return;
-            }
-
-            if (!hasHeader) {
-              if (cIdx === 2 && !linkedin) linkedin = cell;
-              if (cIdx === 3 && !website) website = cell;
-              if (cIdx === 4 && !youtube) youtube = cell;
-              if (cIdx === 5 && !email) email = cell;
-              if (cIdx === 6 && !episode) episode = cell;
-              if (cIdx === 7 && !episode_link) episode_link = cell;
-              if (cIdx === 8 && !confidence) confidence = cell;
-              if (cIdx === 9 && !icp_tier) icp_tier = cell;
-              if (cIdx === 10 && !outreach_channel) outreach_channel = cell;
-              if (cIdx === 11 && !role) role = cell;
-              if ((cIdx === 12 || cIdx === 15) && !notes) notes = cell;
-            }
-          });
-        }
-
-        const trimmedName = String(name).trim();
-        if (!trimmedName || isUnavailableText(trimmedName)) return;
-
-        parsedLeads.push({
-          name: trimmedName,
-          company: isUnavailableText(company) ? '' : String(company).trim(),
-          linkedin: sanitizeUrlValue(linkedin),
-          website: sanitizeUrlValue(website),
-          youtube: sanitizeUrlValue(youtube),
-          email: isUnavailableText(email) ? '' : String(email).trim(),
-          episode: isUnavailableText(episode) ? '' : String(episode).trim(),
-          episode_link: sanitizeUrlValue(episode_link),
-          confidence: ['High', 'Medium', 'Low'].includes(String(confidence).trim())
-            ? (String(confidence).trim() as 'High' | 'Medium' | 'Low')
-            : 'Medium',
-          icp_tier: String(icp_tier).trim() || 'unmapped',
-          outreach_channel: String(outreach_channel).trim() || 'unmapped',
-          role: isUnavailableText(role) ? '' : String(role).trim(),
-          status: 'new',
-          notes: String(notes).trim(),
-          touches: [],
-          raw_data: rowRawData,
-        });
-      });
-
-      if (parsedLeads.length > 0) {
         const activeSet = sets.find((s) => s.id === selectedSetId);
         const setInfo = overrideSetInfo
           ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
@@ -886,88 +673,55 @@ export function usePipelineData({
           message: `Importing ${parsedLeads.length} leads${setInfo?.setName ? ` into "${setInfo.setName}"` : ''}...`,
         });
 
-        startTransition(async () => {
-          try {
-            const res = await bulkImportGuestsAction(parsedLeads, setInfo, pipelineType);
-            if (res.success) {
-              if (res.data && res.data.length > 0) {
-                setGuests((prev) => [...(res.data as Guest[]), ...prev]);
-              } else {
-                const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
-                  id: 'import-' + Date.now() + '-' + idx,
-                  agency_id: '',
-                  name: pl.name || '',
-                  company: pl.company || '',
-                  website: pl.website || '',
-                  youtube: pl.youtube || '',
-                  linkedin: pl.linkedin || '',
-                  email: pl.email || '',
-                  episode: pl.episode || '',
-                  episode_link: pl.episode_link || '',
-                  confidence: pl.confidence || 'Medium',
-                  icp_tier: pl.icp_tier || 'unmapped',
-                  outreach_channel: pl.outreach_channel || 'unmapped',
-                  role: pl.role || '',
-                  status: 'new',
-                  potential: pl.potential || 'unmapped',
-                  touches: [],
-                  notes: pl.notes || '',
-                  raw_data: pl.raw_data,
-                  set_id: setInfo?.setId || null,
-                  set_name: setInfo?.setName || '',
-                  set_number: setInfo?.setNumber || null,
-                  created_at: new Date().toISOString(),
-                  updated_at: new Date().toISOString(),
-                }));
-                setGuests((prev) => [...newGuests, ...prev]);
-              }
-              if (setInfo?.setId) {
-                const nowIso = res.updatedSetTime || new Date().toISOString();
-                setSets((prev) =>
-                  prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
-                );
-              }
-              showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
-            } else {
-              showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
-            }
-          } finally {
-            setLoadingOperation(null);
+        const res = await bulkImportGuestsAction(parsedLeads, setInfo, pipelineType);
+        if (res.success) {
+          if (res.data && res.data.length > 0) {
+            setGuests((prev) => [...(res.data as Guest[]), ...prev]);
+          } else {
+            const newGuests: Guest[] = parsedLeads.map((pl, idx) => ({
+              id: 'import-' + Date.now() + '-' + idx,
+              agency_id: '',
+              name: pl.name || '',
+              company: pl.company || '',
+              website: pl.website || '',
+              youtube: pl.youtube || '',
+              linkedin: pl.linkedin || '',
+              email: pl.email || '',
+              episode: pl.episode || '',
+              episode_link: pl.episode_link || '',
+              confidence: pl.confidence || 'Medium',
+              icp_tier: pl.icp_tier || 'unmapped',
+              outreach_channel: pl.outreach_channel || 'unmapped',
+              role: pl.role || '',
+              status: 'new',
+              potential: pl.potential || 'unmapped',
+              touches: [],
+              notes: pl.notes || '',
+              raw_data: pl.raw_data,
+              set_id: setInfo?.setId || null,
+              set_name: setInfo?.setName || '',
+              set_number: setInfo?.setNumber || null,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            }));
+            setGuests((prev) => [...newGuests, ...prev]);
           }
-        });
-      }
-    };
-
-    if (isExcel) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const buffer = event.target?.result as ArrayBuffer;
-          if (!buffer) return;
-          const workbook = XLSX.read(buffer, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          if (!firstSheetName) return;
-          const worksheet = workbook.Sheets[firstSheetName];
-          const rawRows = XLSX.utils.sheet_to_json<string[]>(worksheet, { header: 1, defval: '' });
-          const stringRows: string[][] = rawRows.map((r) =>
-            Array.isArray(r) ? r.map((c) => String(c ?? '').trim()) : []
-          ).filter((r) => r.some((c) => c !== ''));
-          processRows(stringRows);
-        } catch (err: unknown) {
-          showAlert('Excel Read Error', (err as Error)?.message || 'Failed to read Excel file.');
+          if (setInfo?.setId) {
+            const nowIso = res.updatedSetTime || new Date().toISOString();
+            setSets((prev) =>
+              prev.map((s) => (s.id === setInfo.setId ? { ...s, updated_at: nowIso } : s))
+            );
+          }
+          showToast(`Imported ${parsedLeads.length} lead(s) successfully!`, 'success');
+        } else {
+          showAlert('Import Error', res.error || 'Failed to import leads. Please verify your file format.');
         }
-      };
-      reader.readAsArrayBuffer(file);
-    } else {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = event.target?.result as string;
-        if (!text) return;
-        const parsedRows = parseCsvText(text.trim());
-        processRows(parsedRows);
-      };
-      reader.readAsText(file);
-    }
+      } catch (err: unknown) {
+        showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
+      } finally {
+        setLoadingOperation(null);
+      }
+    });
   };
 
   const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
@@ -1005,165 +759,29 @@ export function usePipelineData({
         ? guests.filter((g) => selectedIds.includes(g.id))
         : filteredGuests;
 
-    if (isYtSorting) {
-      // Check if any leads have preserved raw_data from their original import
-      const hasAnyRawData = exportTargets.some((g) => g.raw_data && Object.keys(g.raw_data).length > 0);
-
-      let ytHeaders: string[] = [];
-      let ytDataRows: (string | number)[][] = [];
-
-      if (hasAnyRawData) {
-        // Collect all distinct original keys while preserving first-seen order
-        const rawKeys: string[] = [];
-        exportTargets.forEach((g) => {
-          if (g.raw_data) {
-            Object.keys(g.raw_data).forEach((k) => {
-              if (!rawKeys.includes(k)) {
-                rawKeys.push(k);
-              }
-            });
-          }
-        });
-
-        // If 'Potential' is not in rawKeys, append it. Also check for Notes.
-        const headersToExport = [...rawKeys];
-        const hasPotentialCol = headersToExport.some((h) => h.toLowerCase() === 'potential');
-        if (!hasPotentialCol) {
-          headersToExport.push('Potential');
-        }
-        const hasNotesCol = headersToExport.some((h) => h.toLowerCase() === 'notes' || h.toLowerCase() === 'note');
-        if (!hasNotesCol) {
-          headersToExport.push('Notes');
-        }
-
-        ytHeaders = headersToExport;
-        ytDataRows = exportTargets.map((g) => {
-          const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
-          return headersToExport.map((colHeader) => {
-            const lowerHeader = colHeader.toLowerCase();
-            if (lowerHeader === 'potential') {
-              return potLabel;
-            }
-            if (lowerHeader === 'notes' || lowerHeader === 'note') {
-              return g.notes || g.raw_data?.[colHeader] || '';
-            }
-            // If the column exists in raw_data, return the original data
-            if (g.raw_data && g.raw_data[colHeader] !== undefined) {
-              return g.raw_data[colHeader];
-            }
-            // Fallbacks for leads added manually without raw_data
-            if (lowerHeader.includes('company') || lowerHeader.includes('channel')) return g.company || g.name || '';
-            if (lowerHeader.includes('website') || lowerHeader.includes('domain')) return g.website || '';
-            if (lowerHeader.includes('youtube') || lowerHeader.includes('yt')) return g.youtube || '';
-            if (lowerHeader.includes('linkedin')) return g.linkedin || '';
-            return '';
-          });
-        });
-      } else {
-        ytHeaders = [
-          'Set Name',
-          'Company',
-          'Website',
-          'YouTube',
-          'LinkedIn',
-          'Potential',
-          'Notes',
-        ];
-        ytDataRows = exportTargets.map((g) => {
-          const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
-          return [
-            g.set_name || '',
-            g.company || g.name || '',
-            g.website || '',
-            g.youtube || '',
-            g.linkedin || '',
-            potLabel,
-            g.notes || '',
-          ];
-        });
-      }
-
-      const prefix = selectedIds.length > 0 ? `selected_${selectedIds.length}_` : '';
-      const baseName =
-        selectedSetId !== 'all' && activeSetName
-          ? `greenroom_yt_sorting_${prefix}${activeSetName.toLowerCase().replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
-          : `greenroom_yt_sorting_${prefix}leads_${new Date().toISOString().slice(0, 10)}`;
-
-      return { headers: ytHeaders, dataRows: ytDataRows, baseName, count: exportTargets.length };
-    }
-
-    const headers = [
-      'Set Name',
-      'Name',
-      'Company',
-      'Designation',
-      'Email',
-      'Website',
-      'YouTube',
-      'LinkedIn',
-      'ICP Tier',
-      'Strategy',
-      'Mail Status',
-      'LinkedIn Status',
-      'Email Touches (Count)',
-      'LinkedIn Touches (Count)',
-      'Notes',
-    ];
-
-    const dataRows = exportTargets.map((g) => {
-      const emailTouchCount = (g.touches || []).filter((t) => t && t.trim().length > 0).length;
-      const linkedinTouchCount = (g.linkedin_touches || []).filter((t) => t && t.trim().length > 0).length;
-      return [
-        g.set_name || '',
-        g.name || '',
-        g.company || '',
-        g.role || '',
-        g.email || '',
-        g.website || '',
-        g.youtube || '',
-        g.linkedin || '',
-        g.icp_tier || '',
-        g.outreach_channel || '',
-        g.status || 'new',
-        g.linkedin_status || 'new',
-        emailTouchCount.toString(),
-        linkedinTouchCount.toString(),
-        g.notes || '',
-      ];
+    return buildPipelineExportData({
+      isYtSorting,
+      isEditorView,
+      exportTargets,
+      allGuests: guests,
+      sets,
+      selectedSetId,
+      activeSetName,
+      potentialFilter,
+      statusFilter,
+      activeTab,
     });
-
-    const prefix = selectedIds.length > 0 ? `selected_${selectedIds.length}_` : '';
-    const baseName =
-      selectedSetId !== 'all' && activeSetName
-        ? `greenroom_${prefix}${activeSetName.toLowerCase().replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
-        : `greenroom_${prefix}leads_${new Date().toISOString().slice(0, 10)}`;
-
-    return { headers, dataRows, baseName, count: exportTargets.length };
   };
 
-  const handleExportExcel = (activeSetName: string) => {
+  const handleExportExcel = async (activeSetName: string) => {
     const { headers, dataRows, baseName } = getExportData(activeSetName);
-    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Leads');
-    XLSX.writeFile(workbook, `${baseName}.xlsx`);
+    const { exportToExcelFile } = await import('@/lib/exporters/pipelineExporter');
+    await exportToExcelFile(headers, dataRows, baseName);
   };
 
   const handleExportCSV = (activeSetName: string) => {
     const { headers, dataRows, baseName } = getExportData(activeSetName);
-    const csvContent = [
-      headers.map((h) => `"${String(h ?? '').replace(/"/g, '""')}"`).join(','),
-      ...dataRows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')),
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `${baseName}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCSVFile(headers, dataRows, baseName);
   };
 
   // Metrics calculation

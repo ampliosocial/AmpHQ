@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faXmark,
@@ -32,9 +32,14 @@ export default function LeadLinksModal({
   const [link, setLink] = useState(initialLink);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  // Sync state if initialLink changes while open without cascading renders
+  const [prevInitialLink, setPrevInitialLink] = useState(initialLink);
+  if (initialLink !== prevInitialLink) {
+    setPrevInitialLink(initialLink);
     setLink(initialLink || '');
-  }, [initialLink, isOpen]);
+  }
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,8 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
-import { getGuestsAction, getCurrentUserProfileAction } from '@/actions/guests';
-import { redirect } from 'next/navigation';
+import { getGuestsAction } from '@/actions/leads';
+import { getCurrentUserProfileAction } from '@/actions/guests';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUsers,

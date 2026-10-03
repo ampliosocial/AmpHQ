@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Guest, LeadSet } from '@/types/crm';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
   faUserTie,
   faUsers,
@@ -201,7 +201,7 @@ export default function PipelineMetricCards({
           title: string;
           value: string | number;
           subtitle?: React.ReactNode;
-          icon: any;
+          icon: IconDefinition;
           color: string;
           bg: string;
           isCompact?: boolean;

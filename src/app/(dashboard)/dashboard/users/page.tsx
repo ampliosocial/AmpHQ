@@ -16,7 +16,7 @@ export default async function UsersPage() {
     redirect('/login');
   }
 
-  const { success, users, currentUserRole, error } = await getUsersListAction();
+  const { success, users, currentUserRole } = await getUsersListAction();
 
   if (!success || !currentUserRole || (currentUserRole !== 'super_admin' && currentUserRole !== 'agency_owner')) {
     redirect('/dashboard');

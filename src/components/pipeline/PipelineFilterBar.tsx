@@ -16,7 +16,6 @@ interface PipelineFilterBarProps {
   isEditorView: boolean;
   activeTab: string;
   onTabChange: (tab: string) => void;
-  filteredGuestsCount: number;
   allGuests: Guest[];
   selectedSetId: string;
   searchQuery: string;
@@ -39,7 +38,6 @@ export default function PipelineFilterBar({
   isEditorView,
   activeTab,
   onTabChange,
-  filteredGuestsCount,
   allGuests,
   selectedSetId,
   searchQuery,

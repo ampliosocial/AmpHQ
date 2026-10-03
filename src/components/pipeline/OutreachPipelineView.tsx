@@ -4,17 +4,19 @@ import React, { useState, useMemo } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { LEAD_STATUSES } from '@/lib/constants';
 import { usePipelineData } from '@/hooks/usePipelineData';
+import dynamic from 'next/dynamic';
 import PipelineMetricCards from '@/components/pipeline/PipelineMetricCards';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
-import AddLeadModal from '@/components/pipeline/AddLeadModal';
-import ManageEmailsModal from '@/components/pipeline/ManageEmailsModal';
-import CreateSetModal from '@/components/pipeline/CreateSetModal';
-import SetDetailsModal from '@/components/pipeline/SetDetailsModal';
-import LeadNotesModal from '@/components/pipeline/LeadNotesModal';
-import LeadLinksModal from '@/components/pipeline/LeadLinksModal';
-import ConfirmModal from '@/components/common/ConfirmModal';
+
+const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
+const ManageEmailsModal = dynamic(() => import('@/components/pipeline/ManageEmailsModal'), { ssr: false });
+const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
+const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
+const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
+const LeadLinksModal = dynamic(() => import('@/components/pipeline/LeadLinksModal'), { ssr: false });
+const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
@@ -55,7 +57,6 @@ export default function LeadPipelineView({
     currentPage,
     setCurrentPage,
     totalPages,
-    filteredGuests,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
@@ -226,7 +227,6 @@ export default function LeadPipelineView({
         isEditorView={isEditorView}
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        filteredGuestsCount={filteredGuests.length}
         allGuests={guests}
         selectedSetId={selectedSetId}
         searchQuery={searchQuery}

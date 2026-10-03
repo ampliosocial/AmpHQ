@@ -48,7 +48,7 @@ export default function UserManagementView({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserManagementItem | null>(null);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   // Confirmation modal state
   const [confirmConfig, setConfirmConfig] = useState<{

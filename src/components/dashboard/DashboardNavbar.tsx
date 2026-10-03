@@ -287,7 +287,7 @@ export default function DashboardNavbar({
                     padding: 'var(--space-1)',
                   }}
                 >
-                  {/* Username Header */}
+                  {/* Username & Email Header */}
                   <div
                     className="border-b"
                     style={{
@@ -305,6 +305,17 @@ export default function DashboardNavbar({
                     >
                       @{username}
                     </p>
+                    {email && (
+                      <p
+                        className="truncate"
+                        style={{
+                          fontSize: '10px',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        {email}
+                      </p>
+                    )}
                   </div>
 
                   {/* Logout Button */}

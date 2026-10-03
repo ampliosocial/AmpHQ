@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -38,16 +38,9 @@ export default function DashboardSidebar({
   const isPipelineActive = pathname === '/dashboard/pipeline';
   const isEditorsActive = pathname === '/dashboard/editors';
   const isOutreachActive = isPipelineActive || isEditorsActive;
-
   // Accordion open/close state for Outreach menu
-  const [outreachOpen, setOutreachOpen] = useState(true);
-
-  // Keep accordion open if on an outreach child route
-  useEffect(() => {
-    if (isOutreachActive) {
-      setOutreachOpen(true);
-    }
-  }, [isOutreachActive]);
+  const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
+  const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
 
   const isUsersActive = pathname === '/dashboard/users';
   const isDashboardActive = pathname === '/dashboard';
@@ -99,15 +92,15 @@ export default function DashboardSidebar({
               </span>
             </div>
 
-            {/* Collapse Button on the Right */}
+            {/* Collapse / Close Button on the Right */}
             <button
               type="button"
-              onClick={onToggle}
+              onClick={mobileOpen && onMobileClose ? onMobileClose : onToggle}
               className="p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer flex items-center justify-center hover:bg-[var(--bg-surface-hover)]"
               style={{
                 color: 'var(--text-secondary)',
               }}
-              title="Collapse Sidebar"
+              title={mobileOpen ? 'Close Menu' : 'Collapse Sidebar'}
             >
               <FontAwesomeIcon icon={faChevronLeft} className="w-3.5 h-3.5" />
             </button>
@@ -257,9 +250,9 @@ export default function DashboardSidebar({
             onClick={() => {
               if (collapsed) {
                 onToggle();
-                setOutreachOpen(true);
+                setOutreachOpenOverride(true);
               } else {
-                setOutreachOpen((prev) => !prev);
+                setOutreachOpenOverride(!outreachOpen);
               }
             }}
             className="w-full flex items-center transition-all cursor-pointer"

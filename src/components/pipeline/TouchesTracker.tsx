@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
@@ -37,17 +37,12 @@ export default function TouchesTracker({
   onLinkedinChange,
   disabled = false,
 }: TouchesTrackerProps) {
-  const [mounted, setMounted] = useState(false);
   const [hoverInfo, setHoverInfo] = useState<{
     type: 'email' | 'linkedin';
     idx: number;
     top: number;
     left: number;
   } | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Email touches calculation
   let lastLoggedEmailIdx = -1;
@@ -270,7 +265,7 @@ export default function TouchesTracker({
       </div>
 
       {/* Floating Portal Tooltip to guarantee top-layer visibility on hover */}
-      {mounted &&
+      {typeof document !== 'undefined' &&
         hoverInfo &&
         createPortal(
           (() => {

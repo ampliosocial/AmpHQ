@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faXmark,
@@ -30,9 +30,12 @@ export default function LeadNotesModal({
   const [notes, setNotes] = useState(initialNotes);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  // Sync state if initialNotes changes while open without cascading renders
+  const [prevInitialNotes, setPrevInitialNotes] = useState(initialNotes);
+  if (initialNotes !== prevInitialNotes) {
+    setPrevInitialNotes(initialNotes);
     setNotes(initialNotes || '');
-  }, [initialNotes, isOpen]);
+  }
 
   if (!isOpen) return null;
 
