@@ -94,7 +94,7 @@ export default async function DashboardPage() {
               <div
                 className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center"
                 style={{
-                  backgroundColor: 'var(--color-primary-subtle)',
+                  backgroundColor: `color-mix(in srgb, ${stat.color} 12%, transparent)`,
                   color: stat.color,
                 }}
               >
