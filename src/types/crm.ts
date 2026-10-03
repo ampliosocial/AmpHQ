@@ -66,6 +66,23 @@ export interface Guest {
   updated_at: string;
 }
 
+export interface DuplicateMatchItem {
+  lead: Partial<Guest>;
+  matchedWith?: {
+    id: string;
+    name: string;
+    company: string;
+    set_name?: string | null;
+    pipeline_type?: string;
+  };
+  matchedReason?: string;
+}
+
+export interface DuplicateModalData {
+  duplicates: DuplicateMatchItem[];
+  totalParsed: number;
+}
+
 export interface ChangeRequest {
   id: string;
   agency_id: string;

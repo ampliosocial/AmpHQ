@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useTransition, useMemo, useRef, useSyncExternalStore, useCallback } from 'react';
-import { Guest, LeadSet, UserRole } from '@/types/crm';
+import { Guest, LeadSet, UserRole, DuplicateMatchItem } from '@/types/crm';
 import {
   createGuestAction,
   updateGuestAction,
@@ -252,12 +252,14 @@ export function usePipelineData({
   // Duplicate leads confirmation modal state for imports
   const [duplicateModalConfig, setDuplicateModalConfig] = useState<{
     isOpen: boolean;
-    duplicates: Partial<Guest>[];
+    duplicates: DuplicateMatchItem[];
+    totalParsed: number;
     onConfirmYes: () => void;
     onConfirmNo: () => void;
   }>({
     isOpen: false,
     duplicates: [],
+    totalParsed: 0,
     onConfirmYes: () => {},
     onConfirmNo: () => {},
   });
@@ -903,54 +905,104 @@ export function usePipelineData({
         return email.trim().toLowerCase();
       };
 
-      const existingYoutubes = new Set(allAgencyLeads.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
-      const existingWebsites = new Set(allAgencyLeads.map((g) => normalizeUrl(g.website)).filter(Boolean));
-      const existingLinkedins = new Set(allAgencyLeads.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
-      const existingEmails = new Set(
-        allAgencyLeads
-          .map((g) => normalizeEmail(g.email))
-          .filter(Boolean)
-      );
-      const existingCompanies = new Set(allAgencyLeads.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
-      const existingNames = new Set(allAgencyLeads.map((g) => g.name?.trim().toLowerCase()).filter(Boolean));
+      // Build lookup maps for rich duplicate detail tracking
+      const ytLookup = new Map<string, Guest>();
+      const wsLookup = new Map<string, Guest>();
+      const liLookup = new Map<string, Guest>();
+      const emLookup = new Map<string, Guest>();
+      const compLookup = new Map<string, Guest>();
+      const nameLookup = new Map<string, Guest>();
 
-      const isDuplicate = (lead: Partial<Guest>) => {
+      allAgencyLeads.forEach((g) => {
+        const yt = normalizeUrl(g.youtube);
+        if (yt && !ytLookup.has(yt)) ytLookup.set(yt, g);
+
+        const ws = normalizeUrl(g.website);
+        if (ws && !wsLookup.has(ws)) wsLookup.set(ws, g);
+
+        const li = normalizeUrl(g.linkedin);
+        if (li && !liLookup.has(li)) liLookup.set(li, g);
+
+        const em = normalizeEmail(g.email);
+        if (em && !emLookup.has(em)) emLookup.set(em, g);
+
+        const comp = g.company?.trim().toLowerCase();
+        if (comp && !compLookup.has(comp)) compLookup.set(comp, g);
+
+        const name = g.name?.trim().toLowerCase();
+        if (name && !nameLookup.has(name)) nameLookup.set(name, g);
+      });
+
+      const duplicateMatches: DuplicateMatchItem[] = [];
+      const nonDuplicateLeads: Partial<Guest>[] = [];
+
+      for (const lead of parsedLeads) {
+        let matchedGuest: Guest | undefined;
+        let reason = '';
+
         const yt = normalizeUrl(lead.youtube);
-        if (yt && existingYoutubes.has(yt)) return true;
         const ws = normalizeUrl(lead.website);
-        if (ws && existingWebsites.has(ws)) return true;
         const li = normalizeUrl(lead.linkedin);
-        if (li && existingLinkedins.has(li)) return true;
         const em = normalizeEmail(lead.email);
-        if (em && existingEmails.has(em)) return true;
         const comp = lead.company?.trim().toLowerCase();
-        if (comp && existingCompanies.has(comp)) return true;
         const name = lead.name?.trim().toLowerCase();
-        if (name && !comp && !yt && !ws && !li && !em && existingNames.has(name)) return true;
-        return false;
-      };
 
-        const duplicateLeads = parsedLeads.filter(isDuplicate);
-        const nonDuplicateLeads = parsedLeads.filter((l) => !isDuplicate(l));
-
-        if (duplicateLeads.length > 0) {
-          setLoadingOperation(null);
-          setDuplicateModalConfig({
-            isOpen: true,
-            duplicates: duplicateLeads,
-            onConfirmYes: () => {
-              executeImport(parsedLeads, setInfo);
-            },
-            onConfirmNo: () => {
-              if (nonDuplicateLeads.length === 0) {
-                showToast('All rows in the file were duplicates and have been skipped.', 'info');
-              } else {
-                executeImport(nonDuplicateLeads, setInfo);
-              }
-            },
-          });
-          return;
+        if (yt && ytLookup.has(yt)) {
+          matchedGuest = ytLookup.get(yt);
+          reason = `YouTube: ${yt}`;
+        } else if (em && emLookup.has(em)) {
+          matchedGuest = emLookup.get(em);
+          reason = `Email: ${lead.email}`;
+        } else if (li && liLookup.has(li)) {
+          matchedGuest = liLookup.get(li);
+          reason = `LinkedIn: ${li}`;
+        } else if (ws && wsLookup.has(ws)) {
+          matchedGuest = wsLookup.get(ws);
+          reason = `Website: ${ws}`;
+        } else if (comp && compLookup.has(comp)) {
+          matchedGuest = compLookup.get(comp);
+          reason = `Company: ${lead.company}`;
+        } else if (name && !comp && !yt && !ws && !li && !em && nameLookup.has(name)) {
+          matchedGuest = nameLookup.get(name);
+          reason = `Name: ${lead.name}`;
         }
+
+        if (matchedGuest) {
+          duplicateMatches.push({
+            lead,
+            matchedWith: {
+              id: matchedGuest.id,
+              name: matchedGuest.name,
+              company: matchedGuest.company,
+              set_name: matchedGuest.set_name || null,
+              pipeline_type: matchedGuest.pipeline_type || 'lead',
+            },
+            matchedReason: reason,
+          });
+        } else {
+          nonDuplicateLeads.push(lead);
+        }
+      }
+
+      if (duplicateMatches.length > 0) {
+        setLoadingOperation(null);
+        setDuplicateModalConfig({
+          isOpen: true,
+          duplicates: duplicateMatches,
+          totalParsed: parsedLeads.length,
+          onConfirmYes: () => {
+            executeImport(parsedLeads, setInfo);
+          },
+          onConfirmNo: () => {
+            if (nonDuplicateLeads.length === 0) {
+              showToast('All rows in the file were duplicates and have been skipped.', 'info');
+            } else {
+              executeImport(nonDuplicateLeads, setInfo);
+            }
+          },
+        });
+        return;
+      }
 
       await executeImport(parsedLeads, setInfo);
     } catch (err: unknown) {
