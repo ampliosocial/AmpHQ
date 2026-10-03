@@ -21,12 +21,14 @@ interface YtSortingViewProps {
   initialSets?: LeadSet[];
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
+  currentUserName?: string;
 }
 
 export default function YtSortingView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'agency_owner',
+  currentUserName,
 }: YtSortingViewProps) {
   const {
     guests,
@@ -72,6 +74,7 @@ export default function YtSortingView({
     initialSets,
     currentUserRole,
     pipelineType: 'yt_sorting',
+    currentUserName,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

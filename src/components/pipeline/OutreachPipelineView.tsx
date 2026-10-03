@@ -28,6 +28,7 @@ interface LeadPipelineViewProps {
   editorsList?: { id: string; name: string }[];
   showMetrics?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
+  currentUserName?: string;
 }
 
 export default function LeadPipelineView({
@@ -37,6 +38,7 @@ export default function LeadPipelineView({
   isEditorPipeline = false,
   showMetrics = true,
   pipelineType = 'lead',
+  currentUserName,
 }: LeadPipelineViewProps) {
   const {
     guests,
@@ -90,6 +92,7 @@ export default function LeadPipelineView({
     currentUserRole,
     isEditorPipeline,
     pipelineType,
+    currentUserName,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

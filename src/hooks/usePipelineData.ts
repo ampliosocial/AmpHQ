@@ -26,6 +26,7 @@ export interface UsePipelineOptions {
   currentUserRole?: UserRole;
   isEditorPipeline?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
+  currentUserName?: string;
 }
 
 export function usePipelineData({
@@ -34,6 +35,7 @@ export function usePipelineData({
   currentUserRole = 'agency_owner',
   isEditorPipeline = false,
   pipelineType = 'lead',
+  currentUserName,
 }: UsePipelineOptions) {
   const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isYtSorting = pipelineType === 'yt_sorting';
@@ -770,6 +772,7 @@ export function usePipelineData({
       potentialFilter,
       statusFilter,
       activeTab,
+      currentUserName,
     });
   };
 

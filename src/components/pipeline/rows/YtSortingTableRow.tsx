@@ -136,21 +136,58 @@ function YtSortingTableRowComponent({
 
       {/* Notes */}
       <td className="py-1.5 px-1 sm:px-2">
-        <button
-          type="button"
+        <div
           onClick={() => onEditNotes(guest)}
-          className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+          className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
           style={{
-            borderColor: 'var(--border-subtle)',
+            width: '210px',
+            maxWidth: '210px',
             backgroundColor: guest.notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
-            color: guest.notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-            fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+            borderColor: 'var(--border-subtle)',
           }}
           title={guest.notes?.trim() ? guest.notes : 'Click to add notes'}
         >
-          <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
-          <span>{guest.notes?.trim() ? 'View' : 'Add'}</span>
-        </button>
+          {guest.notes?.trim() ? (
+            <>
+              <span
+                className="text-[11px] font-medium truncate flex-1 min-w-0"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {guest.notes.trim()}
+              </span>
+              <span
+                className="h-5 w-[48px] flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
+                style={{
+                  backgroundColor: 'var(--color-primary)',
+                  color: '#ffffff',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
+                <span>View</span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span
+                className="text-[11px] italic truncate flex-1 min-w-0"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                No notes added
+              </span>
+              <span
+                className="h-5 w-[48px] flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5 opacity-70" />
+                <span>Add</span>
+              </span>
+            </>
+          )}
+        </div>
       </td>
 
       {/* Actions */}

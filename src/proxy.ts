@@ -1,7 +1,12 @@
-import { type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 
 export async function proxy(request: NextRequest) {
+  // Skip session refresh for Server Action POST requests
+  if (request.method === 'POST' && request.headers.get('next-action')) {
+    return NextResponse.next();
+  }
+
   return await updateSession(request);
 }
 

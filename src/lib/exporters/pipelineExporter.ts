@@ -24,6 +24,7 @@ export interface BuildPipelineExportOptions {
   potentialFilter: string;
   statusFilter: string;
   activeTab: string;
+  currentUserName?: string;
 }
 
 export function buildPipelineExportData({
@@ -37,6 +38,7 @@ export function buildPipelineExportData({
   potentialFilter,
   statusFilter,
   activeTab,
+  currentUserName,
 }: BuildPipelineExportOptions): PipelineExportResult {
   if (isYtSorting) {
     const candidateGuestsForHeaders = exportTargets.length > 0 ? exportTargets : allGuests;
@@ -98,8 +100,8 @@ export function buildPipelineExportData({
       : null;
 
     const cleanSetName = activeSet?.set_name ? activeSet.set_name.replace(/\s+/g, '') : 'AllSet';
-    const rawCreatorName = activeSet?.creator_name || sets.find((s) => s.creator_name)?.creator_name || 'Admin';
-    const cleanCreatorName = rawCreatorName.replace(/\s+/g, '') || 'Admin';
+    const rawCreatorName = currentUserName || activeSet?.creator_name || sets.find((s) => s.creator_name)?.creator_name || 'User';
+    const cleanCreatorName = rawCreatorName.replace(/\s+/g, '') || 'User';
 
     let cleanStatus = 'Masterlist';
     if (potentialFilter !== 'all') {
@@ -205,8 +207,8 @@ export function buildPipelineExportData({
     : activeSetName && activeSetName !== 'All Sets' && activeSetName !== 'Unassigned Leads'
       ? activeSetName.replace(/\s+/g, '')
       : 'AllSet';
-  const rawCreatorName = activeSet?.creator_name || sets.find((s) => s.creator_name)?.creator_name || 'Admin';
-  const cleanCreatorName = rawCreatorName.replace(/\s+/g, '') || 'Admin';
+  const rawCreatorName = currentUserName || activeSet?.creator_name || sets.find((s) => s.creator_name)?.creator_name || 'User';
+  const cleanCreatorName = rawCreatorName.replace(/\s+/g, '') || 'User';
 
   let cleanStatus = 'Masterlist';
   if (statusFilter !== 'all') {

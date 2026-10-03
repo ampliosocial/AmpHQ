@@ -23,12 +23,14 @@ interface EditorsPipelineViewProps {
   initialSets?: LeadSet[];
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
+  currentUserName?: string;
 }
 
 export default function EditorsPipelineView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'editor',
+  currentUserName,
 }: EditorsPipelineViewProps) {
   const {
     guests,
@@ -76,6 +78,7 @@ export default function EditorsPipelineView({
     currentUserRole,
     isEditorPipeline: true,
     pipelineType: 'lead',
+    currentUserName,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

@@ -116,7 +116,7 @@ export default function CustomDropdown({
 
   const isColored = isStatus && selectedOption?.bg && selectedOption?.color;
   const isMd = size === 'md';
-  const defaultWidth = width || (isStatus ? 'clamp(76px, 5.5vw, 96px)' : 'clamp(92px, 7vw, 120px)');
+  const defaultWidth = width || (isStatus ? 'clamp(98px, 7vw, 118px)' : 'clamp(100px, 7.5vw, 128px)');
   const buttonWidth = isMd ? width || '100%' : defaultWidth;
 
   return (
@@ -129,7 +129,7 @@ export default function CustomDropdown({
         className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${
           disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:shadow-sm'
         } ${
-          isMd ? 'px-3 py-2 text-xs' : 'px-1.5 sm:px-2 py-0.5 sm:py-1'
+          isMd ? 'px-3 py-2 text-xs' : 'px-2 sm:px-2.5 py-1'
         } ${
           isColored
             ? disabled ? '' : 'hover:brightness-95'

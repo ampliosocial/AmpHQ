@@ -8,6 +8,7 @@ export default async function YtSortingPage() {
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
 
   const userRole = profile?.role || 'agency_owner';
+  const currentUserName = profile?.full_name?.trim() || '';
 
   return (
     <YtSortingView
@@ -15,6 +16,7 @@ export default async function YtSortingPage() {
       initialSets={sets}
       currentUserRole={userRole}
       editorsList={editors}
+      currentUserName={currentUserName}
     />
   );
 }

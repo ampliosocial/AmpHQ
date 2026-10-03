@@ -3,7 +3,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { LeadSet } from '@/types/crm';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { revalidatePath } from 'next/cache';
 import { getOrCreateProfile } from '@/lib/profiles';
 import { extractLeadSetMetadata, injectLeadSetMetadata } from '@/lib/metadataSerializer';
 
@@ -106,7 +105,7 @@ export async function createLeadSetAction(
       nextSetNumber = (latestSet?.set_number || 0) + 1;
     }
 
-    const rawCreatorName = creatorNameInput?.trim() || profile.full_name || user.email?.split('@')[0] || 'Admin';
+    const rawCreatorName = creatorNameInput?.trim() || profile.full_name || (user.email ? user.email.split('@')[0] : 'User');
     const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, pipelineType);
 
     const { data, error } = await supabase
@@ -134,8 +133,6 @@ export async function createLeadSetAction(
       creator_name: meta.cleanCreatorName,
     };
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
     return { success: true, data: cleanSet };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Failed to create set';
@@ -185,25 +182,27 @@ export async function updateLeadSetAction(
       updatePayload.set_name = updates.setName.trim();
     }
 
-    const { data, error } = await supabase
-      .from('lead_sets')
-      .update(updatePayload)
-      .eq('id', setId)
-      .eq('agency_id', profile.agency_id)
-      .select()
-      .single();
+    const [setUpdateResult] = await Promise.all([
+      supabase
+        .from('lead_sets')
+        .update(updatePayload)
+        .eq('id', setId)
+        .eq('agency_id', profile.agency_id)
+        .select()
+        .single(),
+      updates.setName
+        ? supabase
+            .from('guests')
+            .update({ set_name: updates.setName.trim() })
+            .eq('set_id', setId)
+            .eq('agency_id', profile.agency_id)
+        : Promise.resolve(null),
+    ]);
+
+    const { data, error } = setUpdateResult;
 
     if (error) {
       return { success: false, error: error.message };
-    }
-
-    // Also update denormalized set_name on guests in this set
-    if (updates.setName) {
-      await supabase
-        .from('guests')
-        .update({ set_name: updates.setName.trim() })
-        .eq('set_id', setId)
-        .eq('agency_id', profile.agency_id);
     }
 
     const meta = extractLeadSetMetadata(data);
@@ -213,9 +212,6 @@ export async function updateLeadSetAction(
       creator_name: meta.cleanCreatorName,
     };
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
-    revalidatePath('/dashboard');
     return { success: true, data: cleanSet };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Failed to update set';
@@ -282,9 +278,6 @@ export async function deleteLeadSetAction(
       ]);
     }
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
-    revalidatePath('/dashboard');
     return { success: true };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Failed to delete set';

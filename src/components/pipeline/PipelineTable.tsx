@@ -82,11 +82,11 @@ export default function PipelineTable({
               </th>
               {isYtSorting ? (
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Socials</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Potential</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Notes</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold text-right">Actions</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[140px] sm:w-[22%]">Company</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]">Socials</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[125px] min-w-[125px]">Potential</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[230px] min-w-[230px]">Notes</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]">Actions</th>
                 </>
               ) : (
                 <>
