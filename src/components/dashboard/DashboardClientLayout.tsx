@@ -10,14 +10,12 @@ interface ClientLayoutProps {
   username: string;
   email: string;
   userRole?: UserRole;
-  canManageUsers?: boolean;
 }
 
 export default function DashboardClientLayout({
   children,
   username,
   email,
-  canManageUsers = true,
 }: ClientLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -49,7 +47,6 @@ export default function DashboardClientLayout({
         onToggle={() => setCollapsed(!collapsed)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
-        canManageUsers={canManageUsers}
       />
 
       {/* Main Content Area that shifts smoothly with sidebar width on desktop */}

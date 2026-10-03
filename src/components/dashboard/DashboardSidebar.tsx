@@ -10,7 +10,6 @@ import {
   faChevronLeft,
   faChevronDown,
   faBars,
-  faUserGear,
   faUsers,
   faPaperPlane,
   faRobot,
@@ -23,7 +22,6 @@ interface SidebarProps {
   onToggle: () => void;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
-  canManageUsers?: boolean;
 }
 
 export default function DashboardSidebar({
@@ -31,7 +29,6 @@ export default function DashboardSidebar({
   onToggle,
   mobileOpen = false,
   onMobileClose,
-  canManageUsers = false,
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -42,7 +39,6 @@ export default function DashboardSidebar({
   const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
 
-  const isUsersActive = pathname === '/dashboard/users';
   const isDashboardActive = pathname === '/dashboard';
 
   return (
@@ -322,84 +318,36 @@ export default function DashboardSidebar({
                 <span>Lead Pipeline</span>
               </Link>
 
-              {/* Editor Pipeline (Admin/Owner view) */}
-              {canManageUsers && (
-                <Link
-                  href="/dashboard/editors"
-                  prefetch={true}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
-                  style={{
-                    fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                    backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
-                    color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isEditorsActive) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isEditorsActive) {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                    }
-                  }}
-                >
-                  <FontAwesomeIcon icon={faUsers} className="w-3 h-3 flex-none" />
-                  <span>Editor Pipeline</span>
-                </Link>
-              )}
+              {/* Editor Pipeline */}
+              <Link
+                href="/dashboard/editors"
+                prefetch={true}
+                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
+                style={{
+                  fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                  backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
+                  color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isEditorsActive) {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isEditorsActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-secondary)';
+                  }
+                }}
+              >
+                <FontAwesomeIcon icon={faUsers} className="w-3 h-3 flex-none" />
+                <span>Editor Pipeline</span>
+              </Link>
             </div>
           )}
         </div>
       </nav>
-
-      {/* Bottom Side Button: Team & Access Settings (Super Admin / Agency Owner only) */}
-      {canManageUsers && (
-        <div
-          className="border-t"
-          style={{
-            padding: 'var(--space-2)',
-            borderColor: 'var(--border-subtle)',
-          }}
-        >
-          <Link
-            href="/dashboard/users"
-            prefetch={true}
-            className="flex items-center transition-all cursor-pointer"
-            style={{
-              paddingLeft: collapsed ? '0' : 'var(--space-3)',
-              paddingRight: collapsed ? '0' : 'var(--space-3)',
-              paddingTop: 'var(--space-2)',
-              paddingBottom: 'var(--space-2)',
-              justifyContent: collapsed ? 'center' : 'flex-start',
-              gap: 'var(--space-3)',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 'var(--text-xs)',
-              fontWeight: isUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',
-              backgroundColor: isUsersActive ? 'var(--color-primary-subtle)' : 'transparent',
-              color: isUsersActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-            }}
-            onMouseEnter={(e) => {
-              if (!isUsersActive) {
-                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                e.currentTarget.style.color = 'var(--text-primary)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isUsersActive) {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'var(--text-secondary)';
-              }
-            }}
-            title={collapsed ? 'User Settings' : undefined}
-          >
-            <FontAwesomeIcon icon={faUserGear} className="w-3.5 h-3.5 flex-none" />
-            {!collapsed && <span>User Settings</span>}
-          </Link>
-        </div>
-      )}
     </aside>
   );
 }
