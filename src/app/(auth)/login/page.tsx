@@ -45,10 +45,10 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
+          <form onSubmit={handleSubmit} method="POST" action="#" className="space-y-4" autoComplete="on">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5" htmlFor="username">
-                Username
+                Username or Email
               </label>
               <div className="relative">
                 <FontAwesomeIcon
@@ -60,10 +60,8 @@ export default function LoginPage() {
                   name="username"
                   type="text"
                   required
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  placeholder="Username"
+                  autoComplete="username webauthn"
+                  placeholder="Username or email"
                   className="w-full pl-9 pr-3 py-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] transition-all"
                 />
               </div>
@@ -89,6 +87,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute right-3 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                   title={showPassword ? 'Hide password' : 'Show password'}

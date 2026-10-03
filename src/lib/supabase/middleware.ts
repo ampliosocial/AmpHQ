@@ -26,7 +26,6 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Check user session safely without dumping raw AuthApiError in console on stale/deleted tokens
   let user = null;
   try {
     const {
@@ -34,34 +33,28 @@ export async function updateSession(request: NextRequest) {
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError) {
-      // Clear all auth cookies when refresh token is invalid or expired
-      if (
-        authError.name === 'AuthApiError' ||
-        authError.code === 'refresh_token_not_found' ||
-        authError.message?.toLowerCase().includes('refresh token')
-      ) {
-        const allCookies = request.cookies.getAll();
-        allCookies.forEach((c) => {
-          if (c.name.startsWith('sb-') || c.name.includes('auth-token')) {
-            request.cookies.delete(c.name);
-            supabaseResponse.cookies.delete(c.name);
-          }
-        });
-      }
-    } else {
+    if (!authError && authUser) {
       user = authUser;
     }
   } catch {
     // Suppress unhandled auth exceptions
   }
 
-  const isAuthRoute =
-    request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/register') ||
-    request.nextUrl.pathname.startsWith('/forgot-password');
+  const { pathname } = request.nextUrl;
 
-  const isProtectedDashboard = request.nextUrl.pathname.startsWith('/dashboard');
+  const isAuthRoute =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/register') ||
+    pathname.startsWith('/forgot-password');
+
+  const isProtectedDashboard = pathname.startsWith('/dashboard');
+
+  // Root route check: redirect logged in users to /dashboard, guest to /login
+  if (pathname === '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = user ? '/dashboard' : '/login';
+    return NextResponse.redirect(url);
+  }
 
   // If user is not logged in and attempts to access protected dashboard
   if (!user && isProtectedDashboard) {
