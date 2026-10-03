@@ -8,6 +8,7 @@ import {
   deleteGuestAction,
   bulkDeleteGuestsAction,
   bulkImportGuestsAction,
+  getAllAgencyLeadsForDeduplicationAction,
 } from '@/actions/leads';
 import {
   createLeadSetAction,
@@ -881,39 +882,53 @@ export function usePipelineData({
           ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
           : undefined;
 
-      // Duplicate detection in YouTube Sorting mode
-      if (isYtSorting) {
-        // Find existing leads in the target scope (current sheet / selected set)
-        const existingInSheet =
-          setInfo?.setId
-            ? guests.filter((g) => g.set_id === setInfo.setId)
-            : selectedSetId === 'all'
-              ? guests
-              : selectedSetId === 'unassigned'
-                ? guests.filter((g) => !g.set_id)
-                : guests.filter((g) => g.set_id === selectedSetId);
+      // Cross-Pipeline Duplicate Detection (Across all lead & YT sorting sets)
+      let allAgencyLeads = guests;
+      try {
+        const agencyLeadsRes = await getAllAgencyLeadsForDeduplicationAction();
+        if (agencyLeadsRes.success && agencyLeadsRes.data) {
+          allAgencyLeads = agencyLeadsRes.data as unknown as Guest[];
+        }
+      } catch (e) {
+        console.warn('Could not fetch cross-pipeline leads for deduplication check, using local state:', e);
+      }
 
-        const normalizeUrl = (url?: string) => {
-          if (!url) return '';
-          return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
-        };
+      const normalizeUrl = (url?: string) => {
+        if (!url) return '';
+        return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+      };
 
-        const existingYoutubes = new Set(existingInSheet.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
-        const existingWebsites = new Set(existingInSheet.map((g) => normalizeUrl(g.website)).filter(Boolean));
-        const existingLinkedins = new Set(existingInSheet.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
-        const existingCompanies = new Set(existingInSheet.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
+      const normalizeEmail = (email?: string) => {
+        if (!email) return '';
+        return email.trim().toLowerCase();
+      };
 
-        const isDuplicate = (lead: Partial<Guest>) => {
-          const yt = normalizeUrl(lead.youtube);
-          if (yt && existingYoutubes.has(yt)) return true;
-          const ws = normalizeUrl(lead.website);
-          if (ws && existingWebsites.has(ws)) return true;
-          const li = normalizeUrl(lead.linkedin);
-          if (li && existingLinkedins.has(li)) return true;
-          const comp = lead.company?.trim().toLowerCase();
-          if (comp && existingCompanies.has(comp)) return true;
-          return false;
-        };
+      const existingYoutubes = new Set(allAgencyLeads.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
+      const existingWebsites = new Set(allAgencyLeads.map((g) => normalizeUrl(g.website)).filter(Boolean));
+      const existingLinkedins = new Set(allAgencyLeads.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
+      const existingEmails = new Set(
+        allAgencyLeads
+          .map((g) => normalizeEmail(g.email))
+          .filter(Boolean)
+      );
+      const existingCompanies = new Set(allAgencyLeads.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
+      const existingNames = new Set(allAgencyLeads.map((g) => g.name?.trim().toLowerCase()).filter(Boolean));
+
+      const isDuplicate = (lead: Partial<Guest>) => {
+        const yt = normalizeUrl(lead.youtube);
+        if (yt && existingYoutubes.has(yt)) return true;
+        const ws = normalizeUrl(lead.website);
+        if (ws && existingWebsites.has(ws)) return true;
+        const li = normalizeUrl(lead.linkedin);
+        if (li && existingLinkedins.has(li)) return true;
+        const em = normalizeEmail(lead.email);
+        if (em && existingEmails.has(em)) return true;
+        const comp = lead.company?.trim().toLowerCase();
+        if (comp && existingCompanies.has(comp)) return true;
+        const name = lead.name?.trim().toLowerCase();
+        if (name && !comp && !yt && !ws && !li && !em && existingNames.has(name)) return true;
+        return false;
+      };
 
         const duplicateLeads = parsedLeads.filter(isDuplicate);
         const nonDuplicateLeads = parsedLeads.filter((l) => !isDuplicate(l));
@@ -936,7 +951,6 @@ export function usePipelineData({
           });
           return;
         }
-      }
 
       await executeImport(parsedLeads, setInfo);
     } catch (err: unknown) {

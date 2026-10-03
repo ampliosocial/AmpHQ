@@ -48,7 +48,7 @@ export default function DuplicateConfirmModal({
                 Duplicate Leads Detected
               </h3>
               <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                {duplicates.length} item{duplicates.length === 1 ? '' : 's'} already exist in this sheet
+                {duplicates.length} item{duplicates.length === 1 ? '' : 's'} already exist in the pipeline database
               </p>
             </div>
           </div>
@@ -64,7 +64,7 @@ export default function DuplicateConfirmModal({
         {/* Modal Body & Duplicate List */}
         <div className="p-4 space-y-3 overflow-y-auto flex-1 min-h-0">
           <p className="text-xs font-semibold text-[var(--text-primary)]">
-            This data already exists in this sheet. Do you want to import it again?
+            These leads already exist in your agency database (Lead Pipeline or YT Sorting). Do you want to import them again?
           </p>
 
           <div

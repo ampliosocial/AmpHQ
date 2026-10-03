@@ -16,6 +16,7 @@ const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModa
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
 const LeadLinksModal = dynamic(() => import('@/components/pipeline/LeadLinksModal'), { ssr: false });
+const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -68,6 +69,8 @@ export default function LeadPipelineView({
     dismissToast,
     confirmModalConfig,
     setConfirmModalConfig,
+    duplicateModalConfig,
+    setDuplicateModalConfig,
     handleCreateSet,
     handleUpdateSet,
     handleDeleteSet,
@@ -369,6 +372,15 @@ export default function LeadPipelineView({
         cancelText={confirmModalConfig.cancelText}
         onConfirm={confirmModalConfig.onConfirm}
         actions={confirmModalConfig.actions}
+      />
+
+      {/* Duplicate Leads Confirmation Modal */}
+      <DuplicateConfirmModal
+        isOpen={duplicateModalConfig.isOpen}
+        onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        duplicates={duplicateModalConfig.duplicates}
+        onConfirmYes={duplicateModalConfig.onConfirmYes}
+        onConfirmNo={duplicateModalConfig.onConfirmNo}
       />
 
       {/* Toast Notification */}

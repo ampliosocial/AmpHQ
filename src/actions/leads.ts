@@ -671,3 +671,65 @@ export async function bulkImportGuestsAction(
     updatedSetTime: updatedSetTime || undefined,
   };
 }
+
+/**
+ * Fetch minimal lead identifiers for cross-pipeline duplicate detection
+ */
+export async function getAllAgencyLeadsForDeduplicationAction(): Promise<{
+  success: boolean;
+  data?: {
+    id: string;
+    name: string;
+    company: string;
+    website: string;
+    youtube: string;
+    linkedin: string;
+    email: string;
+    set_id?: string | null;
+    set_name?: string | null;
+    pipeline_type?: string;
+  }[];
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+  if (!profile?.agency_id) {
+    return { success: false, error: 'No agency found' };
+  }
+
+  const { data, error } = await supabase
+    .from('guests')
+    .select('id, name, company, website, youtube, linkedin, email, set_id, set_name, notes')
+    .eq('agency_id', profile.agency_id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  const clean = (data || []).map((g) => {
+    const meta = extractGuestMetadata(g);
+    return {
+      id: g.id as string,
+      name: (g.name || '') as string,
+      company: (g.company || '') as string,
+      website: (g.website || '') as string,
+      youtube: (g.youtube || '') as string,
+      linkedin: (g.linkedin || '') as string,
+      email: (g.email || '') as string,
+      set_id: g.set_id as string | null,
+      set_name: g.set_name as string | null,
+      pipeline_type: meta.pipeline_type || 'lead',
+    };
+  });
+
+  return { success: true, data: clean };
+}
+

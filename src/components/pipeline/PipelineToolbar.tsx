@@ -174,8 +174,8 @@ export default function PipelineToolbar({
               </button>
             )}
 
-            {/* Delete Set Button (Owner only) */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && isCurrentSetOwner && (
+            {/* Delete Set Button */}
+            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
               <button
                 type="button"
                 onClick={() => onDeleteSet(selectedSetId)}
@@ -183,9 +183,9 @@ export default function PipelineToolbar({
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
+                  color: isCurrentSetOwner ? 'var(--text-secondary)' : 'var(--text-muted)',
                 }}
-                title="Delete this Set"
+                title={isCurrentSetOwner ? 'Delete this Set' : 'Cannot delete set belonging to another user'}
               >
                 <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
                 <span className="hidden sm:inline">Delete Set</span>

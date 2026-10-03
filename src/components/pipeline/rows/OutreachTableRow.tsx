@@ -439,18 +439,18 @@ function OutreachTableRowComponent({
       {/* Actions */}
       {!isEditorView && (
         <td className="py-1.5 px-1 sm:px-2 text-right">
-          {canManageLeads ? (
-            <button
-              type="button"
-              onClick={() => onDeleteLead(guest.id)}
-              className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
-              title="Delete Lead"
-            >
-              <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-            </button>
-          ) : (
-            <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
-          )}
+          <button
+            type="button"
+            onClick={() => onDeleteLead(guest.id)}
+            className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer flex items-center justify-center ml-auto ${
+              canManageLeads
+                ? 'text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
+                : 'text-[var(--text-muted)] opacity-60 hover:text-red-400 hover:bg-[rgba(239,68,68,0.05)]'
+            }`}
+            title={canManageLeads ? 'Delete Lead' : 'Cannot delete lead from another user\'s set'}
+          >
+            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+          </button>
         </td>
       )}
     </tr>

@@ -14,6 +14,7 @@ import CreateSetModal from '@/components/pipeline/CreateSetModal';
 import SetDetailsModal from '@/components/pipeline/SetDetailsModal';
 import LeadNotesModal from '@/components/pipeline/LeadNotesModal';
 import LeadLinksModal from '@/components/pipeline/LeadLinksModal';
+import DuplicateConfirmModal from '@/components/pipeline/DuplicateConfirmModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -56,6 +57,8 @@ export default function EditorsPipelineView({
     dismissToast,
     confirmModalConfig,
     setConfirmModalConfig,
+    duplicateModalConfig,
+    setDuplicateModalConfig,
     handleCreateSet,
     handleUpdateSet,
     handleDeleteSet,
@@ -353,6 +356,15 @@ export default function EditorsPipelineView({
         cancelText={confirmModalConfig.cancelText}
         onConfirm={confirmModalConfig.onConfirm}
         actions={confirmModalConfig.actions}
+      />
+
+      {/* Duplicate Leads Confirmation Modal */}
+      <DuplicateConfirmModal
+        isOpen={duplicateModalConfig.isOpen}
+        onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        duplicates={duplicateModalConfig.duplicates}
+        onConfirmYes={duplicateModalConfig.onConfirmYes}
+        onConfirmNo={duplicateModalConfig.onConfirmNo}
       />
 
       {/* Toast Notification */}
