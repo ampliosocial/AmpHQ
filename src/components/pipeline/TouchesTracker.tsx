@@ -5,6 +5,11 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
+import {
+  BRAND_COLORS,
+  EMAIL_SEQUENCE_STEPS,
+  LINKEDIN_SEQUENCE_STEPS,
+} from '@/lib/constants';
 
 interface TouchesTrackerProps {
   touches: string[];
@@ -13,22 +18,6 @@ interface TouchesTrackerProps {
   onLinkedinChange?: (newLinkedinTouches: string[]) => void;
   disabled?: boolean;
 }
-
-// 5-touch email sequence intervals (in days from Day 1 / Touch 1)
-const EMAIL_SEQUENCE_STEPS = [
-  { step: 1, label: 'Email 1', gapDays: 0, dayText: 'Day 1' },
-  { step: 2, label: 'Email 2', gapDays: 2, dayText: 'Day 3' },
-  { step: 3, label: 'Email 3', gapDays: 6, dayText: 'Day 7' },
-  { step: 4, label: 'Email 4', gapDays: 13, dayText: 'Day 14' },
-  { step: 5, label: 'Email 5', gapDays: 20, dayText: 'Day 21' },
-];
-
-// 3-touch linkedin sequence intervals
-const LINKEDIN_SEQUENCE_STEPS = [
-  { step: 1, label: 'LinkedIn 1', gapDays: 0, dayText: 'Day 1' },
-  { step: 2, label: 'LinkedIn 2', gapDays: 3, dayText: 'Day 4' },
-  { step: 3, label: 'LinkedIn 3', gapDays: 7, dayText: 'Day 8' },
-];
 
 export default function TouchesTracker({
   touches = [],
@@ -166,7 +155,7 @@ export default function TouchesTracker({
         <div
           className="w-3.5 h-3.5 flex items-center justify-center flex-none"
           title="Email Outreach Follow-ups"
-          style={{ color: '#EA4335' }}
+          style={{ color: BRAND_COLORS.googleMail }}
         >
           <FontAwesomeIcon icon={faEnvelope} className="w-2.5 h-2.5" />
         </div>
@@ -192,8 +181,8 @@ export default function TouchesTracker({
                   disabled ? 'cursor-default' : 'hover:scale-110'
                 }`}
                 style={{
-                  backgroundColor: isCompleted ? '#EA4335' : 'var(--bg-app)',
-                  border: isCompleted ? '1px solid #EA4335' : '1px solid var(--border-subtle)',
+                  backgroundColor: isCompleted ? BRAND_COLORS.googleMail : 'var(--bg-app)',
+                  border: isCompleted ? `1px solid ${BRAND_COLORS.googleMail}` : '1px solid var(--border-subtle)',
                   color: isCompleted ? '#ffffff' : 'var(--text-muted)',
                   boxShadow: isCompleted ? '0 1px 3px rgba(234, 67, 53, 0.3)' : 'none',
                 }}
@@ -218,7 +207,7 @@ export default function TouchesTracker({
         <div
           className="w-3.5 h-3.5 flex items-center justify-center flex-none"
           title="LinkedIn Outreach Follow-ups"
-          style={{ color: '#0A66C2' }}
+          style={{ color: BRAND_COLORS.linkedin }}
         >
           <FontAwesomeIcon icon={faLinkedin} className="w-2.5 h-2.5" />
         </div>
@@ -244,8 +233,8 @@ export default function TouchesTracker({
                   disabled ? 'cursor-default' : 'hover:scale-110'
                 }`}
                 style={{
-                  backgroundColor: isCompleted ? '#0A66C2' : 'var(--bg-app)',
-                  border: isCompleted ? '1px solid #0A66C2' : '1px solid var(--border-subtle)',
+                  backgroundColor: isCompleted ? BRAND_COLORS.linkedin : 'var(--bg-app)',
+                  border: isCompleted ? `1px solid ${BRAND_COLORS.linkedin}` : '1px solid var(--border-subtle)',
                   color: isCompleted ? '#ffffff' : 'var(--text-muted)',
                   boxShadow: isCompleted ? '0 1px 3px rgba(10, 102, 194, 0.3)' : 'none',
                 }}
@@ -296,7 +285,7 @@ export default function TouchesTracker({
                 <div className="flex items-center gap-1.5 font-medium">
                   <span
                     className="font-bold"
-                    style={{ color: isEmail ? '#EA4335' : '#0A66C2' }}
+                    style={{ color: isEmail ? BRAND_COLORS.googleMail : BRAND_COLORS.linkedin }}
                   >
                     {stepConfig.label}
                   </span>
@@ -308,8 +297,8 @@ export default function TouchesTracker({
                       <span
                         className="px-1 py-0.5 rounded font-semibold"
                         style={{
-                          backgroundColor: isCompleted ? 'var(--bg-surface-hover)' : isEmail ? 'rgba(234,67,53,0.12)' : 'rgba(10,102,194,0.12)',
-                          color: isCompleted ? 'var(--text-primary)' : isEmail ? '#EA4335' : '#0A66C2',
+                          backgroundColor: isCompleted ? 'var(--bg-surface-hover)' : isEmail ? BRAND_COLORS.googleMailSubtle : BRAND_COLORS.linkedinSubtle,
+                          color: isCompleted ? 'var(--text-primary)' : isEmail ? BRAND_COLORS.googleMail : BRAND_COLORS.linkedin,
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
@@ -327,5 +316,3 @@ export default function TouchesTracker({
     </div>
   );
 }
-
-

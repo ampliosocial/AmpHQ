@@ -1,6 +1,6 @@
 -- =========================================================================
 -- AMPHQ MULTI-TENANT DATABASE SCHEMA & SETUP
--- Run this script in the Supabase SQL Editor (https://supabase.com/dashboard/project/oikeakxmgbofxqewgvql/sql)
+-- Run this script in the Supabase SQL Editor
 -- =========================================================================
 
 -- 1. Create Enums

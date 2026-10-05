@@ -10,7 +10,6 @@ interface PipelineTableProps {
   isEditorView: boolean;
   isReadOnlyEditorTable: boolean;
   canManageLeads: boolean;
-  canEditGuest?: (guest: Guest) => boolean;
   paginatedGuests: Guest[];
   selectedIds: string[];
   isAllFilteredSelected: boolean;
@@ -32,7 +31,6 @@ export default function PipelineTable({
   isEditorView,
   isReadOnlyEditorTable,
   canManageLeads,
-  canEditGuest,
   paginatedGuests,
   selectedIds,
   isAllFilteredSelected,
@@ -142,14 +140,13 @@ export default function PipelineTable({
             ) : (
               paginatedGuests.map((guest) => {
                 const isSelected = selectedIds.includes(guest.id);
-                const leadCanManage = canEditGuest ? canEditGuest(guest) : canManageLeads;
 
                 return isYtSorting ? (
                   <YtSortingTableRow
                     key={guest.id}
                     guest={guest}
                     isSelected={isSelected}
-                    canManageLeads={leadCanManage}
+                    canManageLeads={canManageLeads}
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}
                     onDeleteLead={onDeleteLead}
@@ -162,7 +159,7 @@ export default function PipelineTable({
                     isSelected={isSelected}
                     isEditorView={isEditorView}
                     isReadOnlyEditorTable={isReadOnlyEditorTable}
-                    canManageLeads={leadCanManage}
+                    canManageLeads={canManageLeads}
                     activeStatuses={activeStatuses}
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { getGuestsAction } from '@/actions/leads';
 import { getCurrentUserProfileAction } from '@/actions/guests';
+import { EXTERNAL_LINKS } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUsers,
@@ -94,7 +95,7 @@ export default async function DashboardPage() {
               <div
                 className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center"
                 style={{
-                  backgroundColor: `color-mix(in srgb, ${stat.color} 12%, transparent)`,
+                  backgroundColor: 'var(--color-primary-subtle)',
                   color: stat.color,
                 }}
               >
@@ -249,7 +250,7 @@ export default async function DashboardPage() {
               </Link>
 
               <a
-                href="https://feelz-bot.onrender.com/"
+                href={EXTERNAL_LINKS.scraperBot}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full flex items-center justify-between p-3 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)]"

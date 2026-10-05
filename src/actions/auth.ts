@@ -5,12 +5,12 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
+import { AUTH_DEFAULT_DOMAIN } from '@/lib/constants';
+
 export interface AuthActionResult {
   error?: string;
   success?: boolean;
 }
-
-const AUTH_DOMAIN = '@amphq.com';
 
 /**
  * Normalizes username input to email format
@@ -20,7 +20,7 @@ function normalizeAuthIdentifier(input: string): string {
   if (trimmed.includes('@')) {
     return trimmed;
   }
-  return `${trimmed}${AUTH_DOMAIN}`;
+  return `${trimmed}${AUTH_DEFAULT_DOMAIN}`;
 }
 
 /**

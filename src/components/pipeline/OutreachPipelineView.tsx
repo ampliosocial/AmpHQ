@@ -16,7 +16,6 @@ const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModa
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
 const LeadLinksModal = dynamic(() => import('@/components/pipeline/LeadLinksModal'), { ssr: false });
-const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -30,7 +29,6 @@ interface LeadPipelineViewProps {
   showMetrics?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
-  currentUserId?: string;
 }
 
 export default function LeadPipelineView({
@@ -41,7 +39,6 @@ export default function LeadPipelineView({
   showMetrics = true,
   pipelineType = 'lead',
   currentUserName,
-  currentUserId,
 }: LeadPipelineViewProps) {
   const {
     guests,
@@ -69,8 +66,6 @@ export default function LeadPipelineView({
     dismissToast,
     confirmModalConfig,
     setConfirmModalConfig,
-    duplicateModalConfig,
-    setDuplicateModalConfig,
     handleCreateSet,
     handleUpdateSet,
     handleDeleteSet,
@@ -91,9 +86,6 @@ export default function LeadPipelineView({
     isReadOnlyEditorTable,
     isEditorView,
     isYtSorting,
-    canEditGuest,
-    isCurrentSetOwner,
-    selectedSetCreator,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -101,7 +93,6 @@ export default function LeadPipelineView({
     isEditorPipeline,
     pipelineType,
     currentUserName,
-    currentUserId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -215,8 +206,6 @@ export default function LeadPipelineView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
-        isCurrentSetOwner={isCurrentSetOwner}
-        selectedSetCreator={selectedSetCreator}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -264,7 +253,6 @@ export default function LeadPipelineView({
         isEditorView={false}
         isReadOnlyEditorTable={false}
         canManageLeads={canManageLeads}
-        canEditGuest={canEditGuest}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -320,7 +308,6 @@ export default function LeadPipelineView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
-          isOwner={isCurrentSetOwner}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -351,7 +338,7 @@ export default function LeadPipelineView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
-          readOnly={isReadOnlyEditorTable || !canEditGuest(editingNotesLead)}
+          readOnly={isReadOnlyEditorTable}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {
@@ -372,16 +359,6 @@ export default function LeadPipelineView({
         cancelText={confirmModalConfig.cancelText}
         onConfirm={confirmModalConfig.onConfirm}
         actions={confirmModalConfig.actions}
-      />
-
-      {/* Duplicate Leads Confirmation Modal */}
-      <DuplicateConfirmModal
-        isOpen={duplicateModalConfig.isOpen}
-        onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
-        duplicates={duplicateModalConfig.duplicates}
-        totalParsed={duplicateModalConfig.totalParsed}
-        onConfirmYes={duplicateModalConfig.onConfirmYes}
-        onConfirmNo={duplicateModalConfig.onConfirmNo}
       />
 
       {/* Toast Notification */}

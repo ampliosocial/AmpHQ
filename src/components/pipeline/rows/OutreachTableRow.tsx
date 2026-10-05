@@ -6,6 +6,7 @@ import {
   ICP_TIERS,
   OUTREACH_CHANNELS,
   LEAD_STATUSES,
+  BRAND_COLORS,
   sanitizeUrlValue,
 } from '@/lib/constants';
 import CustomDropdown from '../CustomDropdown';
@@ -249,7 +250,7 @@ function OutreachTableRowComponent({
                 rel="noreferrer"
                 title="YouTube Channel"
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: '#FF0000' }}
+                style={{ color: BRAND_COLORS.youtube }}
               >
                 <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
               </a>
@@ -264,7 +265,7 @@ function OutreachTableRowComponent({
                 rel="noreferrer"
                 title="LinkedIn Profile"
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: '#0A66C2' }}
+                style={{ color: BRAND_COLORS.linkedin }}
               >
                 <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
               </a>
@@ -439,18 +440,18 @@ function OutreachTableRowComponent({
       {/* Actions */}
       {!isEditorView && (
         <td className="py-1.5 px-1 sm:px-2 text-right">
-          <button
-            type="button"
-            onClick={() => onDeleteLead(guest.id)}
-            className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer flex items-center justify-center ml-auto ${
-              canManageLeads
-                ? 'text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
-                : 'text-[var(--text-muted)] opacity-60 hover:text-red-400 hover:bg-[rgba(239,68,68,0.05)]'
-            }`}
-            title={canManageLeads ? 'Delete Lead' : 'Cannot delete lead from another user\'s set'}
-          >
-            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-          </button>
+          {canManageLeads ? (
+            <button
+              type="button"
+              onClick={() => onDeleteLead(guest.id)}
+              className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
+              title="Delete Lead"
+            >
+              <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+            </button>
+          ) : (
+            <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
+          )}
         </td>
       )}
     </tr>

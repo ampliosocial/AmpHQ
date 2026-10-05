@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
 import '@fortawesome/fontawesome-svg-core/styles.css';
 import { config } from '@fortawesome/fontawesome-svg-core';
+import { Providers } from '@/components/providers';
+import { APP_CONFIG } from '@/lib/constants';
 import './globals.css';
 
 config.autoAddCss = false;
@@ -20,8 +22,8 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'AmpHQ | Multi-Tenant Hub',
-  description: 'Enterprise podcast guest outreach and production management system for agencies.',
+  title: APP_CONFIG.fullTitle,
+  description: APP_CONFIG.description,
 };
 
 export default function RootLayout({
@@ -32,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} overflow-x-hidden`}>
       <body className="font-sans antialiased min-h-screen overflow-x-hidden bg-[var(--bg-app)] text-[var(--text-primary)]">
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

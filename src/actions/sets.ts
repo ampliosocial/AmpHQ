@@ -183,15 +183,6 @@ export async function updateLeadSetAction(
       .eq('agency_id', profile.agency_id)
       .maybeSingle();
 
-    if (!currentSet) {
-      return { success: false, error: 'Set not found' };
-    }
-
-    // Permission guard: Only the user who created the set can update it
-    if (currentSet.created_by && currentSet.created_by !== user.id) {
-      return { success: false, error: 'You do not have permission to modify another user\'s set.' };
-    }
-
     const currentMeta = extractLeadSetMetadata(currentSet || {});
     const newPipelineType = updates.pipelineType !== undefined ? updates.pipelineType : currentMeta.pipeline_type;
     const rawCreatorName = updates.creatorName !== undefined ? updates.creatorName.trim() : currentMeta.cleanCreatorName;
@@ -269,22 +260,6 @@ export async function deleteLeadSetAction(
   }
 
   try {
-    const { data: targetSet } = await supabase
-      .from('lead_sets')
-      .select('id, created_by')
-      .eq('id', setId)
-      .eq('agency_id', profile.agency_id)
-      .maybeSingle();
-
-    if (!targetSet) {
-      return { success: false, error: 'Set not found' };
-    }
-
-    // Permission guard: Only the creator of the set can delete it
-    if (targetSet.created_by && targetSet.created_by !== user.id) {
-      return { success: false, error: 'You do not have permission to delete another user\'s set.' };
-    }
-
     if (deleteLeadsAlso) {
       // Delete non-locked leads in this set and delete lead_set concurrently
       await Promise.all([

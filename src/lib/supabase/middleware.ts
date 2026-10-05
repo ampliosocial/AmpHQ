@@ -48,7 +48,19 @@ export async function updateSession(request: NextRequest) {
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (!authError && authUser) {
+    if (authError) {
+      if (
+        authError.message?.includes('Refresh Token') ||
+        authError.message?.includes('refresh_token_not_found') ||
+        authError.status === 400
+      ) {
+        request.cookies.getAll().forEach((cookie) => {
+          if (cookie.name.includes('sb-') || cookie.name.includes('auth')) {
+            supabaseResponse.cookies.delete(cookie.name);
+          }
+        });
+      }
+    } else if (authUser) {
       user = authUser;
     }
   } catch {

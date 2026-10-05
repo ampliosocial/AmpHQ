@@ -1,3 +1,41 @@
+export const AUTH_DEFAULT_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@amphq.com';
+
+export const APP_CONFIG = {
+  name: 'AmpHQ',
+  productName: 'AmpHQ',
+  fullTitle: 'AmpHQ CRM | Multi-Tenant Hub',
+  description: 'Enterprise podcast guest outreach and production management system for agencies.',
+} as const;
+
+export const EXTERNAL_LINKS = {
+  scraperBot: process.env.NEXT_PUBLIC_SCRAPER_BOT_URL || 'https://feelz-bot.onrender.com/',
+} as const;
+
+export const BRAND_COLORS = {
+  googleMail: '#ea4335',
+  googleMailBg: 'rgba(234, 67, 53, 0.1)',
+  googleMailSubtle: 'rgba(234, 67, 53, 0.12)',
+  linkedin: '#0a66c2',
+  linkedinBg: 'rgba(10, 102, 194, 0.1)',
+  linkedinSubtle: 'rgba(10, 102, 194, 0.12)',
+  youtube: '#ff0000',
+  youtubeBg: 'rgba(255, 0, 0, 0.1)',
+} as const;
+
+export const EMAIL_SEQUENCE_STEPS = [
+  { step: 1, label: 'Email 1', gapDays: 0, dayText: 'Day 1' },
+  { step: 2, label: 'Email 2', gapDays: 2, dayText: 'Day 3' },
+  { step: 3, label: 'Email 3', gapDays: 6, dayText: 'Day 7' },
+  { step: 4, label: 'Email 4', gapDays: 13, dayText: 'Day 14' },
+  { step: 5, label: 'Email 5', gapDays: 20, dayText: 'Day 21' },
+] as const;
+
+export const LINKEDIN_SEQUENCE_STEPS = [
+  { step: 1, label: 'LinkedIn 1', gapDays: 0, dayText: 'Day 1' },
+  { step: 2, label: 'LinkedIn 2', gapDays: 3, dayText: 'Day 4' },
+  { step: 3, label: 'LinkedIn 3', gapDays: 7, dayText: 'Day 8' },
+] as const;
+
 export const ICP_TIERS = [
   { value: 'unmapped', label: 'Unmapped' },
   { value: 'editing-gap', label: 'Editing-gap' },
@@ -135,4 +173,3 @@ export function isValidUrlValue(val?: string | null): boolean {
   if (!val) return false;
   return sanitizeUrlValue(val).length > 0;
 }
-

@@ -13,6 +13,7 @@ import {
   faCircleXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
+import { BRAND_COLORS } from '@/lib/constants';
 
 interface PipelineMetricCardsProps {
   metrics: {
@@ -72,15 +73,15 @@ export default function PipelineMetricCards({
           title: 'Mail Sent',
           value: metrics.mailSent,
           icon: faEnvelope,
-          iconColor: '#ea4335',
-          iconBg: 'rgba(234, 67, 53, 0.1)',
+          iconColor: BRAND_COLORS.googleMail,
+          iconBg: BRAND_COLORS.googleMailBg,
         },
         {
           title: 'LinkedIn DMs',
           value: metrics.linkedinSent,
           icon: faLinkedin,
-          iconColor: '#0a66c2',
-          iconBg: 'rgba(10, 102, 194, 0.1)',
+          iconColor: BRAND_COLORS.linkedin,
+          iconBg: BRAND_COLORS.linkedinBg,
         },
       ],
     },
@@ -89,8 +90,8 @@ export default function PipelineMetricCards({
       value: metrics.mailSentNotLinkedin,
       subtitle: metrics.mailSentNotLinkedin > 0 ? 'Mail sent · DM needed' : 'All mailed DM-synced',
       icon: faLinkedin,
-      color: '#0a66c2',
-      bg: 'rgba(10, 102, 194, 0.1)',
+      color: BRAND_COLORS.linkedin,
+      bg: BRAND_COLORS.linkedinBg,
     },
     {
       isStackedOutreachGroup: true,

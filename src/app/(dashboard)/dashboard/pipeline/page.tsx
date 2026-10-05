@@ -9,7 +9,6 @@ export default async function PipelinePage() {
 
   const userRole = profile?.role || 'agency_owner';
   const currentUserName = profile?.full_name?.trim() || '';
-  const currentUserId = profile?.id || '';
 
   return (
     <OutreachPipelineView
@@ -18,7 +17,6 @@ export default async function PipelinePage() {
       currentUserRole={userRole}
       editorsList={editors}
       currentUserName={currentUserName}
-      currentUserId={currentUserId}
     />
   );
 }

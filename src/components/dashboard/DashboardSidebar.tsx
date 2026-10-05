@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { APP_CONFIG, EXTERNAL_LINKS } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChartSimple,
@@ -10,6 +11,7 @@ import {
   faChevronLeft,
   faChevronDown,
   faBars,
+  faUserGear,
   faUsers,
   faPaperPlane,
   faRobot,
@@ -22,6 +24,7 @@ interface SidebarProps {
   onToggle: () => void;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
+  canManageUsers?: boolean;
 }
 
 export default function DashboardSidebar({
@@ -29,6 +32,7 @@ export default function DashboardSidebar({
   onToggle,
   mobileOpen = false,
   onMobileClose,
+  canManageUsers = false,
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -39,6 +43,7 @@ export default function DashboardSidebar({
   const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
 
+  const isUsersActive = pathname === '/dashboard/users';
   const isDashboardActive = pathname === '/dashboard';
 
   return (
@@ -68,13 +73,13 @@ export default function DashboardSidebar({
             {/* Logo + Name on the Left */}
             <div className="flex items-center gap-2 overflow-hidden">
               <div
-                className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-extrabold text-xs flex-none"
+                className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none"
                 style={{
                   backgroundColor: 'var(--color-primary)',
-                  color: 'var(--btn-primary-text)',
+                  color: '#ffffff',
                 }}
               >
-                A
+                {APP_CONFIG.productName.charAt(0)}
               </div>
               <span
                 style={{
@@ -84,7 +89,7 @@ export default function DashboardSidebar({
                   letterSpacing: '-0.01em',
                 }}
               >
-                AmpHQ
+                {APP_CONFIG.productName}
               </span>
             </div>
 
@@ -159,16 +164,13 @@ export default function DashboardSidebar({
           }}
           title={collapsed ? 'Dashboard' : undefined}
         >
-          <FontAwesomeIcon
-            icon={faChartSimple}
-            className={`w-3.5 h-3.5 flex-none ${isDashboardActive ? 'text-[var(--color-primary)]' : ''}`}
-          />
+          <FontAwesomeIcon icon={faChartSimple} className="w-3.5 h-3.5 flex-none" />
           {!collapsed && <span>Dashboard</span>}
         </Link>
 
         {/* 2. Scraper Link */}
         <a
-          href="https://feelz-bot.onrender.com/"
+          href={EXTERNAL_LINKS.scraperBot}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-between transition-all cursor-pointer group"
@@ -238,10 +240,7 @@ export default function DashboardSidebar({
           }}
           title={collapsed ? 'YT Sorting' : undefined}
         >
-          <FontAwesomeIcon
-            icon={faYoutube}
-            className={`w-3.5 h-3.5 flex-none ${pathname === '/dashboard/yt-sorting' ? 'text-[var(--color-primary)]' : ''}`}
-          />
+          <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5 flex-none" />
           {!collapsed && <span>YT Sorting</span>}
         </Link>
 
@@ -281,13 +280,13 @@ export default function DashboardSidebar({
             title={collapsed ? 'Outreach' : undefined}
           >
             <div className="flex items-center gap-3">
-              <FontAwesomeIcon icon={faPaperPlane} className={`w-3.5 h-3.5 flex-none ${isOutreachActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
+              <FontAwesomeIcon icon={faPaperPlane} className="w-3.5 h-3.5 flex-none" />
               {!collapsed && <span>Outreach</span>}
             </div>
             {!collapsed && (
               <FontAwesomeIcon
                 icon={faChevronDown}
-                className={`w-2.5 h-2.5 text-[var(--text-muted)] transition-transform duration-200 ${
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
                   outreachOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -320,40 +319,88 @@ export default function DashboardSidebar({
                   }
                 }}
               >
-                <FontAwesomeIcon icon={faTableColumns} className={`w-3 h-3 flex-none ${isPipelineActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
+                <FontAwesomeIcon icon={faTableColumns} className="w-3 h-3 flex-none" />
                 <span>Lead Pipeline</span>
               </Link>
 
-              {/* Editor Pipeline */}
-              <Link
-                href="/dashboard/editors"
-                prefetch={true}
-                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
-                style={{
-                  fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
-                  color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isEditorsActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                    e.currentTarget.style.color = 'var(--text-primary)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isEditorsActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                  }
-                }}
-              >
-                <FontAwesomeIcon icon={faUsers} className={`w-3 h-3 flex-none ${isEditorsActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`} />
-                <span>Editor Pipeline</span>
-              </Link>
+              {/* Editor Pipeline (Admin/Owner view) */}
+              {canManageUsers && (
+                <Link
+                  href="/dashboard/editors"
+                  prefetch={true}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
+                  style={{
+                    fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                    backgroundColor: isEditorsActive ? 'var(--color-primary-subtle)' : 'transparent',
+                    color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isEditorsActive) {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isEditorsActive) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                      e.currentTarget.style.color = 'var(--text-secondary)';
+                    }
+                  }}
+                >
+                  <FontAwesomeIcon icon={faUsers} className="w-3 h-3 flex-none" />
+                  <span>Editor Pipeline</span>
+                </Link>
+              )}
             </div>
           )}
         </div>
       </nav>
+
+      {/* Bottom Side Button: Team & Access Settings (Super Admin / Agency Owner only) */}
+      {canManageUsers && (
+        <div
+          className="border-t"
+          style={{
+            padding: 'var(--space-2)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <Link
+            href="/dashboard/users"
+            prefetch={true}
+            className="flex items-center transition-all cursor-pointer"
+            style={{
+              paddingLeft: collapsed ? '0' : 'var(--space-3)',
+              paddingRight: collapsed ? '0' : 'var(--space-3)',
+              paddingTop: 'var(--space-2)',
+              paddingBottom: 'var(--space-2)',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: 'var(--space-3)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: 'var(--text-xs)',
+              fontWeight: isUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',
+              backgroundColor: isUsersActive ? 'var(--color-primary-subtle)' : 'transparent',
+              color: isUsersActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+            }}
+            onMouseEnter={(e) => {
+              if (!isUsersActive) {
+                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                e.currentTarget.style.color = 'var(--text-primary)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!isUsersActive) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
+              }
+            }}
+            title={collapsed ? 'User Settings' : undefined}
+          >
+            <FontAwesomeIcon icon={faUserGear} className="w-3.5 h-3.5 flex-none" />
+            {!collapsed && <span>User Settings</span>}
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }

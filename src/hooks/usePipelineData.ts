@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState, useTransition, useMemo, useRef, useSyncExternalStore, useCallback } from 'react';
-import { Guest, LeadSet, UserRole, DuplicateMatchItem } from '@/types/crm';
+import { Guest, LeadSet, UserRole } from '@/types/crm';
 import {
   createGuestAction,
   updateGuestAction,
   deleteGuestAction,
   bulkDeleteGuestsAction,
   bulkImportGuestsAction,
-  getAllAgencyLeadsForDeduplicationAction,
 } from '@/actions/leads';
 import {
   createLeadSetAction,
@@ -20,6 +19,7 @@ import {
   buildPipelineExportData,
   exportToCSVFile,
 } from '@/lib/exporters/pipelineExporter';
+import { EMAIL_SEQUENCE_STEPS, LINKEDIN_SEQUENCE_STEPS } from '@/lib/constants';
 
 export interface UsePipelineOptions {
   initialGuests: Guest[];
@@ -28,7 +28,6 @@ export interface UsePipelineOptions {
   isEditorPipeline?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
-  currentUserId?: string;
 }
 
 export function usePipelineData({
@@ -38,7 +37,6 @@ export function usePipelineData({
   isEditorPipeline = false,
   pipelineType = 'lead',
   currentUserName,
-  currentUserId,
 }: UsePipelineOptions) {
   const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isYtSorting = pipelineType === 'yt_sorting';
@@ -121,47 +119,6 @@ export function usePipelineData({
 
   const [localSelectedSetId, setLocalSelectedSetId] = useState<string | null>(null);
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
-
-  // Permission checkers for set & lead ownership
-  const canEditSet = useCallback(
-    (leadSet: LeadSet | null | undefined): boolean => {
-      if (!leadSet) return true;
-      if (leadSet.created_by && currentUserId) {
-        return leadSet.created_by === currentUserId;
-      }
-      if (leadSet.creator_name && currentUserName) {
-        return leadSet.creator_name.toLowerCase() === currentUserName.toLowerCase();
-      }
-      return true;
-    },
-    [currentUserId, currentUserName]
-  );
-
-  const canEditGuest = useCallback(
-    (guest: Guest | null | undefined): boolean => {
-      if (!guest) return false;
-      if (isEditorView) return false;
-      if (guest.set_id) {
-        const guestSet = sets.find((s) => s.id === guest.set_id);
-        if (guestSet) {
-          return canEditSet(guestSet);
-        }
-      }
-      if (guest.created_by && currentUserId) {
-        return guest.created_by === currentUserId;
-      }
-      return true;
-    },
-    [isEditorView, sets, canEditSet, currentUserId]
-  );
-
-  const currentSelectedSet =
-    selectedSetId !== 'all' && selectedSetId !== 'unassigned'
-      ? sets.find((s) => s.id === selectedSetId) || null
-      : null;
-
-  const isCurrentSetOwner = currentSelectedSet ? canEditSet(currentSelectedSet) : true;
-  const selectedSetCreator = currentSelectedSet?.creator_name || '';
 
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -252,14 +209,12 @@ export function usePipelineData({
   // Duplicate leads confirmation modal state for imports
   const [duplicateModalConfig, setDuplicateModalConfig] = useState<{
     isOpen: boolean;
-    duplicates: DuplicateMatchItem[];
-    totalParsed: number;
+    duplicates: Partial<Guest>[];
     onConfirmYes: () => void;
     onConfirmNo: () => void;
   }>({
     isOpen: false,
     duplicates: [],
-    totalParsed: 0,
     onConfirmYes: () => {},
     onConfirmNo: () => {},
   });
@@ -386,15 +341,6 @@ export function usePipelineData({
     const targetSet = sets.find((s) => s.id === setId);
     if (!targetSet) return;
 
-    if (!canEditSet(targetSet)) {
-      showAlert(
-        'Permission Denied',
-        `You cannot delete this set because it was created by ${targetSet.creator_name || 'another user'}.`,
-        'danger'
-      );
-      return;
-    }
-
     const setLeads = guests.filter((g) => g.set_id === setId);
     const lockedLeads = setLeads.filter((g) => g.status === 'ongoing' || g.status === 'edited');
 
@@ -429,16 +375,6 @@ export function usePipelineData({
   };
 
   const handleUpdateSet = async (setId: string, updates: { setName?: string; creatorName?: string }) => {
-    const targetSet = sets.find((s) => s.id === setId);
-    if (targetSet && !canEditSet(targetSet)) {
-      showAlert(
-        'Permission Denied',
-        `You cannot modify this set because it was created by ${targetSet.creator_name || 'another user'}.`,
-        'warning'
-      );
-      return;
-    }
-
     startTransition(async () => {
       const res = await updateLeadSetAction(setId, updates);
       if (res.success && res.data) {
@@ -457,19 +393,6 @@ export function usePipelineData({
   };
 
   const handleAddLead = async (formData: Record<string, unknown>) => {
-    const targetSetId = (formData.set_id as string) || (selectedSetId !== 'all' && selectedSetId !== 'unassigned' ? selectedSetId : null);
-    if (targetSetId) {
-      const targetSet = sets.find((s) => s.id === targetSetId);
-      if (targetSet && !canEditSet(targetSet)) {
-        showAlert(
-          'Permission Denied',
-          `You cannot add leads to this set because it was created by ${targetSet.creator_name || 'another user'}.`,
-          'warning'
-        );
-        return;
-      }
-    }
-
     startTransition(async () => {
       const res = await createGuestAction(formData as Partial<Guest>, pipelineType);
       if (res.success && res.data) {
@@ -494,14 +417,6 @@ export function usePipelineData({
     resetTouches: boolean = false
   ) => {
     const currentGuest = guests.find((g) => g.id === guestId);
-    if (currentGuest && !canEditGuest(currentGuest)) {
-      showAlert(
-        'Permission Denied',
-        'You cannot edit leads that belong to another user\'s set.',
-        'warning'
-      );
-      return;
-    }
 
     const SYNC_STATUSES = ['converted', 'rejected', 'meeting'];
     const shouldSyncStatus =
@@ -629,15 +544,6 @@ export function usePipelineData({
 
   const handleDelete = (guestId: string) => {
     const target = guests.find((g) => g.id === guestId);
-    if (target && !canEditGuest(target)) {
-      showAlert(
-        'Permission Denied',
-        'You cannot delete leads that belong to another user\'s set.',
-        'danger'
-      );
-      return;
-    }
-
     if (target && (target.status === 'ongoing' || target.status === 'edited')) {
       showAlert(
         'Cannot Delete Lead',
@@ -716,23 +622,12 @@ export function usePipelineData({
     if (selectedIds.length === 0) return;
 
     const selectedGuests = guests.filter((g) => selectedIds.includes(g.id));
-    const editableSelectedGuests = selectedGuests.filter((g) => canEditGuest(g));
+    const lockedLeads = selectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
 
-    if (editableSelectedGuests.length === 0) {
-      showAlert(
-        'Permission Denied',
-        'None of the selected leads can be deleted because they belong to other users\' sets.',
-        'danger'
-      );
-      return;
-    }
-
-    const lockedLeads = editableSelectedGuests.filter((g) => g.status === 'ongoing' || g.status === 'edited');
-
-    if (lockedLeads.length === editableSelectedGuests.length) {
+    if (lockedLeads.length === selectedGuests.length) {
       showAlert(
         'Cannot Delete Leads',
-        'All editable selected leads cannot be deleted because their client edit status is currently ongoing or edited.',
+        'All selected leads cannot be deleted because their client edit status is currently ongoing or edited.',
         'warning'
       );
       return;
@@ -850,19 +745,6 @@ export function usePipelineData({
     file: File,
     overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
   ) => {
-    const targetSetId = overrideSetInfo?.setId || (selectedSetId !== 'all' && selectedSetId !== 'unassigned' ? selectedSetId : null);
-    if (targetSetId) {
-      const targetSet = sets.find((s) => s.id === targetSetId);
-      if (targetSet && !canEditSet(targetSet)) {
-        showAlert(
-          'Permission Denied',
-          `You cannot import leads into this set because it was created by ${targetSet.creator_name || 'another user'}.`,
-          'warning'
-        );
-        return;
-      }
-    }
-
     setLoadingOperation({
       type: 'import',
       message: `Reading and parsing ${file.name}...`,
@@ -884,124 +766,61 @@ export function usePipelineData({
           ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
           : undefined;
 
-      // Cross-Pipeline Duplicate Detection (Across all lead & YT sorting sets)
-      let allAgencyLeads = guests;
-      try {
-        const agencyLeadsRes = await getAllAgencyLeadsForDeduplicationAction();
-        if (agencyLeadsRes.success && agencyLeadsRes.data) {
-          allAgencyLeads = agencyLeadsRes.data as unknown as Guest[];
-        }
-      } catch (e) {
-        console.warn('Could not fetch cross-pipeline leads for deduplication check, using local state:', e);
-      }
+      // Duplicate detection in YouTube Sorting mode
+      if (isYtSorting) {
+        // Find existing leads in the target scope (current sheet / selected set)
+        const existingInSheet =
+          setInfo?.setId
+            ? guests.filter((g) => g.set_id === setInfo.setId)
+            : selectedSetId === 'all'
+              ? guests
+              : selectedSetId === 'unassigned'
+                ? guests.filter((g) => !g.set_id)
+                : guests.filter((g) => g.set_id === selectedSetId);
 
-      const normalizeUrl = (url?: string) => {
-        if (!url) return '';
-        return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
-      };
+        const normalizeUrl = (url?: string) => {
+          if (!url) return '';
+          return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+        };
 
-      const normalizeEmail = (email?: string) => {
-        if (!email) return '';
-        return email.trim().toLowerCase();
-      };
+        const existingYoutubes = new Set(existingInSheet.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
+        const existingWebsites = new Set(existingInSheet.map((g) => normalizeUrl(g.website)).filter(Boolean));
+        const existingLinkedins = new Set(existingInSheet.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
+        const existingCompanies = new Set(existingInSheet.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
 
-      // Build lookup maps for rich duplicate detail tracking
-      const ytLookup = new Map<string, Guest>();
-      const wsLookup = new Map<string, Guest>();
-      const liLookup = new Map<string, Guest>();
-      const emLookup = new Map<string, Guest>();
-      const compLookup = new Map<string, Guest>();
-      const nameLookup = new Map<string, Guest>();
+        const isDuplicate = (lead: Partial<Guest>) => {
+          const yt = normalizeUrl(lead.youtube);
+          if (yt && existingYoutubes.has(yt)) return true;
+          const ws = normalizeUrl(lead.website);
+          if (ws && existingWebsites.has(ws)) return true;
+          const li = normalizeUrl(lead.linkedin);
+          if (li && existingLinkedins.has(li)) return true;
+          const comp = lead.company?.trim().toLowerCase();
+          if (comp && existingCompanies.has(comp)) return true;
+          return false;
+        };
 
-      allAgencyLeads.forEach((g) => {
-        const yt = normalizeUrl(g.youtube);
-        if (yt && !ytLookup.has(yt)) ytLookup.set(yt, g);
+        const duplicateLeads = parsedLeads.filter(isDuplicate);
+        const nonDuplicateLeads = parsedLeads.filter((l) => !isDuplicate(l));
 
-        const ws = normalizeUrl(g.website);
-        if (ws && !wsLookup.has(ws)) wsLookup.set(ws, g);
-
-        const li = normalizeUrl(g.linkedin);
-        if (li && !liLookup.has(li)) liLookup.set(li, g);
-
-        const em = normalizeEmail(g.email);
-        if (em && !emLookup.has(em)) emLookup.set(em, g);
-
-        const comp = g.company?.trim().toLowerCase();
-        if (comp && !compLookup.has(comp)) compLookup.set(comp, g);
-
-        const name = g.name?.trim().toLowerCase();
-        if (name && !nameLookup.has(name)) nameLookup.set(name, g);
-      });
-
-      const duplicateMatches: DuplicateMatchItem[] = [];
-      const nonDuplicateLeads: Partial<Guest>[] = [];
-
-      for (const lead of parsedLeads) {
-        let matchedGuest: Guest | undefined;
-        let reason = '';
-
-        const yt = normalizeUrl(lead.youtube);
-        const ws = normalizeUrl(lead.website);
-        const li = normalizeUrl(lead.linkedin);
-        const em = normalizeEmail(lead.email);
-        const comp = lead.company?.trim().toLowerCase();
-        const name = lead.name?.trim().toLowerCase();
-
-        if (yt && ytLookup.has(yt)) {
-          matchedGuest = ytLookup.get(yt);
-          reason = `YouTube: ${yt}`;
-        } else if (em && emLookup.has(em)) {
-          matchedGuest = emLookup.get(em);
-          reason = `Email: ${lead.email}`;
-        } else if (li && liLookup.has(li)) {
-          matchedGuest = liLookup.get(li);
-          reason = `LinkedIn: ${li}`;
-        } else if (ws && wsLookup.has(ws)) {
-          matchedGuest = wsLookup.get(ws);
-          reason = `Website: ${ws}`;
-        } else if (comp && compLookup.has(comp)) {
-          matchedGuest = compLookup.get(comp);
-          reason = `Company: ${lead.company}`;
-        } else if (name && !comp && !yt && !ws && !li && !em && nameLookup.has(name)) {
-          matchedGuest = nameLookup.get(name);
-          reason = `Name: ${lead.name}`;
-        }
-
-        if (matchedGuest) {
-          duplicateMatches.push({
-            lead,
-            matchedWith: {
-              id: matchedGuest.id,
-              name: matchedGuest.name,
-              company: matchedGuest.company,
-              set_name: matchedGuest.set_name || null,
-              pipeline_type: matchedGuest.pipeline_type || 'lead',
+        if (duplicateLeads.length > 0) {
+          setLoadingOperation(null);
+          setDuplicateModalConfig({
+            isOpen: true,
+            duplicates: duplicateLeads,
+            onConfirmYes: () => {
+              executeImport(parsedLeads, setInfo);
             },
-            matchedReason: reason,
+            onConfirmNo: () => {
+              if (nonDuplicateLeads.length === 0) {
+                showToast('All rows in the file were duplicates and have been skipped.', 'info');
+              } else {
+                executeImport(nonDuplicateLeads, setInfo);
+              }
+            },
           });
-        } else {
-          nonDuplicateLeads.push(lead);
+          return;
         }
-      }
-
-      if (duplicateMatches.length > 0) {
-        setLoadingOperation(null);
-        setDuplicateModalConfig({
-          isOpen: true,
-          duplicates: duplicateMatches,
-          totalParsed: parsedLeads.length,
-          onConfirmYes: () => {
-            executeImport(parsedLeads, setInfo);
-          },
-          onConfirmNo: () => {
-            if (nonDuplicateLeads.length === 0) {
-              showToast('All rows in the file were duplicates and have been skipped.', 'info');
-            } else {
-              executeImport(nonDuplicateLeads, setInfo);
-            }
-          },
-        });
-        return;
       }
 
       await executeImport(parsedLeads, setInfo);
@@ -1114,8 +933,8 @@ export function usePipelineData({
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
 
-    const EMAIL_GAPS = [0, 2, 6, 13, 20];
-    const LINKEDIN_GAPS = [0, 3, 7];
+    const EMAIL_GAPS = EMAIL_SEQUENCE_STEPS.map((s) => s.gapDays);
+    const LINKEDIN_GAPS = LINKEDIN_SEQUENCE_STEPS.map((s) => s.gapDays);
 
     const isMailFollowUpDue = (g: Guest) => {
       const isTerminal = g.status === 'converted' || g.status === 'closed' || g.status === 'rejected' || g.status === 'passed';
@@ -1252,9 +1071,5 @@ export function usePipelineData({
     isReadOnlyEditorTable,
     isEditorView,
     isYtSorting,
-    canEditGuest,
-    canEditSet,
-    isCurrentSetOwner,
-    selectedSetCreator,
   };
 }

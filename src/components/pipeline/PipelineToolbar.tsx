@@ -13,7 +13,6 @@ import {
   faFileCsv,
   faPlus,
   faArrowDown,
-  faLock,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface PipelineToolbarProps {
@@ -22,8 +21,6 @@ interface PipelineToolbarProps {
   sets: LeadSet[];
   selectedSetId: string;
   canManageLeads: boolean;
-  isCurrentSetOwner?: boolean;
-  selectedSetCreator?: string;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
   onClearSelection: () => void;
@@ -42,8 +39,6 @@ export default function PipelineToolbar({
   sets,
   selectedSetId,
   canManageLeads,
-  isCurrentSetOwner = true,
-  selectedSetCreator = '',
   onSelectSet,
   onBulkDelete,
   onClearSelection,
@@ -144,15 +139,15 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={onCreateSetOpen}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              className="flex items-center gap-1 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
+                color: 'var(--color-primary)',
               }}
               title="Create New Set / Group"
             >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-secondary)]" />
+              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3" />
               <span className="hidden sm:inline">New Set</span>
             </button>
 
@@ -161,15 +156,15 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onSetDetailsOpen}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--color-primary)',
                 }}
-                title={isCurrentSetOwner ? 'View Set Details & Rename' : 'View Set Details (Read Only)'}
+                title="View Set Details & Rename"
               >
-                <FontAwesomeIcon icon={isCurrentSetOwner ? faGear : faLock} className="w-3 h-3 text-[var(--text-secondary)]" />
+                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} />
                 <span className="hidden sm:inline">Set Info</span>
               </button>
             )}
@@ -183,30 +178,13 @@ export default function PipelineToolbar({
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  color: isCurrentSetOwner ? 'var(--text-secondary)' : 'var(--text-muted)',
+                  color: 'var(--text-secondary)',
                 }}
-                title={isCurrentSetOwner ? 'Delete this Set' : 'Cannot delete set belonging to another user'}
+                title="Delete this Set"
               >
                 <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
                 <span className="hidden sm:inline">Delete Set</span>
               </button>
-            )}
-
-            {/* Read-Only Badge when viewing another user's set */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && !isCurrentSetOwner && (
-              <div
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-md)] text-[11px] font-semibold border"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
-                }}
-                title={`Created by ${selectedSetCreator || 'another user'}. You can view the data, but cannot edit or delete.`}
-              >
-                <FontAwesomeIcon icon={faLock} className="w-2.5 h-2.5 text-amber-500" />
-                <span className="hidden md:inline">View-Only</span>
-                <span className="text-[10px] opacity-75">({selectedSetCreator || 'Other User'})</span>
-              </div>
             )}
           </div>
         )}
@@ -264,8 +242,8 @@ export default function PipelineToolbar({
           )}
         </div>
 
-        {/* Add Lead — Split Dropdown (Only when set is owned by current user or in all/unassigned view) */}
-        {canManageLeads && isCurrentSetOwner && (
+        {/* Add Lead — Split Dropdown */}
+        {canManageLeads && (
           <div ref={addLeadDropdownRef} className="relative">
             <input
               ref={bulkImportInputRef}
@@ -278,11 +256,8 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-              className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all hover:brightness-105 shadow-sm"
-              style={{
-                backgroundColor: 'var(--btn-primary-bg)',
-                color: 'var(--btn-primary-text)',
-              }}
+              className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
+              style={{ backgroundColor: 'var(--color-primary)' }}
             >
               <span>Add Lead</span>
             </button>

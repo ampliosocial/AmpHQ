@@ -164,13 +164,12 @@ export default function PipelineFilterBar({
                 style={{
                   backgroundColor: isActive ? 'var(--color-primary-subtle)' : 'transparent',
                   color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                  border: isActive ? '1px solid var(--color-primary)' : '1px solid transparent',
                   fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                 }}
               >
                 <span>{tab.label}</span>
                 <span
-                  className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                  className="rounded-full px-1.5 py-0.1 text-[9px]"
                   style={{
                     backgroundColor: isActive ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
                     color: isActive ? '#ffffff' : 'var(--text-muted)',

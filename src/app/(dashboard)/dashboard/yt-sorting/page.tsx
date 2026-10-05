@@ -9,7 +9,6 @@ export default async function YtSortingPage() {
 
   const userRole = profile?.role || 'agency_owner';
   const currentUserName = profile?.full_name?.trim() || '';
-  const currentUserId = profile?.id || '';
 
   return (
     <YtSortingView
@@ -18,7 +17,6 @@ export default async function YtSortingPage() {
       currentUserRole={userRole}
       editorsList={editors}
       currentUserName={currentUserName}
-      currentUserId={currentUserId}
     />
   );
 }

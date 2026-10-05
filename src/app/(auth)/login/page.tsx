@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { loginAction } from '@/actions/auth';
+import { APP_CONFIG } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faLock, faUser, faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 
@@ -32,7 +33,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Clean Header */}
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">AmpHQ</h1>
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">{APP_CONFIG.name}</h1>
           <p className="text-[var(--text-secondary)] text-xs mt-1">Sign in to your workspace</p>
         </div>
 

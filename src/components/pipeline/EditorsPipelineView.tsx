@@ -14,7 +14,6 @@ import CreateSetModal from '@/components/pipeline/CreateSetModal';
 import SetDetailsModal from '@/components/pipeline/SetDetailsModal';
 import LeadNotesModal from '@/components/pipeline/LeadNotesModal';
 import LeadLinksModal from '@/components/pipeline/LeadLinksModal';
-import DuplicateConfirmModal from '@/components/pipeline/DuplicateConfirmModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -25,7 +24,6 @@ interface EditorsPipelineViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
-  currentUserId?: string;
 }
 
 export default function EditorsPipelineView({
@@ -33,7 +31,6 @@ export default function EditorsPipelineView({
   initialSets = [],
   currentUserRole = 'editor',
   currentUserName,
-  currentUserId,
 }: EditorsPipelineViewProps) {
   const {
     guests,
@@ -57,8 +54,6 @@ export default function EditorsPipelineView({
     dismissToast,
     confirmModalConfig,
     setConfirmModalConfig,
-    duplicateModalConfig,
-    setDuplicateModalConfig,
     handleCreateSet,
     handleUpdateSet,
     handleDeleteSet,
@@ -77,9 +72,6 @@ export default function EditorsPipelineView({
     metrics,
     canManageLeads,
     isReadOnlyEditorTable,
-    canEditGuest,
-    isCurrentSetOwner,
-    selectedSetCreator,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -87,7 +79,6 @@ export default function EditorsPipelineView({
     isEditorPipeline: true,
     pipelineType: 'lead',
     currentUserName,
-    currentUserId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -199,8 +190,6 @@ export default function EditorsPipelineView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
-        isCurrentSetOwner={isCurrentSetOwner}
-        selectedSetCreator={selectedSetCreator}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -248,7 +237,6 @@ export default function EditorsPipelineView({
         isEditorView={true}
         isReadOnlyEditorTable={isReadOnlyEditorTable}
         canManageLeads={canManageLeads}
-        canEditGuest={canEditGuest}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -304,7 +292,6 @@ export default function EditorsPipelineView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
-          isOwner={isCurrentSetOwner}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -356,16 +343,6 @@ export default function EditorsPipelineView({
         cancelText={confirmModalConfig.cancelText}
         onConfirm={confirmModalConfig.onConfirm}
         actions={confirmModalConfig.actions}
-      />
-
-      {/* Duplicate Leads Confirmation Modal */}
-      <DuplicateConfirmModal
-        isOpen={duplicateModalConfig.isOpen}
-        onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
-        duplicates={duplicateModalConfig.duplicates}
-        totalParsed={duplicateModalConfig.totalParsed}
-        onConfirmYes={duplicateModalConfig.onConfirmYes}
-        onConfirmNo={duplicateModalConfig.onConfirmNo}
       />
 
       {/* Toast Notification */}
