@@ -27,6 +27,8 @@ interface PipelineFilterBarProps {
   onIcpChange: (icp: string) => void;
   potentialFilter: string;
   onPotentialChange: (potential: string) => void;
+  tierFilter?: string;
+  onTierChange?: (tier: string) => void;
   currentPage: number;
   totalPages: number;
   onPrevPage: () => void;
@@ -49,6 +51,8 @@ export default function PipelineFilterBar({
   onIcpChange,
   potentialFilter,
   onPotentialChange,
+  tierFilter = 'all',
+  onTierChange = () => {},
   currentPage,
   totalPages,
   onPrevPage,
@@ -73,17 +77,24 @@ export default function PipelineFilterBar({
                   ? allGuests.filter((g) => !g.set_id)
                   : allGuests.filter((g) => g.set_id === selectedSetId);
 
+            const tierTabs = [
+              { value: 'A', label: 'Tier A • Podcast', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
+              { value: 'B', label: 'Tier B • Long Form', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)' },
+              { value: 'C', label: 'Tier C • Others', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
+              { value: 'unclassified', label: 'Unclassified', color: 'var(--text-muted)', bg: 'var(--bg-app)' },
+            ];
+
             return (
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {/* Masterlist (Set-scoped list) */}
                 <button
                   type="button"
-                  onClick={() => onPotentialChange('all')}
+                  onClick={() => onTierChange('all')}
                   className="h-6 sm:h-7 flex items-center gap-1.5 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
                   style={{
-                    backgroundColor: potentialFilter === 'all' ? 'var(--color-primary-subtle)' : 'transparent',
-                    color: potentialFilter === 'all' ? 'var(--color-primary)' : 'var(--text-secondary)',
-                    border: potentialFilter === 'all' ? '1px solid var(--color-primary)' : '1px solid transparent',
+                    backgroundColor: tierFilter === 'all' ? 'var(--color-primary-subtle)' : 'transparent',
+                    color: tierFilter === 'all' ? 'var(--color-primary)' : 'var(--text-secondary)',
+                    border: tierFilter === 'all' ? '1px solid var(--color-primary)' : '1px solid transparent',
                     fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                   }}
                   title={`Masterlist - Show all leads in current set (${setScoped.length})`}
@@ -92,8 +103,8 @@ export default function PipelineFilterBar({
                   <span
                     className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
                     style={{
-                      backgroundColor: potentialFilter === 'all' ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
-                      color: potentialFilter === 'all' ? '#ffffff' : 'var(--text-muted)',
+                      backgroundColor: tierFilter === 'all' ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
+                      color: tierFilter === 'all' ? '#ffffff' : 'var(--text-muted)',
                     }}
                   >
                     {setScoped.length}
@@ -102,38 +113,42 @@ export default function PipelineFilterBar({
 
                 <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-0.5" />
 
-                {/* 4 Potential Options with dynamic set-scoped counts */}
-                {POTENTIAL_OPTIONS.map((pot) => {
-                  const isActive = potentialFilter === pot.value;
-                  const potCount = setScoped.filter((g) => (g.potential || 'unmapped') === pot.value).length;
+                {/* 4 Classification Tier Tabs with dynamic set-scoped counts */}
+                {tierTabs.map((tier) => {
+                  const isActive = tierFilter === tier.value;
+                  const tierCount = setScoped.filter((g) => {
+                    const t = g.yt_classification?.tier;
+                    if (tier.value === 'unclassified') return !t;
+                    return t === tier.value;
+                  }).length;
 
                   return (
                     <button
-                      key={pot.value}
+                      key={tier.value}
                       type="button"
-                      onClick={() => onPotentialChange(isActive ? 'all' : pot.value)}
+                      onClick={() => onTierChange(isActive ? 'all' : tier.value)}
                       className="h-6 sm:h-7 flex items-center gap-1.5 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
                       style={{
-                        backgroundColor: isActive ? pot.bg || 'var(--color-primary-subtle)' : 'transparent',
-                        color: isActive ? pot.color || 'var(--color-primary)' : 'var(--text-secondary)',
-                        border: isActive ? `1px solid ${pot.color || 'var(--color-primary)'}` : '1px solid transparent',
+                        backgroundColor: isActive ? tier.bg || 'var(--color-primary-subtle)' : 'transparent',
+                        color: isActive ? tier.color || 'var(--color-primary)' : 'var(--text-secondary)',
+                        border: isActive ? `1px solid ${tier.color || 'var(--color-primary)'}` : '1px solid transparent',
                         fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                       }}
-                      title={`Filter by ${pot.label} (${potCount})`}
+                      title={`Filter by ${tier.label} (${tierCount})`}
                     >
                       <span
                         className="w-1.5 h-1.5 rounded-full"
-                        style={{ backgroundColor: pot.color || 'var(--text-secondary)' }}
+                        style={{ backgroundColor: tier.color || 'var(--text-secondary)' }}
                       />
-                      <span>{pot.label}</span>
+                      <span>{tier.label}</span>
                       <span
                         className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
                         style={{
-                          backgroundColor: isActive ? (pot.color || 'var(--color-primary)') : 'var(--bg-surface-hover)',
+                          backgroundColor: isActive ? (tier.color || 'var(--color-primary)') : 'var(--bg-surface-hover)',
                           color: isActive ? '#ffffff' : 'var(--text-muted)',
                         }}
                       >
-                        {potCount}
+                        {tierCount}
                       </span>
                     </button>
                   );

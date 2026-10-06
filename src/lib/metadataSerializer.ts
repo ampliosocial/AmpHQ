@@ -3,6 +3,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   linkedin_touches: string[];
   pipeline_type: 'lead' | 'yt_sorting' | string;
   potential: 'good' | 'special_case' | 'bad' | string;
+  yt_classification?: import('@/types/crm').YtClassificationResult;
   raw_data?: Record<string, string>;
   cleanNotes: string;
 } {
@@ -10,6 +11,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   let linkedin_touches: string[] = Array.isArray(row.linkedin_touches) ? row.linkedin_touches : [];
   let pipeline_type = typeof row.pipeline_type === 'string' ? row.pipeline_type : 'lead';
   let potential = typeof row.potential === 'string' ? row.potential : 'unmapped';
+  let yt_classification = row.yt_classification && typeof row.yt_classification === 'object'
+    ? (row.yt_classification as import('@/types/crm').YtClassificationResult)
+    : undefined;
   let raw_data = row.raw_data && typeof row.raw_data === 'object' ? (row.raw_data as Record<string, string>) : undefined;
   let cleanNotes = typeof row.notes === 'string' ? row.notes : '';
 
@@ -32,6 +36,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
         if (meta.potential && !row.potential) {
           potential = String(meta.potential);
         }
+        if (meta.yt_classification && !row.yt_classification) {
+          yt_classification = meta.yt_classification;
+        }
         if (meta.raw_data && !row.raw_data) {
           raw_data = meta.raw_data;
         }
@@ -42,7 +49,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     }
   }
 
-  return { linkedin_status, linkedin_touches, pipeline_type, potential, raw_data, cleanNotes };
+  return { linkedin_status, linkedin_touches, pipeline_type, potential, yt_classification, raw_data, cleanNotes };
 }
 
 export function injectGuestMetadata(
@@ -51,7 +58,8 @@ export function injectGuestMetadata(
   currentLinkedinTouches: string[] | undefined,
   currentPipelineType: string | undefined,
   currentPotential: string | undefined,
-  currentRawData: Record<string, string> | undefined
+  currentRawData: Record<string, string> | undefined,
+  currentYtClassification?: import('@/types/crm').YtClassificationResult
 ): string {
   let baseNotes = notes || '';
   let meta: {
@@ -59,6 +67,7 @@ export function injectGuestMetadata(
     linkedin_touches?: string[];
     pipeline_type?: string;
     potential?: string;
+    yt_classification?: import('@/types/crm').YtClassificationResult;
     raw_data?: Record<string, string>;
   } = {};
 
@@ -85,6 +94,9 @@ export function injectGuestMetadata(
   }
   if (currentPotential !== undefined) {
     meta.potential = currentPotential;
+  }
+  if (currentYtClassification !== undefined) {
+    meta.yt_classification = currentYtClassification;
   }
   if (currentRawData !== undefined) {
     meta.raw_data = currentRawData;

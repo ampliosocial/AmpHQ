@@ -59,16 +59,22 @@ export function buildPipelineExportData({
         }
       });
 
-      const filteredRawKeys = rawKeys.filter((h) => h.toLowerCase() !== 'potential');
-      const headersToExport = [...filteredRawKeys, 'Potential'];
+      const filteredRawKeys = rawKeys.filter((h) => !['potential', 'tier', 'verdict', 'score', 'reasons'].includes(h.toLowerCase()));
+      const headersToExport = [...filteredRawKeys, 'AI Tier', 'AI Verdict', 'Podcast Score', 'Classification Reasons', 'Potential'];
 
       ytHeaders = headersToExport;
       ytDataRows = exportTargets.map((g) => {
         const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
+        const ytClass = g.yt_classification;
         return headersToExport.map((colHeader) => {
           if (colHeader === 'Potential' || colHeader.toLowerCase() === 'potential') {
             return potLabel;
           }
+          if (colHeader === 'AI Tier') return ytClass?.tier ? `Tier ${ytClass.tier}` : ytClass ? 'Other' : 'Unclassified';
+          if (colHeader === 'AI Verdict') return ytClass?.verdict || '';
+          if (colHeader === 'Podcast Score') return ytClass?.score !== undefined ? ytClass.score : '';
+          if (colHeader === 'Classification Reasons') return ytClass?.reasons || '';
+
           if (g.raw_data && g.raw_data[colHeader] !== undefined) {
             return g.raw_data[colHeader];
           }
@@ -82,14 +88,19 @@ export function buildPipelineExportData({
         });
       });
     } else {
-      ytHeaders = ['Company', 'Website', 'YouTube', 'LinkedIn', 'Potential'];
+      ytHeaders = ['Company', 'Website', 'YouTube', 'LinkedIn', 'AI Tier', 'AI Verdict', 'Podcast Score', 'Classification Reasons', 'Potential'];
       ytDataRows = exportTargets.map((g) => {
         const potLabel = POTENTIAL_OPTIONS.find((p) => p.value === (g.potential || 'unmapped'))?.label || 'Unmapped';
+        const ytClass = g.yt_classification;
         return [
           g.company || g.name || '',
           g.website || '',
           g.youtube || '',
           g.linkedin || '',
+          ytClass?.tier ? `Tier ${ytClass.tier}` : ytClass ? 'Other' : 'Unclassified',
+          ytClass?.verdict || '',
+          ytClass?.score !== undefined ? ytClass.score : '',
+          ytClass?.reasons || '',
           potLabel,
         ];
       });

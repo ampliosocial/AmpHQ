@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ICP_TIERS, OUTREACH_CHANNELS, POTENTIAL_OPTIONS, sanitizeUrlValue } from '@/lib/constants';
+import { ICP_TIERS, OUTREACH_CHANNELS, POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, sanitizeUrlValue } from '@/lib/constants';
 import { LeadSchema, LeadFormValues } from '@/features/pipeline/schema';
 import {
   Dialog,
@@ -38,12 +38,13 @@ export default function AddLeadModal({
   onSubmit,
 }: AddLeadModalProps) {
   const defaultSetId = activeSetId && activeSetId !== 'all' && activeSetId !== 'unassigned' ? activeSetId : '';
+  const [selectedClassification, setSelectedClassification] = useState('unclassified');
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<LeadFormValues>({
@@ -64,13 +65,13 @@ export default function AddLeadModal({
     },
   });
 
-  const selectedSetId = watch('set_id');
-  const selectedIcp = watch('icp_tier');
-  const selectedOutreach = watch('outreach_channel');
-  const selectedPotential = watch('potential');
+  const selectedSetId = useWatch({ control, name: 'set_id' });
+  const selectedIcp = useWatch({ control, name: 'icp_tier' });
+  const selectedOutreach = useWatch({ control, name: 'outreach_channel' });
+  const selectedPotential = useWatch({ control, name: 'potential' });
 
   const onFormSubmit = async (data: LeadFormValues) => {
-    const sanitizedData = {
+    const sanitizedData: Record<string, unknown> = {
       ...data,
       website: sanitizeUrlValue(data.website),
       youtube: sanitizeUrlValue(data.youtube),
@@ -78,8 +79,26 @@ export default function AddLeadModal({
       episode_link: sanitizeUrlValue(data.episode_link),
     };
 
+    if (isYtSorting && selectedClassification && selectedClassification !== 'unclassified') {
+      sanitizedData.yt_classification = {
+        channelId: '',
+        title: data.company || data.name || '',
+        uploadRhythm: 'Active',
+        medianMinutes: 30,
+        shortCount: 0,
+        longCount: 10,
+        score: 80,
+        signals: ['Manual classification'],
+        reasons: 'Manually selected on creation',
+        classifiedAt: new Date().toISOString(),
+        tier: selectedClassification === 'other' ? '' : selectedClassification,
+        verdict: selectedClassification === 'A' ? 'podcast' : selectedClassification === 'B' ? 'series' : selectedClassification === 'C' ? 'longform' : 'other',
+      };
+    }
+
     await onSubmit(sanitizedData);
     reset();
+    setSelectedClassification('unclassified');
     onClose();
   };
 
@@ -194,18 +213,34 @@ export default function AddLeadModal({
           )}
 
           {isYtSorting ? (
-            <div>
-              <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                Potential
-              </label>
-              <CustomDropdown
-                value={selectedPotential || 'good'}
-                options={POTENTIAL_OPTIONS}
-                isStatus={true}
-                onChange={(val) => setValue('potential', val as 'unmapped' | 'good' | 'special_case' | 'bad')}
-                size="md"
-                className="w-full"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
+                  Classification
+                </label>
+                <CustomDropdown
+                  value={selectedClassification || 'unclassified'}
+                  options={CLASSIFICATION_SELECT_OPTIONS}
+                  isStatus={true}
+                  onChange={(val) => setSelectedClassification(val)}
+                  size="md"
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
+                  Potential
+                </label>
+                <CustomDropdown
+                  value={selectedPotential || 'unmapped'}
+                  options={POTENTIAL_OPTIONS}
+                  isStatus={true}
+                  onChange={(val) => setValue('potential', val as 'unmapped' | 'good' | 'special_case' | 'bad')}
+                  size="md"
+                  className="w-full"
+                />
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

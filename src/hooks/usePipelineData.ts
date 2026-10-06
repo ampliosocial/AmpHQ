@@ -125,6 +125,7 @@ export function usePipelineData({
   const [statusFilter, setStatusFilter] = useState('all');
   const [icpFilter, setIcpFilter] = useState('all');
   const [potentialFilter, setPotentialFilter] = useState('all');
+  const [tierFilter, setTierFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
@@ -249,6 +250,16 @@ export function usePipelineData({
       if (isYtSorting && potentialFilter !== 'all' && (guest.potential || 'unmapped') !== potentialFilter) {
         return false;
       }
+      if (isYtSorting && tierFilter !== 'all') {
+        const guestTier = guest.yt_classification?.tier;
+        if (tierFilter === 'unclassified') {
+          if (guest.yt_classification && guestTier) {
+            return false;
+          }
+        } else if (guestTier !== tierFilter) {
+          return false;
+        }
+      }
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesName = guest.name.toLowerCase().includes(query);
@@ -263,11 +274,11 @@ export function usePipelineData({
       }
       return true;
     });
-  }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, isYtSorting, searchQuery]);
+  }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, tierFilter, isYtSorting, searchQuery]);
 
   // Reset current page when filters change
-  const [filterSignature, setFilterSignature] = useState(() => `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${searchQuery}`);
-  const currentFilterSignature = `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${searchQuery}`;
+  const [filterSignature, setFilterSignature] = useState(() => `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}`);
+  const currentFilterSignature = `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}`;
   if (currentFilterSignature !== filterSignature) {
     setFilterSignature(currentFilterSignature);
     setCurrentPage(1);
@@ -352,25 +363,11 @@ export function usePipelineData({
     setConfirmModalConfig({
       isOpen: true,
       title: `Delete Set "${targetSet.set_name}"`,
-      message: `How would you like to handle leads in this set? You can either delete the set and all of its leads, or delete only the set while keeping the leads unassigned.${extraNote}`,
-      type: 'warning',
-      actions: [
-        {
-          label: 'Cancel',
-          onClick: () => { },
-          variant: 'secondary',
-        },
-        {
-          label: 'Keep Leads (Unassign)',
-          onClick: () => executeDeleteSet(setId, false),
-          variant: 'primary',
-        },
-        {
-          label: 'Delete Set & Leads',
-          onClick: () => executeDeleteSet(setId, true),
-          variant: 'danger',
-        },
-      ],
+      message: `Are you sure you want to delete this set and all its associated leads? This action cannot be undone.${extraNote}`,
+      type: 'danger',
+      confirmText: 'Delete Set & Leads',
+      cancelText: 'Cancel',
+      onConfirm: () => executeDeleteSet(setId, true),
     });
   };
 
@@ -836,7 +833,8 @@ export function usePipelineData({
       message: file ? `Creating set "${setName}" and importing leads...` : `Creating lead set "${setName}"...`,
     });
     try {
-      const res = await createLeadSetAction(setName, creatorName, nextSetNumber, pipelineType);
+      const finalCreator = creatorName?.trim() || currentUserName || undefined;
+      const res = await createLeadSetAction(setName, finalCreator, nextSetNumber, pipelineType);
       if (res.success && res.data) {
         const newSet = res.data as LeadSet;
         setSets((prev) => [newSet, ...prev]);
@@ -1032,6 +1030,8 @@ export function usePipelineData({
     setIcpFilter,
     potentialFilter,
     setPotentialFilter,
+    tierFilter,
+    setTierFilter,
     selectedIds,
     setSelectedIds,
     currentPage,

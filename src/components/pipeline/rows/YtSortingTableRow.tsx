@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Guest } from '@/types/crm';
-import { POTENTIAL_OPTIONS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
+import { POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
 import CustomDropdown from '../CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -124,6 +124,39 @@ function YtSortingTableRowComponent({
         </div>
       </td>
 
+      {/* Classification (Tier Dropdown) */}
+      <td className="py-1.5 px-1 sm:px-2">
+        <CustomDropdown
+          value={guest.yt_classification?.tier || 'unclassified'}
+          options={CLASSIFICATION_SELECT_OPTIONS}
+          isStatus={true}
+          onChange={(val) => {
+            if (val === 'unclassified') {
+              onUpdateField(guest.id, 'yt_classification', undefined);
+            } else {
+              const updatedClassification = {
+                ...(guest.yt_classification || {
+                  channelId: '',
+                  title: guest.company || guest.name || '',
+                  uploadRhythm: 'Active',
+                  medianMinutes: 30,
+                  shortCount: 0,
+                  longCount: 10,
+                  score: 80,
+                  signals: ['Manual classification'],
+                  reasons: 'Manually classified by user',
+                  classifiedAt: new Date().toISOString(),
+                }),
+                tier: val as 'A' | 'B' | 'C' | '',
+                verdict: val === 'A' ? 'podcast' : val === 'B' ? 'long_form' : 'other',
+              };
+              onUpdateField(guest.id, 'yt_classification', updatedClassification);
+            }
+          }}
+          width="135px"
+        />
+      </td>
+
       {/* Potential (Dropdown) */}
       <td className="py-1.5 px-1 sm:px-2">
         <CustomDropdown
@@ -138,10 +171,11 @@ function YtSortingTableRowComponent({
       <td className="py-1.5 px-1 sm:px-2">
         <div
           onClick={() => onEditNotes(guest)}
-          className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
+          className="flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
           style={{
-            width: '210px',
-            maxWidth: '210px',
+            width: '100%',
+            minWidth: '320px',
+            maxWidth: '420px',
             backgroundColor: guest.notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
             borderColor: 'var(--border-subtle)',
           }}

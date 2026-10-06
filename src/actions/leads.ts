@@ -49,6 +49,7 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lea
       ...(g as unknown as Guest),
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       notes: meta.cleanNotes,
@@ -90,7 +91,8 @@ export async function createGuestAction(
       guestData.linkedin_touches || [],
       targetPipelineType,
       guestData.potential || 'unmapped',
-      guestData.raw_data
+      guestData.raw_data,
+      guestData.yt_classification
     );
 
     const insertPayload: Record<string, unknown> = {
@@ -135,6 +137,7 @@ export async function createGuestAction(
       ...data,
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
@@ -223,12 +226,22 @@ export async function updateGuestAction(
     updatedFields.pipeline_type !== undefined ? updatedFields.pipeline_type : currentMeta.pipeline_type;
   const newPotential =
     updatedFields.potential !== undefined ? updatedFields.potential : currentMeta.potential;
+  const newYtClassification =
+    updatedFields.yt_classification !== undefined ? updatedFields.yt_classification : currentMeta.yt_classification;
   const newRawData =
     updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
   const rawNotes =
     updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
-  const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential, newRawData);
+  const serializedNotes = injectGuestMetadata(
+    rawNotes,
+    newLinkedinStatus,
+    newLinkedinTouches,
+    newPipelineType,
+    newPotential,
+    newRawData,
+    newYtClassification
+  );
 
   // Prepare safe payload removing unsupported columns from direct DB update if they don't exist
   const safePayload: Record<string, unknown> = {
@@ -240,6 +253,7 @@ export async function updateGuestAction(
   delete safePayload.linkedin_touches;
   delete safePayload.pipeline_type;
   delete safePayload.potential;
+  delete safePayload.yt_classification;
   delete safePayload.raw_data;
 
   const { data, error } = await supabase
@@ -260,6 +274,7 @@ export async function updateGuestAction(
     ...data,
     pipeline_type: resultMeta.pipeline_type,
     potential: resultMeta.potential,
+    yt_classification: resultMeta.yt_classification,
     linkedin_status: resultMeta.linkedin_status,
     linkedin_touches: resultMeta.linkedin_touches,
     raw_data: resultMeta.raw_data,
@@ -416,6 +431,7 @@ export async function bulkUpdateGuestsAction(
     updatedFields.linkedin_touches !== undefined ||
     updatedFields.pipeline_type !== undefined ||
     updatedFields.potential !== undefined ||
+    updatedFields.yt_classification !== undefined ||
     updatedFields.raw_data !== undefined ||
     updatedFields.notes !== undefined
   ) {
@@ -435,12 +451,22 @@ export async function bulkUpdateGuestsAction(
         updatedFields.pipeline_type !== undefined ? updatedFields.pipeline_type : currentMeta.pipeline_type;
       const newPotential =
         updatedFields.potential !== undefined ? updatedFields.potential : currentMeta.potential;
+      const newYtClassification =
+        updatedFields.yt_classification !== undefined ? updatedFields.yt_classification : currentMeta.yt_classification;
       const newRawData =
         updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
       const rawNotes =
         updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
-      const serializedNotes = injectGuestMetadata(rawNotes, newLinkedinStatus, newLinkedinTouches, newPipelineType, newPotential, newRawData);
+      const serializedNotes = injectGuestMetadata(
+        rawNotes,
+        newLinkedinStatus,
+        newLinkedinTouches,
+        newPipelineType,
+        newPotential,
+        newRawData,
+        newYtClassification
+      );
 
       const safePayload: Record<string, unknown> = {
         ...updatedFields,
@@ -451,6 +477,7 @@ export async function bulkUpdateGuestsAction(
       delete safePayload.linkedin_touches;
       delete safePayload.pipeline_type;
       delete safePayload.potential;
+      delete safePayload.yt_classification;
       delete safePayload.raw_data;
 
       await supabase
@@ -468,6 +495,7 @@ export async function bulkUpdateGuestsAction(
     delete safePayload.linkedin_touches;
     delete safePayload.pipeline_type;
     delete safePayload.potential;
+    delete safePayload.yt_classification;
 
     const { error } = await supabase
       .from('guests')
@@ -520,7 +548,8 @@ export async function bulkImportGuestsAction(
       g.linkedin_touches || [],
       itemPipelineType,
       g.potential || 'unmapped',
-      g.raw_data
+      g.raw_data,
+      g.yt_classification
     );
     const baseTime = Date.now();
     return {
@@ -566,6 +595,7 @@ export async function bulkImportGuestsAction(
       ...(g as unknown as Guest),
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
@@ -581,4 +611,84 @@ export async function bulkImportGuestsAction(
     data: cleanData,
     updatedSetTime: updatedSetTime || undefined,
   };
+}
+
+/**
+ * Restore exact original potentials from CSV mapping
+ */
+export async function restoreLeadsFromMappingCsvAction(
+  csvContent: string
+): Promise<{ success: boolean; restoredCount: number; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, restoredCount: 0, error: 'Unauthorized' };
+
+  const profile = await getOrCreateProfile(supabase, user);
+  if (!profile?.agency_id) return { success: false, restoredCount: 0, error: 'No agency found' };
+
+  const lines = csvContent.trim().split('\n');
+  if (lines.length <= 1) return { success: false, restoredCount: 0, error: 'No data rows in CSV' };
+
+  const mapping = new Map<string, string>();
+
+  // Parse CSV rows: "Company","Website","YouTube","LinkedIn","Potential"
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    // Simple CSV parse with quotes
+    const cols = line.match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)?.map((col) => {
+      let clean = col.replace(/^,/, '').trim();
+      if (clean.startsWith('"') && clean.endsWith('"')) {
+        clean = clean.substring(1, clean.length - 1).replace(/""/g, '"');
+      }
+      return clean;
+    }) || [];
+
+    const company = cols[0]?.trim();
+    const potentialRaw = (cols[4] || cols[cols.length - 1])?.trim().toLowerCase();
+
+    let potential = 'unmapped';
+    if (potentialRaw === 'good') potential = 'good';
+    else if (potentialRaw === 'bad') potential = 'bad';
+    else if (potentialRaw === 'special_case' || potentialRaw === 'special case') potential = 'special_case';
+    else if (potentialRaw === 'unmapped') potential = 'unmapped';
+
+    if (company) {
+      mapping.set(company.toLowerCase(), potential);
+    }
+  }
+
+  const { data: guests, error } = await supabase
+    .from('guests')
+    .select('id, company, name, notes')
+    .eq('agency_id', profile.agency_id);
+
+  if (error || !guests) return { success: false, restoredCount: 0, error: error?.message || 'Failed to fetch' };
+
+  let restoredCount = 0;
+  for (const g of guests) {
+    const compKey = (g.company || g.name || '').trim().toLowerCase();
+    const matchedPotential = mapping.get(compKey);
+
+    if (matchedPotential !== undefined) {
+      const meta = extractGuestMetadata(g);
+      const serializedNotes = injectGuestMetadata(
+        meta.cleanNotes,
+        meta.linkedin_status,
+        meta.linkedin_touches,
+        meta.pipeline_type,
+        matchedPotential,
+        meta.raw_data,
+        meta.yt_classification
+      );
+      await supabase
+        .from('guests')
+        .update({ notes: serializedNotes, updated_at: new Date().toISOString() })
+        .eq('id', g.id);
+      restoredCount++;
+    }
+  }
+
+  revalidatePath('/dashboard/yt-sorting');
+  return { success: true, restoredCount };
 }

@@ -60,10 +60,40 @@ export interface Guest {
   assigned_name?: string | null;
   pipeline_type?: 'lead' | 'yt_sorting' | string;
   potential?: 'unmapped' | 'good' | 'special_case' | 'bad' | string;
+  yt_classification?: YtClassificationResult;
   raw_data?: Record<string, string>;
   created_by?: string;
   created_at: string;
   updated_at: string;
+}
+
+export type YtTier = 'A' | 'B' | 'C' | '';
+export type YtVerdict =
+  | 'podcast'
+  | 'podcast_mixed'
+  | 'webinar_series'
+  | 'long_form'
+  | 'other'
+  | 'shorts_only'
+  | 'no_videos'
+  | 'unresolved';
+
+export interface YtClassificationResult {
+  channelId: string;
+  tier: YtTier;
+  verdict: YtVerdict;
+  score: number;
+  reasons: string;
+  medianMinutes: number;
+  pct20MinPlus: number;
+  pct40MinPlus: number;
+  uploadRhythm: string;
+  daysSinceLastUpload: number;
+  uploadsLast30d: number;
+  subscribers: number;
+  country?: string;
+  sampleTitles?: string;
+  classifiedAt?: string;
 }
 
 export interface ChangeRequest {

@@ -82,45 +82,46 @@ export default function PipelineTable({
               </th>
               {isYtSorting ? (
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[140px] sm:w-[22%]">Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]">Socials</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[125px] min-w-[125px]">Potential</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[230px] min-w-[230px]">Notes</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]">Actions</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[130px] sm:w-[20%]" style={{ color: 'var(--color-table-title)' }}>Company</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Socials</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[140px] min-w-[140px]" style={{ color: 'var(--color-table-title)' }}>Classification</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[125px] min-w-[125px]" style={{ color: 'var(--color-table-title)' }}>Potential</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[340px] min-w-[320px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>Actions</th>
                 </>
               ) : (
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell">Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Name</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">Designation</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell">Email</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold">Socials</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell" style={{ color: 'var(--color-table-title)' }}>Company</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Name</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell" style={{ color: 'var(--color-table-title)' }}>Designation</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell" style={{ color: 'var(--color-table-title)' }}>Email</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Socials</th>
                   {!isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold hidden xl:table-cell">ICP Tier</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold hidden xl:table-cell" style={{ color: 'var(--color-table-title)' }}>ICP Tier</th>
                   )}
                   {!isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell">Strategy</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold hidden lg:table-cell" style={{ color: 'var(--color-table-title)' }}>Strategy</th>
                   )}
                   {isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold">Assigned</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Assigned</th>
                   )}
                   {isEditorView ? (
-                    <th className="py-2 px-1 sm:px-2 font-bold">Edit Status</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Edit Status</th>
                   ) : (
-                    <th className="py-2 px-1 sm:px-2 font-bold">Mail Status</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Mail Status</th>
                   )}
                   {!isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell">LinkedIn Status</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold hidden md:table-cell" style={{ color: 'var(--color-table-title)' }}>LinkedIn Status</th>
                   )}
                   {!isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold">Follow-ups</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Follow-ups</th>
                   )}
                   {isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold">Links</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold" style={{ color: 'var(--color-table-title)' }}>Links</th>
                   )}
-                  <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell">Notes</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold hidden sm:table-cell" style={{ color: 'var(--color-table-title)' }}>Notes</th>
                   {!isEditorView && (
-                    <th className="py-2 px-1 sm:px-2 font-bold text-right">Actions</th>
+                    <th className="py-2 px-1 sm:px-2 font-bold text-right" style={{ color: 'var(--color-table-title)' }}>Actions</th>
                   )}
                 </>
               )}

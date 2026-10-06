@@ -86,6 +86,7 @@ export async function getPipelineInitialDataAction(
       ...(g as unknown as Guest),
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       notes: meta.cleanNotes,

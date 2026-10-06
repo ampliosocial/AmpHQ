@@ -2,35 +2,44 @@
 
 @layer base {
   :root {
-    /* Brand Tokens (Primary Accent) */
-    --color-primary: #2a56e8;
-    --color-primary-hover: #2244b8;
-    --color-primary-subtle: #eef2ff;
-    --text-brand: #2a56e8;
+    /* Exact Requested Design Tokens */
+    --color-navbar-sidebar: #2e3e4f;
+    --color-bg-main: #ffffff;
+    --color-card: #f6f8fa;
+    --color-card-active: #415a76;
+    --color-text-nav: #f6f8fa;
+    --color-text-main: #2e3e4f;
+    --color-primary: #19a200;
+    --color-button-text: #f6f8fa;
+    --color-secondary: #19a200;
+    --color-border: #e3e4ed;
+    --color-table-title: #000000;
+
+    /* Semantic Compatibility Mappings */
+    --bg-app: var(--color-bg-main);
+    --bg-surface: var(--color-card);
+    --bg-surface-hover: #eef1f5;
     
-    /* Layout & Surface Backgrounds */
-    --bg-app: #f4f5f8;
-    --bg-surface: #ffffff;
-    --bg-surface-hover: #f9fafb;
+    --border-subtle: var(--color-border);
+    --border-focus: var(--color-primary);
     
-    /* Borders (Only subtle, soft borders) */
-    --border-subtle: #e2e8f0;
-    --border-focus: #2a56e8;
+    --text-primary: var(--color-text-main);
+    --text-secondary: #4a5c6e;
+    --text-muted: #7e8d9d;
+    --text-brand: var(--color-primary);
+
+    --color-primary-hover: #158500;
+    --color-primary-subtle: rgba(25, 162, 0, 0.12);
+
+    /* Primary & Secondary Buttons */
+    --btn-primary-bg: var(--color-primary);
+    --btn-primary-text: var(--color-button-text);
+    --btn-primary-hover: #158500;
     
-    /* Typography */
-    --text-primary: #0a0a0c;
-    --text-secondary: #4b5563;
-    --text-muted: #9ca3af;
-    
-    /* Primary Button */
-    --btn-primary-bg: #2a56e8;
-    --btn-primary-text: #ffffff;
-    --btn-primary-hover: #2244b8;
-    
-    /* Secondary Button */
-    --btn-secondary-bg: #ffffff;
-    --btn-secondary-border: #d1d5db;
-    --btn-secondary-hover: #f3f4f6;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-border: var(--color-secondary);
+    --btn-secondary-text: var(--color-secondary);
+    --btn-secondary-hover: rgba(25, 162, 0, 0.08);
 
     /* Spacing */
     --space-1: 0.25rem;  /* 4px */
@@ -67,10 +76,10 @@
     --radius-full: 9999px;
 
     /* Elevation Shadows */
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.12);
-    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.20);
+    --shadow-sm: 0 1px 2px 0 rgba(46, 62, 79, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(46, 62, 79, 0.08);
+    --shadow-lg: 0 10px 15px -3px rgba(46, 62, 79, 0.12);
+    --shadow-xl: 0 20px 25px -5px rgba(46, 62, 79, 0.20);
   }
 }
 
@@ -177,6 +186,37 @@ body {
   animation: toastSlideOutRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Modal <-> Minimized Morph Animations (Smooth size, position & opacity morph without scale) */
+@keyframes morphToModal {
+  0% {
+    opacity: 0.2;
+    transform: translate(calc(50vw - 120px), calc(50vh - 80px));
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes morphToToast {
+  0% {
+    opacity: 0.2;
+    transform: translate(calc(-50vw + 120px), calc(-50vh + 80px));
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+.animate-morph-modal {
+  animation: morphToModal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-morph-toast {
+  animation: morphToToast 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Spinner Animation Utility */
 @keyframes spin {
   from {
@@ -190,4 +230,5 @@ body {
 .animate-spin {
   animation: spin 0.75s linear infinite !important;
 }
+
 

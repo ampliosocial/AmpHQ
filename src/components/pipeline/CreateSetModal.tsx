@@ -7,6 +7,7 @@ import { faXmark, faLayerGroup, faPlus, faFileCsv, faFileExcel, faUpload, faTras
 interface CreateSetModalProps {
   isOpen: boolean;
   nextSetNumber: number;
+  creatorName?: string;
   onClose: () => void;
   onSubmit: (setName: string, creatorName?: string, file?: File) => Promise<void>;
 }
@@ -14,11 +15,11 @@ interface CreateSetModalProps {
 export default function CreateSetModal({
   isOpen,
   nextSetNumber,
+  creatorName,
   onClose,
   onSubmit,
 }: CreateSetModalProps) {
   const [setName, setSetName] = useState('');
-  const [creatorName, setCreatorName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,10 +51,9 @@ export default function CreateSetModal({
 
     setLoading(true);
     try {
-      await onSubmit(finalName, creatorName.trim() || undefined, selectedFile || undefined);
+      await onSubmit(finalName, creatorName, selectedFile || undefined);
       setSelectedFile(null);
       setSetName('');
-      setCreatorName('');
       onClose();
     } finally {
       setLoading(false);
@@ -106,7 +106,7 @@ export default function CreateSetModal({
         <form onSubmit={handleSubmit} className="p-4 space-y-3">
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Set Name
+              Set Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -125,20 +125,19 @@ export default function CreateSetModal({
 
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Created By
+              Creator
             </label>
-            <input
-              type="text"
-              value={creatorName}
-              onChange={(e) => setCreatorName(e.target.value)}
-              placeholder="Enter creator name"
-              className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1"
+            <div
+              className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] flex items-center justify-between opacity-85"
               style={{
                 backgroundColor: 'var(--bg-app)',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
-            />
+            >
+              <span className="font-medium">{creatorName || 'Current Account'}</span>
+              <span className="text-[10px] text-[var(--text-muted)] font-mono">(Account)</span>
+            </div>
           </div>
 
           {/* Import Leads into this Set */}

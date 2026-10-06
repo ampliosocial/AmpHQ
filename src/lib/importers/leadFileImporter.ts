@@ -91,6 +91,12 @@ export async function parseLeadFile(
     let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
     let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
     let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
+    const potentialColIdx = headerRow.findIndex((h) => h === 'potential' || h.includes('potential'));
+    const potentialRaw = potentialColIdx !== -1 ? String(r[potentialColIdx] || '').trim().toLowerCase() : 'unmapped';
+    let potential: 'unmapped' | 'good' | 'special_case' | 'bad' = 'unmapped';
+    if (potentialRaw === 'good') potential = 'good';
+    else if (potentialRaw === 'bad') potential = 'bad';
+    else if (potentialRaw === 'special_case' || potentialRaw === 'special case') potential = 'special_case';
 
     // YouTube Sorting pipeline
     if (pipelineType === 'yt_sorting') {
@@ -127,7 +133,7 @@ export async function parseLeadFile(
         outreach_channel: 'unmapped',
         role: '',
         status: 'new',
-        potential: 'unmapped',
+        potential: potential,
         notes: '',
         touches: [],
         raw_data: rowRawData,

@@ -42,3 +42,20 @@ export function isDue(touches: string[] = [], status: string): boolean {
   const days = (Date.now() - new Date(l).getTime()) / 86400000;
   return days >= gap;
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatDate(dateString?: string | null): string {
+  if (!dateString) return '—';
+  try {
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return '—';
+    const month = MONTHS[d.getUTCMonth()];
+    const day = d.getUTCDate();
+    const year = d.getUTCFullYear();
+    return `${month} ${day}, ${year}`;
+  } catch {
+    return '—';
+  }
+}
+

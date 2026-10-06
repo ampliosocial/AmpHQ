@@ -153,24 +153,29 @@ export default function EditorsPipelineView({
 
   return (
     <div className="space-y-4 w-full min-w-0 relative">
-      {/* Centered Loading Overlay */}
+      {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-150 pointer-events-none">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 pointer-events-auto select-none">
           <div
-            className="p-4 rounded-full border shadow-2xl flex items-center justify-center animate-in zoom-in-95 duration-150"
+            className="p-5 rounded-2xl border shadow-2xl flex flex-col items-center gap-3 animate-in zoom-in-95 duration-150 max-w-sm text-center mx-4"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
-              boxShadow: '0 12px 36px -4px rgba(0, 0, 0, 0.3)',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
             }}
           >
             <div
-              className="w-9 h-9 rounded-full border-[3px] border-t-transparent animate-spin"
+              className="w-10 h-10 rounded-full border-[3px] border-t-transparent animate-spin"
               style={{
                 borderColor: 'var(--border-subtle)',
                 borderTopColor: 'var(--color-primary)',
               }}
             />
+            {loadingOperation.message && (
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {loadingOperation.message}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -282,6 +287,7 @@ export default function EditorsPipelineView({
       <CreateSetModal
         isOpen={isCreateSetModalOpen}
         nextSetNumber={nextSetNumber}
+        creatorName={currentUserName}
         onClose={() => setIsCreateSetModalOpen(false)}
         onSubmit={handleCreateSet}
       />

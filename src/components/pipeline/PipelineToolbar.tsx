@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { LeadSet } from '@/types/crm';
 import CustomDropdown from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -17,10 +17,11 @@ import {
 
 interface PipelineToolbarProps {
   selectedIds: string[];
-  totalLeadsCount: number;
+  totalLeadsCount?: number;
   sets: LeadSet[];
   selectedSetId: string;
   canManageLeads: boolean;
+  isYtSorting?: boolean;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
   onClearSelection: () => void;
@@ -31,14 +32,15 @@ interface PipelineToolbarProps {
   onExportCSV: () => void;
   onAddSingleLead: () => void;
   onBulkImportFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onClassifyChannels?: () => void;
 }
 
 export default function PipelineToolbar({
   selectedIds,
-  totalLeadsCount,
   sets,
   selectedSetId,
   canManageLeads,
+  isYtSorting = false,
   onSelectSet,
   onBulkDelete,
   onClearSelection,
@@ -49,12 +51,27 @@ export default function PipelineToolbar({
   onExportCSV,
   onAddSingleLead,
   onBulkImportFile,
+  onClassifyChannels,
 }: PipelineToolbarProps) {
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
   const [isAddLeadDropdownOpen, setIsAddLeadDropdownOpen] = useState(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
   const addLeadDropdownRef = useRef<HTMLDivElement>(null);
   const bulkImportInputRef = useRef<HTMLInputElement>(null);
+
+  const recentSetsOptions = useMemo(() => {
+    // Sort sets descending by created_at or set_number
+    const sortedSets = [...sets].sort((a, b) => {
+      if (a.created_at && b.created_at) {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+      return (b.set_number || 0) - (a.set_number || 0);
+    });
+    return sortedSets.slice(0, 5).map((s) => ({
+      value: s.id,
+      label: s.set_name || `Set #${s.set_number}`,
+    }));
+  }, [sets]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -124,30 +141,24 @@ export default function PipelineToolbar({
           <div className="flex items-center gap-1.5">
             <CustomDropdown
               value={selectedSetId}
-              options={[
-                { value: 'all', label: `All Sets (${totalLeadsCount})` },
-                { value: 'unassigned', label: 'Unassigned Leads' },
-                ...sets.map((s) => ({
-                  value: s.id,
-                  label: `${s.set_name}`,
-                })),
-              ]}
+              options={recentSetsOptions}
+              placeholder="Recent Sets"
               onChange={(val) => onSelectSet(val)}
-              width="clamp(120px, 10vw, 160px)"
+              width="clamp(130px, 11vw, 170px)"
             />
 
             <button
               type="button"
               onClick={onCreateSetOpen}
-              className="flex items-center gap-1 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+              className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
-                backgroundColor: 'var(--bg-surface)',
+                backgroundColor: 'transparent',
                 borderColor: 'var(--border-subtle)',
-                color: 'var(--color-primary)',
+                color: 'var(--text-primary)',
               }}
               title="Create New Set / Group"
             >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3" />
+              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
               <span className="hidden sm:inline">New Set</span>
             </button>
 
@@ -156,15 +167,15 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onSetDetailsOpen}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--color-primary-subtle)]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                 style={{
-                  backgroundColor: 'var(--bg-surface)',
+                  backgroundColor: 'transparent',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--color-primary)',
+                  color: 'var(--text-primary)',
                 }}
                 title="View Set Details & Rename"
               >
-                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} />
+                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
                 <span className="hidden sm:inline">Set Info</span>
               </button>
             )}
@@ -174,31 +185,108 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={() => onDeleteSet(selectedSetId)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                 style={{
-                  backgroundColor: 'var(--bg-surface)',
+                  backgroundColor: 'transparent',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-secondary)',
                 }}
                 title="Delete this Set"
               >
-                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
+                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
                 <span className="hidden sm:inline">Delete Set</span>
               </button>
             )}
           </div>
         )}
 
-        {/* Export Dropdown */}
+        {/* AI Channel Classifier & New Set Actions (YT Sorting mode only) */}
+        {isYtSorting && (
+          <div className="flex items-center gap-1.5">
+            {onClassifyChannels && (
+              <button
+                type="button"
+                onClick={onClassifyChannels}
+                className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                style={{
+                  backgroundColor: 'transparent',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title={selectedIds.length > 0 ? `Classify ${selectedIds.length} selected channels with YouTube API` : 'Classify channels in active view / set'}
+              >
+                <span>{selectedIds.length > 0 ? `Classify (${selectedIds.length})` : 'Classify'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Add Lead — Secondary Split Dropdown */}
+        {canManageLeads && (
+          <div ref={addLeadDropdownRef} className="relative">
+            <input
+              ref={bulkImportInputRef}
+              type="file"
+              accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+              onChange={onBulkImportFile}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
+              className="flex items-center justify-center px-3.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)]"
+              style={{
+                backgroundColor: 'transparent',
+                borderColor: 'var(--color-secondary)',
+                color: 'var(--color-secondary)',
+              }}
+            >
+              <span>Add Lead</span>
+            </button>
+
+            {isAddLeadDropdownOpen && (
+              <div
+                className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-xl)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => { onAddSingleLead(); setIsAddLeadDropdownOpen(false); }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
+                  <span>Single Lead</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
+                  <span>Bulk Import</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Export Dropdown (Primary Button Styling - Positioned to the right) */}
         <div ref={exportDropdownRef} className="relative">
           <button
             type="button"
             onClick={() => setIsExportDropdownOpen((prev) => !prev)}
-            className="flex items-center justify-center px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+            className="flex items-center justify-center px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-all hover:opacity-90"
             style={{
-              backgroundColor: selectedIds.length > 0 ? 'var(--color-primary-subtle)' : 'var(--bg-surface)',
-              borderColor: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--border-subtle)',
-              color: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--text-secondary)',
+              backgroundColor: 'var(--color-primary)',
+              color: 'var(--color-button-text)',
             }}
             title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
           >
@@ -241,59 +329,6 @@ export default function PipelineToolbar({
             </div>
           )}
         </div>
-
-        {/* Add Lead — Split Dropdown */}
-        {canManageLeads && (
-          <div ref={addLeadDropdownRef} className="relative">
-            <input
-              ref={bulkImportInputRef}
-              type="file"
-              accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-              onChange={onBulkImportFile}
-              className="hidden"
-            />
-
-            <button
-              type="button"
-              onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-              className="flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold text-white cursor-pointer transition-all hover:brightness-110 shadow-sm"
-              style={{ backgroundColor: 'var(--color-primary)' }}
-            >
-              <span>Add Lead</span>
-            </button>
-
-            {isAddLeadDropdownOpen && (
-              <div
-                className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  boxShadow: 'var(--shadow-xl)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => { onAddSingleLead(); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
-                  <span>Single Lead</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
-                  <span>Bulk Import</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
