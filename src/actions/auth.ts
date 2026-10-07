@@ -60,7 +60,11 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 
       if (matchedUser?.email) {
         authEmail = matchedUser.email;
+      } else {
+        authEmail = normalizeAuthIdentifier(authEmail);
       }
+    } else {
+      authEmail = normalizeAuthIdentifier(authEmail);
     }
   }
 

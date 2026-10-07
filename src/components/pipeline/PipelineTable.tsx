@@ -3,7 +3,6 @@
 import React from 'react';
 import { Guest } from '@/types/crm';
 import { YtSortingTableRow } from './rows/YtSortingTableRow';
-import { OutreachTableRow } from './rows/OutreachTableRow';
 import { CompanyTableRow, CompanyGroup } from './rows/CompanyTableRow';
 import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { PeopleTableRow } from './rows/PeopleTableRow';

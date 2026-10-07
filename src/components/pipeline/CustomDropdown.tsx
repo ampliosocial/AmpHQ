@@ -166,9 +166,9 @@ export default function CustomDropdown({
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,
-              width: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
-              minWidth: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
-              maxWidth: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
+              width: minMenuWidth || (coords.buttonWidth ? `${coords.buttonWidth}px` : undefined),
+              minWidth: minMenuWidth || (coords.buttonWidth ? `${coords.buttonWidth}px` : undefined),
+              maxWidth: coords.buttonWidth ? `${Math.max(coords.buttonWidth, minMenuWidth ? parseInt(minMenuWidth, 10) || 0 : 0)}px` : undefined,
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
             }}

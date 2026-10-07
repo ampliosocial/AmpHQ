@@ -16,7 +16,6 @@ import {
   faTrashCan,
   faAddressCard,
   faEnvelope,
-  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -69,7 +68,6 @@ function CompanyTableRowComponent({
     linkedin,
     people,
     primaryLead,
-    pocName,
     icp_tier,
     outreach_channel,
     status,

@@ -11,9 +11,6 @@ import {
   faEye,
   faEyeSlash,
   faArrowRight,
-  faShieldHalved,
-  faBolt,
-  faChartLine,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function LoginPage() {
