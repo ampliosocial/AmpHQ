@@ -36,7 +36,7 @@ export default function SetLibraryView({
   initialSets,
   initialGuests,
   pipelineType,
-  pipelineHref = '/dashboard/yt-sorting',
+  pipelineHref = '/yt-sorting',
   currentUserName,
 }: SetLibraryViewProps) {
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
@@ -44,6 +44,19 @@ export default function SetLibraryView({
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<LeadSet | null>(null);
+
+  const handleOpenSet = (setId: string) => {
+    try {
+      const storageKey =
+        pipelineType === 'yt_sorting'
+          ? 'amphq_yt_sorting_selected_set_id'
+          : 'amphq_selected_set_id';
+      localStorage.setItem(storageKey, setId);
+      window.dispatchEvent(new Event('amphq_storage_change'));
+    } catch {
+      // Ignore
+    }
+  };
 
   const [confirmModalConfig, setConfirmModalConfig] = useState<{
     isOpen: boolean;
@@ -153,6 +166,18 @@ export default function SetLibraryView({
         return g.status === 'ongoing' || g.status === 'edited';
       })
     );
+    try {
+      const storageKey =
+        pipelineType === 'yt_sorting'
+          ? 'amphq_yt_sorting_selected_set_id'
+          : 'amphq_selected_set_id';
+      if (localStorage.getItem(storageKey) === setId) {
+        localStorage.setItem(storageKey, 'all');
+        window.dispatchEvent(new Event('amphq_storage_change'));
+      }
+    } catch {
+      // Ignore
+    }
     await deleteLeadSetAction(setId, true);
   };
 
@@ -315,6 +340,7 @@ export default function SetLibraryView({
                       <td className="py-1.5 px-1 sm:px-2">
                         <Link
                           href={`${pipelineHref}?set=${set.id}`}
+                          onClick={() => handleOpenSet(set.id)}
                           className="font-bold text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-flex items-center gap-1.5"
                           title="Open set in table view"
                         >
@@ -381,6 +407,7 @@ export default function SetLibraryView({
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`${pipelineHref}?set=${set.id}`}
+                            onClick={() => handleOpenSet(set.id)}
                             className="flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all hover:bg-[var(--color-primary)] hover:text-white cursor-pointer"
                             style={{
                               backgroundColor: 'var(--color-primary-subtle)',

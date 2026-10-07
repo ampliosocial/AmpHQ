@@ -54,9 +54,8 @@ export default function DashboardSidebar({
 
   return (
     <aside
-      className={`fixed top-0 left-0 bottom-0 z-30 flex flex-col transition-[width] duration-300 ease-in-out select-none p-3 ${
-        mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
-      }`}
+      className={`fixed top-0 left-0 bottom-0 z-30 flex flex-col transition-[width] duration-300 ease-in-out select-none p-3 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
+        }`}
       style={{
         width: collapsed ? '64px' : '240px',
         backgroundColor: 'var(--color-navbar-sidebar)',

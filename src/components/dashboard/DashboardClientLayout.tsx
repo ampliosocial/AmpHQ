@@ -59,9 +59,8 @@ export default function DashboardClientLayout({
 
       {/* Fixed Floating Operational Container Area */}
       <div
-        className={`flex-1 flex flex-col h-screen min-w-0 w-full transition-all duration-300 ease-in-out ${
-          collapsed ? 'md:pl-[64px]' : 'md:pl-[240px]'
-        } pl-0 p-3`}
+        className={`flex-1 flex flex-col h-screen min-w-0 w-full transition-all duration-300 ease-in-out ${collapsed ? 'md:pl-[64px]' : 'md:pl-[240px]'
+          } pl-0 p-3`}
       >
         {/* Floating Operational Stage Container (Fixed Outer Shell) */}
         <div

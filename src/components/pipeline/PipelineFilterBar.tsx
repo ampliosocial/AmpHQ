@@ -59,7 +59,7 @@ export default function PipelineFilterBar({
   potentialFilter,
   onPotentialChange,
   tierFilter = 'all',
-  onTierChange = () => {},
+  onTierChange = () => { },
   currentPage,
   totalPages,
   onPrevPage,

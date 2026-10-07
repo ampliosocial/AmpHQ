@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition, useMemo, useRef, useSyncExternalStore, useCallback } from 'react';
+import React, { useState, useEffect, useTransition, useMemo, useRef, useSyncExternalStore, useCallback } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import {
   createGuestAction,
@@ -28,6 +28,7 @@ export interface UsePipelineOptions {
   isEditorPipeline?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
+  initialSetId?: string;
 }
 
 export function usePipelineData({
@@ -37,6 +38,7 @@ export function usePipelineData({
   isEditorPipeline = false,
   pipelineType = 'lead',
   currentUserName,
+  initialSetId,
 }: UsePipelineOptions) {
   const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isYtSorting = pipelineType === 'yt_sorting';
@@ -95,21 +97,30 @@ export function usePipelineData({
   const subscribeToStorage = useCallback((callback: () => void) => {
     window.addEventListener('storage', callback);
     window.addEventListener('amphq_storage_change', callback);
+    window.addEventListener('popstate', callback);
     return () => {
       window.removeEventListener('storage', callback);
       window.removeEventListener('amphq_storage_change', callback);
+      window.removeEventListener('popstate', callback);
     };
   }, []);
 
   const getClientSnapshot = useCallback(() => {
     try {
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const setFromUrl = urlParams.get('set');
+        if (setFromUrl) {
+          return setFromUrl;
+        }
+      }
       return localStorage.getItem(storageKey) || 'all';
     } catch {
       return 'all';
     }
   }, [storageKey]);
 
-  const getServerSnapshot = useCallback(() => 'all', []);
+  const getServerSnapshot = useCallback(() => initialSetId || 'all', [initialSetId]);
 
   const storedSetId = useSyncExternalStore(
     subscribeToStorage,
@@ -117,7 +128,13 @@ export function usePipelineData({
     getServerSnapshot
   );
 
-  const [localSelectedSetId, setLocalSelectedSetId] = useState<string | null>(null);
+  const [localSelectedSetId, setLocalSelectedSetId] = useState<string | null>(initialSetId ?? null);
+  const [prevInitialSetId, setPrevInitialSetId] = useState<string | undefined>(initialSetId);
+  if (initialSetId !== prevInitialSetId) {
+    setPrevInitialSetId(initialSetId);
+    setLocalSelectedSetId(initialSetId ?? null);
+  }
+
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
 
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
@@ -129,6 +146,70 @@ export function usePipelineData({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
+
+  const handleSelectSet = useCallback((newSetId: string) => {
+    startTransition(() => {
+      setLocalSelectedSetId(newSetId);
+    });
+    try {
+      localStorage.setItem(storageKey, newSetId);
+      window.dispatchEvent(new Event('amphq_storage_change'));
+    } catch {
+      // Ignore
+    }
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (newSetId === 'all') {
+        url.searchParams.delete('set');
+      } else {
+        url.searchParams.set('set', newSetId);
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, [storageKey, startTransition]);
+
+  // Sync initialSetId to localStorage and window storage events
+  useEffect(() => {
+    if (initialSetId) {
+      try {
+        localStorage.setItem(storageKey, initialSetId);
+        window.dispatchEvent(new Event('amphq_storage_change'));
+      } catch {
+        // Ignore
+      }
+    }
+  }, [initialSetId, storageKey]);
+
+  // Handle browser back/forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const setFromUrl = urlParams.get('set');
+      if (setFromUrl) {
+        startTransition(() => {
+          setLocalSelectedSetId(setFromUrl);
+        });
+      } else {
+        const stored = localStorage.getItem(storageKey) || 'all';
+        startTransition(() => {
+          setLocalSelectedSetId(stored);
+        });
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [storageKey, startTransition]);
+
+  // Fallback protection: if selectedSetId is not 'all' or 'unassigned', ensure it exists in sets.
+  // If it does not exist (e.g. stale localStorage ID or deleted set), reset to 'all' so view is not empty.
+  useEffect(() => {
+    if (sets.length > 0 && selectedSetId !== 'all' && selectedSetId !== 'unassigned') {
+      const exists = sets.some((s) => s.id === selectedSetId);
+      if (!exists) {
+        handleSelectSet('all');
+      }
+    }
+  }, [sets, selectedSetId, handleSelectSet]);
 
   const [loadingOperation, setLoadingOperation] = useState<{
     type: 'import' | 'delete' | 'create_set';
@@ -161,18 +242,6 @@ export function usePipelineData({
     toastTimeoutRef.current = setTimeout(() => {
       dismissToast();
     }, 4000);
-  };
-
-  const handleSelectSet = (newSetId: string) => {
-    startTransition(() => {
-      setLocalSelectedSetId(newSetId);
-    });
-    try {
-      localStorage.setItem(storageKey, newSetId);
-      window.dispatchEvent(new Event('amphq_storage_change'));
-    } catch {
-      // Ignore
-    }
   };
 
   const handleTabChange = (newTab: string) => {

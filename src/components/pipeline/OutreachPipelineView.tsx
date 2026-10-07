@@ -29,6 +29,7 @@ interface LeadPipelineViewProps {
   showMetrics?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
+  initialSetId?: string;
 }
 
 export default function LeadPipelineView({
@@ -39,6 +40,7 @@ export default function LeadPipelineView({
   showMetrics = true,
   pipelineType = 'lead',
   currentUserName,
+  initialSetId,
 }: LeadPipelineViewProps) {
   const {
     guests,
@@ -95,6 +97,7 @@ export default function LeadPipelineView({
     isEditorPipeline,
     pipelineType,
     currentUserName,
+    initialSetId,
   });
 
   // Sub-tab view state: 'company' | 'people'

@@ -4,7 +4,14 @@ import YtSortingView from '@/components/pipeline/YtSortingView';
 
 export const dynamic = 'force-dynamic';
 
-export default async function YtSortingPage() {
+interface PageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }> | { [key: string]: string | string[] | undefined };
+}
+
+export default async function YtSortingPage({ searchParams }: PageProps) {
+  const resolvedParams = (await Promise.resolve(searchParams)) || {};
+  const requestedSetId = typeof resolvedParams.set === 'string' ? resolvedParams.set : undefined;
+
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
 
   const userRole = profile?.role || 'agency_owner';
@@ -17,6 +24,7 @@ export default async function YtSortingPage() {
       currentUserRole={userRole}
       editorsList={editors}
       currentUserName={currentUserName}
+      initialSetId={requestedSetId}
     />
   );
 }

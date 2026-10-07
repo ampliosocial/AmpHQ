@@ -143,9 +143,8 @@ export default function LoginPage() {
                     }}
                     autoComplete="username webauthn"
                     placeholder="Enter your Username or Email"
-                    className={`w-full pl-10 pr-3.5 py-2.5 bg-[var(--bg-subtle)] border ${
-                      fieldErrors.username ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
-                    } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
+                    className={`w-full pl-10 pr-3.5 py-2.5 bg-[var(--bg-subtle)] border ${fieldErrors.username ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
+                      } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
                     style={{ color: 'var(--text-primary)' }}
                   />
                 </div>
@@ -153,9 +152,8 @@ export default function LoginPage() {
                 {/* Custom Tooltip Validation Message */}
                 {fieldErrors.username && (
                   <div
-                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${
-                      fadingOut.username ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
-                    }`}
+                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${fadingOut.username ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
+                      }`}
                   >
                     <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
                     <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
@@ -196,9 +194,8 @@ export default function LoginPage() {
                     }}
                     autoComplete="current-password"
                     placeholder="••••••••••••"
-                    className={`w-full pl-10 pr-10 py-2.5 bg-[var(--bg-subtle)] border ${
-                      fieldErrors.password ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
-                    } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
+                    className={`w-full pl-10 pr-10 py-2.5 bg-[var(--bg-subtle)] border ${fieldErrors.password ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
+                      } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
                     style={{ color: 'var(--text-primary)' }}
                   />
                   <button
@@ -216,9 +213,8 @@ export default function LoginPage() {
                 {/* Custom Tooltip Validation Message */}
                 {fieldErrors.password && (
                   <div
-                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${
-                      fadingOut.password ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
-                    }`}
+                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${fadingOut.password ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
+                      }`}
                   >
                     <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
                     <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
@@ -273,15 +269,15 @@ export default function LoginPage() {
         </div>
       </div>
 
-        {/* Right Side: Showcase Gradient Card (50% width - Top hover to bottom primary) */}
-        <div className="hidden lg:flex w-full lg:w-1/2 h-full p-4 lg:p-6 flex-col">
-          <div
-            className="w-full h-full rounded-[24px] relative overflow-hidden shadow-2xl"
-            style={{
-              background: 'linear-gradient(180deg, var(--color-primary-hover) 0%, var(--color-primary) 100%)',
-            }}
-          />
-        </div>
+      {/* Right Side: Showcase Gradient Card (50% width - Top hover to bottom primary) */}
+      <div className="hidden lg:flex w-full lg:w-1/2 h-full p-4 lg:p-6 flex-col">
+        <div
+          className="w-full h-full rounded-[24px] relative overflow-hidden shadow-2xl"
+          style={{
+            background: 'linear-gradient(180deg, var(--color-primary-hover) 0%, var(--color-primary) 100%)',
+          }}
+        />
+      </div>
     </div>
   );
 }

@@ -213,8 +213,8 @@ export default function PipelineMetricCards({
           <div
             key={idx}
             className={`border p-3 flex flex-col justify-between transition-all hover:shadow-xs ${isCompact
-                ? 'flex-1 min-w-[110px] max-w-[140px]'
-                : 'flex-1 min-w-[150px]'
+              ? 'flex-1 min-w-[110px] max-w-[140px]'
+              : 'flex-1 min-w-[150px]'
               }`}
             style={{
               backgroundColor: 'var(--bg-surface)',

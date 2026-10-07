@@ -2,111 +2,145 @@
 
 @layer base {
   :root {
-  /* ==========================================================================
+    /* ==========================================================================
      CANVAS & BASE SURFACES
      ========================================================================== */
-  --bg-main: #f5f7f9;          /* Main App / Page Background */
-  --bg-app: #f5f7f9;
-  --bg-surface: #ffffff;       /* Cards, Tables, Modals, Containers */
-  --color-card: #ffffff;
-  --bg-container: #ffffff;
-  
-  /* Elements residing ON white surfaces (dropdowns, bars, subtle buttons) */
-  --bg-subtle: #f5f7f9;        /* Input background, Table headers, Unselected tabs */
-  --bg-surface-hover: #eceff2; /* Slightly darker hover for elements on white */
+    --bg-main: #f5f7f9;
+    /* Main App / Page Background */
+    --bg-app: #f5f7f9;
+    --bg-surface: #ffffff;
+    /* Cards, Tables, Modals, Containers */
+    --color-card: #ffffff;
+    --bg-container: #ffffff;
 
-  /* ==========================================================================
+    /* Elements residing ON white surfaces (dropdowns, bars, subtle buttons) */
+    --bg-subtle: #f5f7f9;
+    /* Input background, Table headers, Unselected tabs */
+    --bg-surface-hover: #eceff2;
+    /* Slightly darker hover for elements on white */
+
+    /* ==========================================================================
      PRIMARY & SECONDARY ACTION ACCENTS (#19a200)
      ========================================================================== */
-  /* Primary Button / Active Button on Main BG */
-  --color-primary: #19a200;        /* Main Green Accent */
-  --btn-primary-bg: #19a200;
-  --color-card-active: #19a200;
-  --color-primary-hover: #158700;  /* Slightly darker green for hover states */
-  --text-on-primary: #ffffff;      /* White text on primary button */
-  --color-button-text: #ffffff;
+    /* Primary Button / Active Button on Main BG */
+    --color-primary: #19a200;
+    /* Main Green Accent */
+    --btn-primary-bg: #19a200;
+    --color-card-active: #19a200;
+    --color-primary-hover: #158700;
+    /* Slightly darker green for hover states */
+    --text-on-primary: #ffffff;
+    /* White text on primary button */
+    --color-button-text: #ffffff;
 
-  /* Secondary Button (Green border/tint with Green text) */
-  --btn-secondary-bg: rgba(25, 162, 0, 0.08); /* Light green tint background */
-  --btn-secondary-border: #19a200;            /* Green outline */
-  --btn-secondary-text: #19a200;              /* Green text */
-  --btn-secondary-hover-bg: rgba(25, 162, 0, 0.16);
+    /* Secondary Button (Green border/tint with Green text) */
+    --btn-secondary-bg: rgba(25, 162, 0, 0.08);
+    /* Light green tint background */
+    --btn-secondary-border: #19a200;
+    /* Green outline */
+    --btn-secondary-text: #19a200;
+    /* Green text */
+    --btn-secondary-hover-bg: rgba(25, 162, 0, 0.16);
 
-  /* Selected States & Highlights */
-  --color-primary-light: rgba(25, 162, 0, 0.10); /* Soft green tint for badges */
-  --color-row-selected: rgba(25, 162, 0, 0.06);  /* Soft green table row highlight */
-  --bg-row-selected: rgba(25, 162, 0, 0.06);
+    /* Selected States & Highlights */
+    --color-primary-light: rgba(25, 162, 0, 0.10);
+    /* Soft green tint for badges */
+    --color-row-selected: rgba(25, 162, 0, 0.06);
+    /* Soft green table row highlight */
+    --bg-row-selected: rgba(25, 162, 0, 0.06);
 
-  /* ==========================================================================
+    /* ==========================================================================
      TYPOGRAPHY & BORDERS
      ========================================================================== */
-  --text-primary: #181d27;         /* High-contrast slate charcoal for headings */
-  --color-text-main: #181d27;
-  --color-table-title: #181d27;
-  --text-secondary: #535862;       /* Body and muted text */
-  --color-text-nav: #535862;
-  --text-muted: #8f94a0;           /* Secondary labels and placeholders */
-  
-  --border-subtle: #e2e8f0;        /* Clean card and table divider strokes */
-  --color-border: #e2e8f0;
-  --border-focus: #19a200;
+    --text-primary: #181d27;
+    /* High-contrast slate charcoal for headings */
+    --color-text-main: #181d27;
+    --color-table-title: #181d27;
+    --text-secondary: #535862;
+    /* Body and muted text */
+    --color-text-nav: #535862;
+    --text-muted: #8f94a0;
+    /* Secondary labels and placeholders */
 
-  /* Status Tokens (Strictly in badges & small dots) */
-  --status-neutral: #78716c;
-  --status-info: #0284c7;
-  --status-warning: #d97706;
-  --status-success: #19a200;
-  --status-danger: #e11d48;
+    --border-subtle: #e2e8f0;
+    /* Clean card and table divider strokes */
+    --color-border: #e2e8f0;
+    --border-focus: #19a200;
 
-  /* Spacing */
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-12: 3rem;    /* 48px */
-  --space-16: 4rem;    /* 64px */
+    /* Status Tokens (Strictly in badges & small dots) */
+    --status-neutral: #78716c;
+    --status-info: #0284c7;
+    --status-warning: #d97706;
+    --status-success: #19a200;
+    --status-danger: #e11d48;
 
-  /* Font Sizes */
-  --text-xs: 0.75rem;   /* 12px */
-  --text-sm: 0.875rem;  /* 14px */
-  --text-base: 1rem;    /* 16px */
-  --text-lg: 1.125rem;  /* 18px */
-  --text-xl: 1.25rem;   /* 20px */
-  --text-2xl: 1.5rem;   /* 24px */
-  --text-3xl: 1.875rem; /* 30px */
-  --text-4xl: 2.25rem;  /* 36px */
+    /* Spacing */
+    --space-1: 0.25rem;
+    /* 4px */
+    --space-2: 0.5rem;
+    /* 8px */
+    --space-3: 0.75rem;
+    /* 12px */
+    --space-4: 1rem;
+    /* 16px */
+    --space-6: 1.5rem;
+    /* 24px */
+    --space-8: 2rem;
+    /* 32px */
+    --space-12: 3rem;
+    /* 48px */
+    --space-16: 4rem;
+    /* 64px */
 
-  /* Font Weights */
-  --font-regular: 400;
-  --font-medium: 500;
-  --font-semibold: 600;
-  --font-bold: 700;
-  --font-extrabold: 800;
+    /* Font Sizes */
+    --text-xs: 0.75rem;
+    /* 12px */
+    --text-sm: 0.875rem;
+    /* 14px */
+    --text-base: 1rem;
+    /* 16px */
+    --text-lg: 1.125rem;
+    /* 18px */
+    --text-xl: 1.25rem;
+    /* 20px */
+    --text-2xl: 1.5rem;
+    /* 24px */
+    --text-3xl: 1.875rem;
+    /* 30px */
+    --text-4xl: 2.25rem;
+    /* 36px */
 
-  /* Squircle Proportional Border Radius (iOS/Figma continuous curve ratios) */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 9px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 22px;
-  --radius-3xl: 28px;
-  --radius-full: 9999px;
+    /* Font Weights */
+    --font-regular: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+    --font-extrabold: 800;
 
-  /* Elevation Shadows (Completely Removed - Flat Crisp Aesthetic) */
-  --shadow-none: none;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
-  --shadow-xl: none;
-  --shadow-2xl: none;
+    /* Squircle Proportional Border Radius (iOS/Figma continuous curve ratios) */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 9px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-2xl: 22px;
+    --radius-3xl: 28px;
+    --radius-full: 9999px;
+
+    /* Elevation Shadows (Completely Removed - Flat Crisp Aesthetic) */
+    --shadow-none: none;
+    --shadow-xs: none;
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+    --shadow-xl: none;
+    --shadow-2xl: none;
   }
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   border-color: var(--border-subtle);
   box-shadow: none !important;
   text-shadow: none !important;
@@ -119,7 +153,9 @@
   }
 }
 
-.rounded-full, [class*="rounded-full"], [class*="animate-spin"] {
+.rounded-full,
+[class*="rounded-full"],
+[class*="animate-spin"] {
   corner-shape: round !important;
   border-radius: 9999px !important;
 }
@@ -174,6 +210,7 @@
   color: var(--text-on-primary);
   border: 1px solid transparent;
 }
+
 .btn-primary:hover {
   background-color: var(--color-primary-hover);
 }
@@ -184,6 +221,7 @@
   color: var(--btn-secondary-text);
   border: 1px solid var(--btn-secondary-border);
 }
+
 .btn-secondary:hover {
   background-color: var(--btn-secondary-hover-bg);
 }
@@ -194,6 +232,7 @@
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
 }
+
 .surface-control:hover {
   background-color: var(--bg-surface-hover);
 }
@@ -219,13 +258,16 @@ body {
   height: 6px;
   width: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--border-subtle);
   border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
@@ -323,6 +365,7 @@ body {
     transform: translateX(120%);
     opacity: 0;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -334,6 +377,7 @@ body {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(120%);
     opacity: 0;
@@ -354,6 +398,7 @@ body {
     opacity: 0.2;
     transform: translate(calc(50vw - 120px), calc(50vh - 80px));
   }
+
   100% {
     opacity: 1;
     transform: translate(0, 0);
@@ -365,6 +410,7 @@ body {
     opacity: 0.2;
     transform: translate(calc(-50vw + 120px), calc(-50vh + 80px));
   }
+
   100% {
     opacity: 1;
     transform: translate(0, 0);
@@ -384,6 +430,7 @@ body {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -399,6 +446,7 @@ body {
     opacity: 0;
     transform: translateY(-4px) scale(0.96);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -410,6 +458,7 @@ body {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+
   100% {
     opacity: 0;
     transform: translateY(-4px) scale(0.96);
@@ -423,5 +472,3 @@ body {
 .animate-tooltip-out {
   animation: tooltipFadeOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
-

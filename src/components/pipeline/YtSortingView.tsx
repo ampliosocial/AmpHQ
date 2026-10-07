@@ -25,6 +25,7 @@ interface YtSortingViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
+  initialSetId?: string;
 }
 
 export default function YtSortingView({
@@ -32,6 +33,7 @@ export default function YtSortingView({
   initialSets = [],
   currentUserRole = 'agency_owner',
   currentUserName,
+  initialSetId,
 }: YtSortingViewProps) {
   const {
     guests,
@@ -84,6 +86,7 @@ export default function YtSortingView({
     currentUserRole,
     pipelineType: 'yt_sorting',
     currentUserName,
+    initialSetId,
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -97,7 +100,9 @@ export default function YtSortingView({
       const params = new URLSearchParams(window.location.search);
       if (params.get('action') === 'new-set') {
         setIsCreateSetModalOpen(true);
-        window.history.replaceState({}, '', window.location.pathname);
+        params.delete('action');
+        const remainingQuery = params.toString() ? `?${params.toString()}` : '';
+        window.history.replaceState({}, '', `${window.location.pathname}${remainingQuery}`);
       }
     }
   }, []);

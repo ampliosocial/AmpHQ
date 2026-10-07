@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { LeadSet } from '@/types/crm';
-import CustomDropdown from './CustomDropdown';
+import CustomDropdown, { DropdownOption } from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faTrashCan,
@@ -59,18 +59,30 @@ export default function PipelineToolbar({
   const addLeadDropdownRef = useRef<HTMLDivElement>(null);
   const bulkImportInputRef = useRef<HTMLInputElement>(null);
 
-  const recentSetsOptions = useMemo(() => {
-    // Sort sets descending by created_at or set_number
+  const setDropdownOptions = useMemo(() => {
+    const list: DropdownOption[] = [
+      { value: 'all', label: 'All Leads' },
+      { value: 'unassigned', label: 'Unassigned Leads' },
+    ];
+
     const sortedSets = [...sets].sort((a, b) => {
+      if (b.set_number && a.set_number && b.set_number !== a.set_number) {
+        return b.set_number - a.set_number;
+      }
       if (a.created_at && b.created_at) {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
-      return (b.set_number || 0) - (a.set_number || 0);
+      return 0;
     });
-    return sortedSets.slice(0, 5).map((s) => ({
-      value: s.id,
-      label: s.set_name || `Set #${s.set_number}`,
-    }));
+
+    sortedSets.forEach((s) => {
+      list.push({
+        value: s.id,
+        label: s.set_name || `Set #${s.set_number}`,
+      });
+    });
+
+    return list;
   }, [sets]);
 
   useEffect(() => {
@@ -141,8 +153,8 @@ export default function PipelineToolbar({
           <div className="flex items-center gap-1.5">
             <CustomDropdown
               value={selectedSetId}
-              options={recentSetsOptions}
-              placeholder="Recent Sets"
+              options={setDropdownOptions}
+              placeholder="All Leads"
               onChange={(val) => onSelectSet(val)}
               width="clamp(130px, 11vw, 170px)"
             />

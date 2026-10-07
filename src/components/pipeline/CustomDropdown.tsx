@@ -41,7 +41,7 @@ export default function CustomDropdown({
 }: CustomDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = React.useSyncExternalStore(
-    () => () => {},
+    () => () => { },
     () => true,
     () => false
   );
@@ -56,12 +56,12 @@ export default function CustomDropdown({
       const rect = buttonRef.current.getBoundingClientRect();
       const menuHeight = 220; // approximate max height
       const spaceBelow = window.innerHeight - rect.bottom;
-      
+
       let top = rect.bottom + 4;
       if (spaceBelow < menuHeight && rect.top > menuHeight) {
         top = rect.top - menuHeight - 4;
       }
-      
+
       setCoords({
         top: Math.max(8, top),
         left: Math.max(8, rect.left),
@@ -127,15 +127,12 @@ export default function CustomDropdown({
         type="button"
         disabled={disabled}
         onClick={toggleDropdown}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${
-          disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
-        } ${
-          isMd ? 'px-3 py-2 text-xs' : 'px-2 sm:px-2.5 py-1'
-        } ${
-          isColored
+        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+          } ${isMd ? 'px-3 py-2 text-xs' : 'px-2 sm:px-2.5 py-1'
+          } ${isColored
             ? disabled ? '' : 'hover:brightness-95'
             : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--color-primary)]'
-        } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--color-primary)]' : ''} ${buttonClassName}`}
+          } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--color-primary)]' : ''} ${buttonClassName}`}
         style={{
           backgroundColor: isColored ? selectedOption.bg : isUnmapped ? 'var(--bg-subtle)' : 'var(--bg-subtle)',
           borderColor: isColored
@@ -186,11 +183,10 @@ export default function CustomDropdown({
                       key={opt.value}
                       type="button"
                       onClick={() => handleSelect(opt.value)}
-                      className={`w-full flex items-center px-3 py-2 text-xs font-medium text-left rounded-[var(--radius-md)] transition-all cursor-pointer ${
-                        isSelected
+                      className={`w-full flex items-center px-3 py-2 text-xs font-medium text-left rounded-[var(--radius-md)] transition-all cursor-pointer ${isSelected
                           ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold'
                           : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--color-primary)]'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2">
                         {opt.bg && opt.color && (
