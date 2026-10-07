@@ -281,28 +281,14 @@ export default function YtSortingView({
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
-        <div className="fixed inset-0 top-0 left-0 w-screen h-screen z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm pointer-events-auto select-none">
+        <div className="fixed inset-0 top-0 left-0 w-screen h-screen z-[99999] flex items-center justify-center bg-black/20 backdrop-blur-[2px] pointer-events-auto select-none">
           <div
-            className="p-5 rounded-2xl border shadow-2xl flex flex-col items-center gap-3 max-w-sm text-center mx-4"
+            className="w-9 h-9 rounded-full border-[2.5px] border-t-transparent animate-spin"
             style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.25)',
+              borderTopColor: 'var(--color-primary)',
             }}
-          >
-            <div
-              className="w-10 h-10 rounded-full border-[3px] border-t-transparent animate-spin"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                borderTopColor: 'var(--color-primary)',
-              }}
-            />
-            {loadingOperation.message && (
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                {loadingOperation.message}
-              </p>
-            )}
-          </div>
+          />
         </div>
       )}
 

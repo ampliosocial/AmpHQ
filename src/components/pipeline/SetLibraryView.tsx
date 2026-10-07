@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { LeadSet, Guest, UserRole } from '@/types/crm';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faFolderPlus,
   faTrashCan,
   faMagnifyingGlass,
   faPen,
@@ -276,8 +275,7 @@ export default function SetLibraryView({
             <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
               {filteredSets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-xs text-[var(--text-muted)]">
-                    <FontAwesomeIcon icon={faFolderPlus} className="w-6 h-6 mb-2 opacity-40 block mx-auto" />
+                  <td colSpan={7} className="py-12 px-4 text-center text-xs text-[var(--text-muted)]">
                     {searchQuery ? 'No sets match your search query.' : 'No sets created yet. Click "New Set" to create your first organized batch.'}
                   </td>
                 </tr>

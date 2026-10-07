@@ -8,6 +8,8 @@ import {
   faMagnifyingGlass,
   faChevronLeft,
   faChevronRight,
+  faBuilding,
+  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { Guest } from '@/types/crm';
 
@@ -33,6 +35,11 @@ interface PipelineFilterBarProps {
   totalPages: number;
   onPrevPage: () => void;
   onNextPage: () => void;
+  // Sub-tabs: 'company' | 'people'
+  subTab?: 'company' | 'people';
+  onSubTabChange?: (subTab: 'company' | 'people') => void;
+  companyCount?: number;
+  peopleCount?: number;
 }
 
 export default function PipelineFilterBar({
@@ -57,7 +64,13 @@ export default function PipelineFilterBar({
   totalPages,
   onPrevPage,
   onNextPage,
+  subTab = 'company',
+  onSubTabChange,
+  companyCount,
+  peopleCount,
 }: PipelineFilterBarProps) {
+  const showSubTabs = !isYtSorting;
+
   return (
     <div
       className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 p-2 border rounded-[var(--radius-lg)]"
@@ -66,8 +79,69 @@ export default function PipelineFilterBar({
         borderColor: 'var(--border-subtle)',
       }}
     >
-      {/* Strategy Tabs / Sorting Pipeline Indicator */}
-      <div className="flex items-center gap-1 overflow-x-auto min-w-0 py-0.5 no-scrollbar">
+      {/* Strategy Tabs / Sorting Pipeline Indicator / Company & People Sub-tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 py-0.5 no-scrollbar">
+        {/* Company & People Sub-tabs for Lead & Editor Pipeline */}
+        {showSubTabs && onSubTabChange && (
+          <>
+            <div className="flex items-center gap-1 p-0.5 rounded-[var(--radius-md)] bg-[var(--bg-app)] border border-[var(--border-subtle)] flex-none">
+              <button
+                type="button"
+                onClick={() => onSubTabChange('company')}
+                className="h-6 sm:h-7 flex items-center gap-1.5 px-2.5 text-[11px] font-bold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: subTab === 'company' ? 'var(--color-primary)' : 'transparent',
+                  color: subTab === 'company' ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
+                }}
+                title={`Company view (${companyCount !== undefined ? companyCount : '—'} companies)`}
+              >
+                <FontAwesomeIcon icon={faBuilding} className="w-2.5 h-2.5" />
+                <span>Company</span>
+                {companyCount !== undefined && (
+                  <span
+                    className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                    style={{
+                      backgroundColor: subTab === 'company' ? 'rgba(0, 0, 0, 0.15)' : 'var(--bg-surface-hover)',
+                      color: subTab === 'company' ? 'var(--color-button-text)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {companyCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSubTabChange('people')}
+                className="h-6 sm:h-7 flex items-center gap-1.5 px-2.5 text-[11px] font-bold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: subTab === 'people' ? 'var(--color-primary)' : 'transparent',
+                  color: subTab === 'people' ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
+                }}
+                title={`People view (${peopleCount !== undefined ? peopleCount : '—'} people)`}
+              >
+                <FontAwesomeIcon icon={faUsers} className="w-2.5 h-2.5" />
+                <span>People</span>
+                {peopleCount !== undefined && (
+                  <span
+                    className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                    style={{
+                      backgroundColor: subTab === 'people' ? 'rgba(0, 0, 0, 0.15)' : 'var(--bg-surface-hover)',
+                      color: subTab === 'people' ? 'var(--color-button-text)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {peopleCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-0.5 flex-none" />
+          </>
+        )}
+
         {isYtSorting ? (
           (() => {
             const setScoped =
@@ -156,8 +230,8 @@ export default function PipelineFilterBar({
               </div>
             );
           })()
-        ) : (
-          (isEditorView ? PIPELINE_TABS.filter((t) => t.value === 'sample') : PIPELINE_TABS).map((tab) => {
+        ) : isEditorView ? null : (
+          PIPELINE_TABS.map((tab) => {
             const isActive = activeTab === tab.value;
             const setScoped =
               selectedSetId === 'all'
@@ -177,8 +251,9 @@ export default function PipelineFilterBar({
                 onClick={() => onTabChange(tab.value)}
                 className="h-6 sm:h-7 flex items-center gap-1 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
                 style={{
-                  backgroundColor: isActive ? 'var(--color-primary-subtle)' : 'transparent',
+                  backgroundColor: isActive ? 'var(--color-primary-light)' : 'transparent',
                   color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
+                  border: isActive ? '1px solid var(--color-primary)' : '1px solid transparent',
                   fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                 }}
               >

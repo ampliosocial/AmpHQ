@@ -4,8 +4,8 @@ import SetLibraryView from '@/components/pipeline/SetLibraryView';
 
 export const dynamic = 'force-dynamic';
 
-export default async function YtSetLibraryPage() {
-  const { guests, sets, profile } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
+export default async function OutreachSetLibraryPage() {
+  const { guests, sets, profile } = await getPipelineInitialDataAction(undefined, 'lead');
 
   const userRole = profile?.role || 'agency_owner';
   const currentUserName = profile?.full_name?.trim() || '';
@@ -14,10 +14,10 @@ export default async function YtSetLibraryPage() {
     <SetLibraryView
       initialSets={sets}
       initialGuests={guests}
-      pipelineType="yt_sorting"
-      title="YT Sorting • Set Library"
-      description="Manage, create, and organize batch sets for YouTube channel sorting and classification"
-      pipelineHref="/dashboard/yt-sorting"
+      pipelineType="lead"
+      title="Outreach • Set Library"
+      description="Manage, create, and organize prospect sets and email/LinkedIn outreach batches"
+      pipelineHref="/pipeline"
       currentUserRole={userRole}
       currentUserName={currentUserName}
     />

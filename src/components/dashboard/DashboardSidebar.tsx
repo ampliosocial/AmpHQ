@@ -35,17 +35,17 @@ export default function DashboardSidebar({
 }: SidebarProps) {
   const pathname = usePathname();
 
-  const isYtSortingSetLibraryActive = pathname === '/dashboard/yt-sorting/sets';
-  const isPipelineSetLibraryActive = pathname === '/dashboard/pipeline/sets';
+  const isYtSortingSetLibraryActive = pathname === '/yt-sorting/sets';
+  const isPipelineSetLibraryActive = pathname === '/pipeline/sets';
 
-  const isPipelineActive = pathname === '/dashboard/pipeline' && !isPipelineSetLibraryActive;
-  const isEditorsActive = pathname === '/dashboard/editors';
+  const isPipelineActive = pathname === '/pipeline' && !isPipelineSetLibraryActive;
+  const isEditorsActive = pathname === '/editors';
   const isOutreachActive = isPipelineActive || isEditorsActive || isPipelineSetLibraryActive;
   // Accordion open/close state for Outreach menu
   const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
 
-  const isYtSortingActive = pathname === '/dashboard/yt-sorting' && !isYtSortingSetLibraryActive;
+  const isYtSortingActive = pathname === '/yt-sorting' && !isYtSortingSetLibraryActive;
   const isClassifyActive = isYtSortingActive || isYtSortingSetLibraryActive;
   const [classifyOpenOverride, setClassifyOpenOverride] = useState<boolean | null>(null);
   const classifyOpen = classifyOpenOverride ?? (isClassifyActive ? true : true);
@@ -54,33 +54,23 @@ export default function DashboardSidebar({
 
   return (
     <aside
-      className={`fixed top-0 left-0 bottom-0 z-50 flex flex-col border-r transition-all duration-200 ${
-        mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      className={`fixed top-0 left-0 bottom-0 z-30 flex flex-col transition-[width] duration-300 ease-in-out select-none p-3 ${
+        mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
       }`}
       style={{
-        width: collapsed ? '60px' : '240px',
+        width: collapsed ? '64px' : '240px',
         backgroundColor: 'var(--color-navbar-sidebar)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
         color: 'var(--color-text-nav)',
       }}
     >
       {/* Brand & Toggle Header */}
-      <div
-        className="flex items-center border-b"
-        style={{
-          height: '52px',
-          borderColor: 'rgba(255, 255, 255, 0.1)',
-          paddingLeft: collapsed ? '0' : 'var(--space-4)',
-          paddingRight: collapsed ? '0' : 'var(--space-3)',
-          justifyContent: collapsed ? 'center' : 'space-between',
-        }}
-      >
+      <div className="h-10 flex items-center justify-between flex-none overflow-hidden select-none">
         {!collapsed ? (
           <>
             {/* Logo + Name on the Left */}
-            <div className="flex items-center gap-2 overflow-hidden">
+            <div className="flex items-center gap-2.5 overflow-hidden">
               <div
-                className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none shadow-sm"
+                className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none shadow-sm"
                 style={{
                   backgroundColor: 'var(--color-primary)',
                   color: 'var(--color-button-text)',
@@ -89,78 +79,62 @@ export default function DashboardSidebar({
                 {APP_CONFIG.productName.charAt(0)}
               </div>
               <span
+                className="text-sm font-extrabold tracking-tight whitespace-nowrap transition-opacity duration-200"
                 style={{
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 'var(--font-extrabold)',
                   color: 'var(--color-text-nav)',
-                  letterSpacing: '-0.01em',
                 }}
               >
                 {APP_CONFIG.productName}
               </span>
             </div>
 
-            {/* Collapse / Close Button on the Right */}
+            {/* Collapse Button on the Right */}
             <button
               type="button"
               onClick={mobileOpen && onMobileClose ? onMobileClose : onToggle}
-              className="p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer flex items-center justify-center hover:bg-white/10"
+              className="w-10 h-10 rounded-[var(--radius-md)] transition-colors cursor-pointer flex items-center justify-center hover:bg-[var(--bg-surface-hover)] flex-none"
               style={{
-                color: 'var(--color-text-nav)',
-                opacity: 0.85,
+                color: 'var(--text-secondary)',
               }}
               title={mobileOpen ? 'Close Menu' : 'Collapse Sidebar'}
             >
-              <FontAwesomeIcon icon={faChevronLeft} className="w-3.5 h-3.5" />
+              <FontAwesomeIcon icon={faChevronLeft} className="w-4 h-4" />
             </button>
           </>
         ) : (
-          /* When Closed: Only the sidebar toggle button, no logo */
-          <button
-            type="button"
-            onClick={onToggle}
-            className="w-9 h-9 rounded-[var(--radius-md)] flex items-center justify-center transition-all cursor-pointer hover:bg-white/10"
-            style={{
-              color: 'var(--color-text-nav)',
-            }}
-            title="Expand Sidebar"
-          >
-            <FontAwesomeIcon icon={faBars} className="w-4 h-4" />
-          </button>
+          /* When Closed: Toggle Button centered with consistent 40x40 (w-10 h-10) size */
+          <div className="w-10 h-10 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={onToggle}
+              className="w-10 h-10 rounded-[var(--radius-md)] flex items-center justify-center transition-all cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+              style={{
+                color: 'var(--text-secondary)',
+              }}
+              title="Expand Sidebar"
+            >
+              <FontAwesomeIcon icon={faBars} className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
 
       {/* Navigation Items */}
       <nav
-        className="flex-1 overflow-y-auto"
-        style={{
-          padding: 'var(--space-2)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-1)',
-        }}
+        className="flex-1 overflow-y-auto overflow-x-hidden pt-2 flex flex-col gap-1.5"
       >
         {/* 1. Dashboard Link */}
         <Link
           href="/dashboard"
           prefetch={true}
-          className="flex items-center transition-all cursor-pointer"
+          className="flex items-center h-10 rounded-[var(--radius-md)] transition-all cursor-pointer overflow-hidden"
           style={{
-            paddingLeft: collapsed ? '0' : 'var(--space-3)',
-            paddingRight: collapsed ? '0' : 'var(--space-3)',
-            paddingTop: 'var(--space-2)',
-            paddingBottom: 'var(--space-2)',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            gap: 'var(--space-3)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--text-xs)',
-            fontWeight: isDashboardActive ? 'var(--font-bold)' : 'var(--font-medium)',
-            backgroundColor: isDashboardActive ? 'var(--color-card-active)' : 'transparent',
-            color: 'var(--color-text-nav)',
+            backgroundColor: isDashboardActive ? 'var(--color-primary)' : 'transparent',
+            color: isDashboardActive ? 'var(--text-on-primary)' : 'var(--text-secondary)',
           }}
           onMouseEnter={(e) => {
             if (!isDashboardActive) {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+              e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
             }
           }}
           onMouseLeave={(e) => {
@@ -170,13 +144,19 @@ export default function DashboardSidebar({
           }}
           title={collapsed ? 'Dashboard' : undefined}
         >
-          <FontAwesomeIcon icon={faChartSimple} className="w-3.5 h-3.5 flex-none" />
-          {!collapsed && <span>Dashboard</span>}
+          <div className="w-10 h-10 flex-none flex items-center justify-center">
+            <FontAwesomeIcon icon={faChartSimple} className="w-4 h-4" />
+          </div>
+          <span
+            className={`whitespace-nowrap text-xs transition-opacity duration-200 ${isDashboardActive ? 'font-bold' : 'font-medium'
+              } ${collapsed ? 'opacity-0' : 'opacity-100'}`}
+          >
+            Dashboard
+          </span>
         </Link>
 
-
-        {/* 3. Classify Expandable Accordion Menu */}
-        <div>
+        {/* 2. Classify Expandable Accordion Menu */}
+        <div className="overflow-hidden">
           <button
             type="button"
             onClick={() => {
@@ -187,57 +167,55 @@ export default function DashboardSidebar({
                 setClassifyOpenOverride(!classifyOpen);
               }
             }}
-            className="w-full flex items-center transition-all cursor-pointer"
+            className="w-full flex items-center h-10 rounded-[var(--radius-md)] transition-all cursor-pointer overflow-hidden"
             style={{
-              paddingLeft: collapsed ? '0' : 'var(--space-3)',
-              paddingRight: collapsed ? '0' : 'var(--space-3)',
-              paddingTop: 'var(--space-2)',
-              paddingBottom: 'var(--space-2)',
-              justifyContent: collapsed ? 'center' : 'space-between',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 'var(--text-xs)',
-              fontWeight: isClassifyActive ? 'var(--font-bold)' : 'var(--font-medium)',
-              backgroundColor: isClassifyActive && !classifyOpen ? 'var(--color-card-active)' : 'transparent',
-              color: 'var(--color-text-nav)',
+              backgroundColor: isClassifyActive ? 'var(--color-primary)' : 'transparent',
+              color: isClassifyActive ? 'var(--text-on-primary)' : 'var(--text-secondary)',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+              if (!isClassifyActive) {
+                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+              }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = isClassifyActive && !classifyOpen ? 'var(--color-card-active)' : 'transparent';
+              if (!isClassifyActive) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }
             }}
             title={collapsed ? 'Classify' : undefined}
           >
-            <div className="flex items-center gap-3">
-              <FontAwesomeIcon icon={faWandMagicSparkles} className="w-3.5 h-3.5 flex-none" />
-              {!collapsed && <span>Classify</span>}
+            <div className="w-10 h-10 flex-none flex items-center justify-center">
+              <FontAwesomeIcon icon={faWandMagicSparkles} className="w-4 h-4" />
             </div>
-            {!collapsed && (
+            <div className={`flex-1 flex items-center justify-between pr-3 transition-opacity duration-200 ${collapsed ? 'opacity-0' : 'opacity-100'
+              }`}>
+              <span className={`text-xs ${isClassifyActive ? 'font-bold' : 'font-medium'}`}>
+                Classify
+              </span>
               <FontAwesomeIcon
                 icon={faChevronDown}
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
-                  classifyOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${classifyOpen ? 'rotate-180' : ''
+                  }`}
               />
-            )}
+            </div>
           </button>
 
           {/* Sub-items under Classify */}
           {(!collapsed && classifyOpen) && (
-            <div className="pl-3 pt-1 flex flex-col gap-0.5 border-l ml-4 my-1" style={{ borderColor: 'rgba(255, 255, 255, 0.15)' }}>
+            <div className="pl-3 pt-1 flex flex-col gap-1 border-l ml-5 my-1" style={{ borderColor: 'var(--border-subtle)' }}>
               {/* YT Sorting Link */}
               <Link
-                href="/dashboard/yt-sorting"
+                href="/yt-sorting"
                 prefetch={true}
                 className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                 style={{
                   fontWeight: isYtSortingActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isYtSortingActive ? 'var(--color-card-active)' : 'transparent',
-                  color: 'var(--color-text-nav)',
+                  backgroundColor: isYtSortingActive ? 'var(--color-primary-light)' : 'transparent',
+                  color: isYtSortingActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isYtSortingActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
@@ -252,17 +230,17 @@ export default function DashboardSidebar({
 
               {/* Set Library Link for YT Sorting */}
               <Link
-                href="/dashboard/yt-sorting/sets"
+                href="/yt-sorting/sets"
                 prefetch={true}
                 className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                 style={{
                   fontWeight: isYtSortingSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isYtSortingSetLibraryActive ? 'var(--color-card-active)' : 'transparent',
-                  color: 'var(--color-text-nav)',
+                  backgroundColor: isYtSortingSetLibraryActive ? 'var(--color-primary-light)' : 'transparent',
+                  color: isYtSortingSetLibraryActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isYtSortingSetLibraryActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
@@ -271,15 +249,15 @@ export default function DashboardSidebar({
                   }
                 }}
               >
-                <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 flex-none" style={{ color: 'var(--color-text-nav)' }} />
+                <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 flex-none" />
                 <span>Set Library</span>
               </Link>
             </div>
           )}
         </div>
 
-        {/* 4. Outreach Expandable Accordion (for both Admin and Editor) */}
-        <div>
+        {/* 3. Outreach Expandable Accordion */}
+        <div className="overflow-hidden">
           <button
             type="button"
             onClick={() => {
@@ -290,57 +268,55 @@ export default function DashboardSidebar({
                 setOutreachOpenOverride(!outreachOpen);
               }
             }}
-            className="w-full flex items-center transition-all cursor-pointer"
+            className="w-full flex items-center h-10 rounded-[var(--radius-md)] transition-all cursor-pointer overflow-hidden"
             style={{
-              paddingLeft: collapsed ? '0' : 'var(--space-3)',
-              paddingRight: collapsed ? '0' : 'var(--space-3)',
-              paddingTop: 'var(--space-2)',
-              paddingBottom: 'var(--space-2)',
-              justifyContent: collapsed ? 'center' : 'space-between',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 'var(--text-xs)',
-              fontWeight: isOutreachActive ? 'var(--font-bold)' : 'var(--font-medium)',
-              backgroundColor: isOutreachActive && !outreachOpen ? 'var(--color-card-active)' : 'transparent',
-              color: 'var(--color-text-nav)',
+              backgroundColor: isOutreachActive ? 'var(--color-primary)' : 'transparent',
+              color: isOutreachActive ? 'var(--text-on-primary)' : 'var(--text-secondary)',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+              if (!isOutreachActive) {
+                e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+              }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = isOutreachActive && !outreachOpen ? 'var(--color-card-active)' : 'transparent';
+              if (!isOutreachActive) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }
             }}
             title={collapsed ? 'Outreach' : undefined}
           >
-            <div className="flex items-center gap-3">
-              <FontAwesomeIcon icon={faPaperPlane} className="w-3.5 h-3.5 flex-none" />
-              {!collapsed && <span>Outreach</span>}
+            <div className="w-10 h-10 flex-none flex items-center justify-center">
+              <FontAwesomeIcon icon={faPaperPlane} className="w-4 h-4" />
             </div>
-            {!collapsed && (
+            <div className={`flex-1 flex items-center justify-between pr-3 transition-opacity duration-200 ${collapsed ? 'opacity-0' : 'opacity-100'
+              }`}>
+              <span className={`text-xs ${isOutreachActive ? 'font-bold' : 'font-medium'}`}>
+                Outreach
+              </span>
               <FontAwesomeIcon
                 icon={faChevronDown}
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
-                  outreachOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${outreachOpen ? 'rotate-180' : ''
+                  }`}
               />
-            )}
+            </div>
           </button>
 
           {/* Sub-items under Outreach */}
           {(!collapsed && outreachOpen) && (
-            <div className="pl-3 pt-1 flex flex-col gap-0.5 border-l ml-4 my-1" style={{ borderColor: 'rgba(255, 255, 255, 0.15)' }}>
-              {/* Lead Pipeline (for both Admin & Editor) */}
+            <div className="pl-3 pt-1 flex flex-col gap-1 border-l ml-5 my-1" style={{ borderColor: 'var(--border-subtle)' }}>
+              {/* Lead Pipeline */}
               <Link
-                href="/dashboard/pipeline"
+                href="/pipeline"
                 prefetch={true}
                 className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                 style={{
                   fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isPipelineActive ? 'var(--color-card-active)' : 'transparent',
-                  color: 'var(--color-text-nav)',
+                  backgroundColor: isPipelineActive ? 'var(--color-primary-light)' : 'transparent',
+                  color: isPipelineActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isPipelineActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
@@ -353,20 +329,20 @@ export default function DashboardSidebar({
                 <span>Lead Pipeline</span>
               </Link>
 
-              {/* Editor Pipeline (Admin/Owner view) */}
+              {/* Editor Pipeline */}
               {canManageUsers && (
                 <Link
-                  href="/dashboard/editors"
+                  href="/editors"
                   prefetch={true}
                   className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                   style={{
                     fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                    backgroundColor: isEditorsActive ? 'var(--color-card-active)' : 'transparent',
-                    color: 'var(--color-text-nav)',
+                    backgroundColor: isEditorsActive ? 'var(--color-primary-light)' : 'transparent',
+                    color: isEditorsActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                   }}
                   onMouseEnter={(e) => {
                     if (!isEditorsActive) {
-                      e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -380,19 +356,19 @@ export default function DashboardSidebar({
                 </Link>
               )}
 
-              {/* Set Library Link for Outreach Pipeline */}
+              {/* Set Library Link for Outreach */}
               <Link
-                href="/dashboard/pipeline/sets"
+                href="/pipeline/sets"
                 prefetch={true}
                 className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[11.5px] transition-all cursor-pointer"
                 style={{
                   fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isPipelineSetLibraryActive ? 'var(--color-card-active)' : 'transparent',
-                  color: 'var(--color-text-nav)',
+                  backgroundColor: isPipelineSetLibraryActive ? 'var(--color-primary-light)' : 'transparent',
+                  color: isPipelineSetLibraryActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isPipelineSetLibraryActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
@@ -401,7 +377,7 @@ export default function DashboardSidebar({
                   }
                 }}
               >
-                <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 flex-none" style={{ color: 'var(--color-text-nav)' }} />
+                <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 flex-none" />
                 <span>Set Library</span>
               </Link>
             </div>

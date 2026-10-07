@@ -154,7 +154,7 @@ export default async function DashboardPage() {
               </p>
             </div>
             <Link
-              href="/dashboard/pipeline"
+              href="/pipeline"
               className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors"
               style={{ color: 'var(--color-primary)' }}
             >
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
 
             <div className="space-y-2">
               <Link
-                href="/dashboard/pipeline"
+                href="/pipeline"
                 className="w-full flex items-center justify-between p-3 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)]"
                 style={{
                   borderColor: 'var(--border-subtle)',

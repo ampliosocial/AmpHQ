@@ -74,17 +74,19 @@ function OutreachTableRowComponent({
     <tr
       className="transition-colors hover:bg-[var(--bg-surface-hover)]"
       style={{
-        backgroundColor: isSelected ? 'var(--color-primary-subtle)' : 'transparent',
+        backgroundColor: isSelected ? 'var(--color-row-selected)' : 'transparent',
       }}
     >
       {/* Select Checkbox */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onSelectOne(guest.id)}
-          className="cursor-pointer"
-        />
+      <td className="py-1.5 px-1 sm:px-2 w-8 sm:w-10 text-center align-middle">
+        <div className="flex items-center justify-center">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onSelectOne(guest.id)}
+            className="custom-checkbox"
+          />
+        </div>
       </td>
 
       {/* Company (Desktop/Tablet) */}
@@ -377,6 +379,25 @@ function OutreachTableRowComponent({
         </td>
       )}
 
+      {/* Notes */}
+      <td className="py-1.5 px-1 sm:px-2 hidden sm:table-cell">
+        <button
+          type="button"
+          onClick={() => onEditNotes(guest)}
+          className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: guest.notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+            color: guest.notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
+            fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+          }}
+          title={guest.notes?.trim() ? guest.notes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
+        >
+          <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
+          <span>{guest.notes?.trim() ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
+        </button>
+      </td>
+
       {/* Links / Deliverable URL */}
       {isEditorView && (
         <td className="py-1.5 px-1 sm:px-2">
@@ -417,25 +438,6 @@ function OutreachTableRowComponent({
           </div>
         </td>
       )}
-
-      {/* Notes */}
-      <td className="py-1.5 px-1 sm:px-2 hidden sm:table-cell">
-        <button
-          type="button"
-          onClick={() => onEditNotes(guest)}
-          className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: guest.notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
-            color: guest.notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-            fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
-          }}
-          title={guest.notes?.trim() ? guest.notes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
-        >
-          <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
-          <span>{guest.notes?.trim() ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
-        </button>
-      </td>
 
       {/* Actions */}
       {!isEditorView && (

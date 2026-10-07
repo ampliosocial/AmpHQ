@@ -114,6 +114,7 @@ export default function CustomDropdown({
     setIsOpen(false);
   };
 
+  const isUnmapped = selectedOption?.value === 'unmapped' || selectedOption?.value === 'unclassified' || selectedOption?.value === 'all' || !value;
   const isColored = isStatus && selectedOption?.bg && selectedOption?.color;
   const isMd = size === 'md';
   const defaultWidth = width || (isStatus ? 'clamp(98px, 7vw, 118px)' : 'clamp(100px, 7.5vw, 128px)');
@@ -127,22 +128,22 @@ export default function CustomDropdown({
         disabled={disabled}
         onClick={toggleDropdown}
         className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${
-          disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:shadow-sm'
+          disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
         } ${
           isMd ? 'px-3 py-2 text-xs' : 'px-2 sm:px-2.5 py-1'
         } ${
           isColored
             ? disabled ? '' : 'hover:brightness-95'
-            : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-focus)]'
-        } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--border-focus)]' : ''} ${buttonClassName}`}
+            : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--color-primary)]'
+        } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--color-primary)]' : ''} ${buttonClassName}`}
         style={{
-          backgroundColor: isColored ? selectedOption.bg : 'var(--bg-app)',
+          backgroundColor: isColored ? selectedOption.bg : isUnmapped ? 'var(--bg-subtle)' : 'var(--bg-subtle)',
           borderColor: isColored
             ? selectedOption.value === 'new' || selectedOption.value === 'passed'
               ? 'var(--border-subtle)'
               : 'transparent'
             : 'var(--border-subtle)',
-          color: isColored ? selectedOption.color : selectedOption ? 'var(--text-primary)' : 'var(--text-muted)',
+          color: isColored ? selectedOption.color : isUnmapped ? 'var(--text-secondary)' : selectedOption ? 'var(--text-primary)' : 'var(--text-muted)',
           width: buttonWidth,
           minWidth: isMd ? undefined : buttonWidth,
           fontSize: isMd ? 'var(--text-xs)' : 'clamp(9.5px, 0.65vw + 2px, 11.5px)',
@@ -161,44 +162,49 @@ export default function CustomDropdown({
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] rounded-[var(--radius-lg)] border shadow-2xl p-1.5 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+            className="fixed z-[9999] rounded-[var(--radius-lg)] border p-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100 shadow-lg"
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,
-              minWidth: minMenuWidth || (isMd ? `${coords.buttonWidth || 192}px` : '12rem'),
-              width: isMd ? `${coords.buttonWidth || 192}px` : undefined,
-              maxWidth: '90vw',
+              width: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
+              minWidth: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
+              maxWidth: coords.buttonWidth ? `${coords.buttonWidth}px` : undefined,
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
-              boxShadow: '0 12px 28px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
             }}
           >
-            <div className="max-h-56 overflow-y-auto flex flex-col gap-1">
-              {options.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelect(opt.value)}
-                    className={`w-full flex items-center px-3 py-2 text-xs font-medium text-left rounded-[var(--radius-md)] transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)] font-semibold hover:bg-[var(--color-primary-subtle)]/80'
-                        : 'text-[var(--text-primary)] hover:bg-[var(--color-primary-subtle)]/60 hover:text-[var(--color-primary)]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      {opt.bg && opt.color && (
-                        <span
-                          className="w-2 h-2 rounded-full flex-none"
-                          style={{ backgroundColor: opt.color }}
-                        />
-                      )}
-                      <span>{opt.label}</span>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="max-h-56 overflow-y-auto flex flex-col gap-0.5">
+              {options.length === 0 ? (
+                <div className="px-2 py-2 text-xs text-[var(--text-muted)] select-none text-center">
+                  No options available
+                </div>
+              ) : (
+                options.map((opt) => {
+                  const isSelected = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSelect(opt.value)}
+                      className={`w-full flex items-center px-3 py-2 text-xs font-medium text-left rounded-[var(--radius-md)] transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--color-primary)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {opt.bg && opt.color && (
+                          <span
+                            className="w-2 h-2 rounded-full flex-none"
+                            style={{ backgroundColor: opt.color }}
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>,
           document.body

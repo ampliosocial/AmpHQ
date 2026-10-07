@@ -44,9 +44,11 @@ export default function EditorsPipelineView({
     statusFilter,
     setStatusFilter,
     selectedIds,
+    setSelectedIds,
     currentPage,
     setCurrentPage,
     totalPages,
+    filteredGuests,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
@@ -81,12 +83,46 @@ export default function EditorsPipelineView({
     currentUserName,
   });
 
+  // Sub-tab view state: 'company' | 'people'
+  const [subTab, setSubTab] = useState<'company' | 'people'>('company');
+
+  // Compute distinct company counts and people count within filtered scope
+  const { distinctCompanyCount, peopleCount } = useMemo(() => {
+    const companies = new Set<string>();
+    filteredGuests.forEach((g) => {
+      const key = g.company?.trim() ? g.company.trim().toLowerCase() : `solo_${g.id}`;
+      companies.add(key);
+    });
+    return {
+      distinctCompanyCount: companies.size,
+      peopleCount: filteredGuests.length,
+    };
+  }, [filteredGuests]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
   const [isSetDetailsModalOpen, setIsSetDetailsModalOpen] = useState(false);
   const [editingEmailsLead, setEditingEmailsLead] = useState<Guest | null>(null);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
   const [editingLinksLead, setEditingLinksLead] = useState<Guest | null>(null);
+
+  // Handle selecting all people in a company group
+  const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[]) => {
+    const allSelected = leadIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !leadIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...leadIds])));
+    }
+  };
+
+  // Handle clicking POC button on a company: switch to People tab & filter by company name
+  const handleViewCompanyPeople = (companyName: string) => {
+    if (companyName && companyName !== '—') {
+      setSearchQuery(companyName);
+    }
+    setSubTab('people');
+  };
 
   const activeSet = useMemo(() => {
     if (selectedSetId === 'all' || selectedSetId === 'unassigned') return null;
@@ -155,28 +191,14 @@ export default function EditorsPipelineView({
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 pointer-events-auto select-none">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-150 pointer-events-auto select-none">
           <div
-            className="p-5 rounded-2xl border shadow-2xl flex flex-col items-center gap-3 animate-in zoom-in-95 duration-150 max-w-sm text-center mx-4"
+            className="w-9 h-9 rounded-full border-[2.5px] border-t-transparent animate-spin"
             style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.25)',
+              borderTopColor: 'var(--color-primary)',
             }}
-          >
-            <div
-              className="w-10 h-10 rounded-full border-[3px] border-t-transparent animate-spin"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                borderTopColor: 'var(--color-primary)',
-              }}
-            />
-            {loadingOperation.message && (
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                {loadingOperation.message}
-              </p>
-            )}
-          </div>
+          />
         </div>
       )}
 
@@ -234,6 +256,10 @@ export default function EditorsPipelineView({
         totalPages={totalPages}
         onPrevPage={() => setCurrentPage((p) => Math.max(1, p - 1))}
         onNextPage={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+        subTab={subTab}
+        onSubTabChange={setSubTab}
+        companyCount={distinctCompanyCount}
+        peopleCount={peopleCount}
       />
 
       {/* Table */}
@@ -256,6 +282,10 @@ export default function EditorsPipelineView({
         onEditLinks={setEditingLinksLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
+        subTab={subTab}
+        onSwitchSubTab={setSubTab}
+        onSelectCompanyGroup={handleSelectCompanyGroup}
+        onViewCompanyPeople={handleViewCompanyPeople}
       />
 
       {/* Add Lead Modal */}

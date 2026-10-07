@@ -144,8 +144,8 @@ export async function createGuestAction(
       notes: meta.cleanNotes,
     };
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
+    revalidatePath('/pipeline');
+    revalidatePath('/yt-sorting');
     revalidatePath('/dashboard');
     return { success: true, data: cleanResult };
   }
@@ -171,8 +171,8 @@ export async function createGuestAction(
     return { success: false, error: error.message };
   }
 
-  revalidatePath('/dashboard/pipeline');
-  revalidatePath('/dashboard/yt-sorting');
+  revalidatePath('/pipeline');
+  revalidatePath('/yt-sorting');
   return { success: true, data };
 }
 
@@ -281,9 +281,10 @@ export async function updateGuestAction(
     notes: resultMeta.cleanNotes,
   };
 
-  revalidatePath('/dashboard/pipeline');
-  revalidatePath('/dashboard/yt-sorting');
-  revalidatePath('/dashboard/editors');
+  revalidatePath('/pipeline');
+  revalidatePath('/yt-sorting');
+  revalidatePath('/editors');
+  revalidatePath('/dashboard');
   return { success: true, data: cleanResult };
 }
 
@@ -337,8 +338,9 @@ export async function deleteGuestAction(guestId: string): Promise<{ success: boo
       await touchLeadSetUpdated(supabase, profile.agency_id, targetGuest.set_id);
     }
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
+    revalidatePath('/pipeline');
+    revalidatePath('/yt-sorting');
+    revalidatePath('/editors');
     revalidatePath('/dashboard');
     return { success: true };
   }
@@ -397,8 +399,9 @@ export async function bulkDeleteGuestsAction(guestIds: string[]): Promise<{ succ
       await touchLeadSetUpdated(supabase, profile.agency_id, sId);
     }
 
-    revalidatePath('/dashboard/pipeline');
-    revalidatePath('/dashboard/yt-sorting');
+    revalidatePath('/pipeline');
+    revalidatePath('/yt-sorting');
+    revalidatePath('/editors');
     revalidatePath('/dashboard');
     return { success: true };
   }
@@ -509,9 +512,9 @@ export async function bulkUpdateGuestsAction(
     }
   }
 
-  revalidatePath('/dashboard/pipeline');
-  revalidatePath('/dashboard/yt-sorting');
-  revalidatePath('/dashboard/editors');
+  revalidatePath('/pipeline');
+  revalidatePath('/yt-sorting');
+  revalidatePath('/editors');
   revalidatePath('/dashboard');
   return { success: true };
 }
@@ -603,8 +606,9 @@ export async function bulkImportGuestsAction(
     };
   });
 
-  revalidatePath('/dashboard/pipeline');
-  revalidatePath('/dashboard/yt-sorting');
+  revalidatePath('/pipeline');
+  revalidatePath('/yt-sorting');
+  revalidatePath('/dashboard');
   return {
     success: true,
     count: cleanData.length,
@@ -689,6 +693,7 @@ export async function restoreLeadsFromMappingCsvAction(
     }
   }
 
-  revalidatePath('/dashboard/yt-sorting');
+  revalidatePath('/yt-sorting');
+  revalidatePath('/dashboard');
   return { success: true, restoredCount };
 }

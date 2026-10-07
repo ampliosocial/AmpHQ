@@ -13,6 +13,7 @@ import {
 
 interface NavbarProps {
   username: string;
+  displayName?: string;
   email: string;
   collapsed?: boolean;
   onOpenMobileSidebar?: () => void;
@@ -20,14 +21,18 @@ interface NavbarProps {
 
 export default function DashboardNavbar({
   username,
+  displayName,
   email,
-  collapsed = false,
   onOpenMobileSidebar,
 }: NavbarProps) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Dynamically resolve display name, username, and email from props
+  const resolvedDisplayName = displayName?.trim() || username;
+  const formattedEmail = email || `${username}@ampliosocial.art`;
 
   const handleMouseEnter = () => {
     if (closeTimerRef.current) {
@@ -85,14 +90,12 @@ export default function DashboardNavbar({
 
   return (
     <header
-      className={`fixed top-0 right-0 z-40 flex items-center justify-between border-b transition-all duration-200 ${
-        collapsed ? 'md:left-[60px]' : 'md:left-[240px]'
-      } left-0`}
+      className="w-full flex-none flex items-center justify-between border-b transition-colors z-20"
       style={{
-        height: '52px',
-        backgroundColor: 'var(--color-navbar-sidebar)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-        color: 'var(--color-text-nav)',
+        height: '54px',
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+        color: 'var(--text-primary)',
         paddingLeft: 'var(--space-4)',
         paddingRight: 'var(--space-4)',
       }}
@@ -103,7 +106,7 @@ export default function DashboardNavbar({
           <button
             type="button"
             onClick={onOpenMobileSidebar}
-            className="md:hidden p-1.5 rounded-[var(--radius-md)] text-[var(--color-text-nav)] hover:bg-white/10 cursor-pointer flex items-center justify-center"
+            className="md:hidden p-1.5 rounded-[var(--radius-md)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer flex items-center justify-center"
             title="Open Menu"
           >
             <FontAwesomeIcon icon={faBars} className="w-4 h-4" />
@@ -113,7 +116,7 @@ export default function DashboardNavbar({
           style={{
             fontSize: 'var(--text-sm)',
             fontWeight: 'var(--font-bold)',
-            color: 'var(--color-text-nav)',
+            color: 'var(--text-primary)',
             letterSpacing: '-0.01em',
           }}
         >
@@ -128,11 +131,7 @@ export default function DashboardNavbar({
           {/* 1. Notification Button */}
           <button
             type="button"
-            className="relative hover:bg-white/10"
-            style={{
-              ...navBtnStyle,
-              color: 'var(--color-text-nav)',
-            }}
+            className="relative w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
             title="Notifications"
           >
             <FontAwesomeIcon icon={faBell} className="w-3.5 h-3.5" />
@@ -177,43 +176,45 @@ export default function DashboardNavbar({
                 <div
                   className="border animate-in fade-in zoom-in-95 duration-100"
                   style={{
-                    width: '11rem',
+                    width: '13.5rem',
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
                     borderRadius: 'var(--radius-lg)',
-                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
                     padding: 'var(--space-1)',
                   }}
                 >
-                  {/* Username & Email Header */}
+                  {/* Display Name, Username & Email Header */}
                   <div
-                    className="border-b"
+                    className="border-b flex flex-col gap-0.5"
                     style={{
                       padding: 'var(--space-2) var(--space-3)',
                       borderColor: 'var(--border-subtle)',
                     }}
                   >
                     <p
-                      className="truncate"
+                      className="truncate font-bold text-xs"
                       style={{
-                        fontSize: 'var(--text-xs)',
-                        fontWeight: 'var(--font-bold)',
                         color: 'var(--text-primary)',
+                      }}
+                    >
+                      {resolvedDisplayName}
+                    </p>
+                    <p
+                      className="truncate text-[11px] font-medium"
+                      style={{
+                        color: 'var(--color-primary)',
                       }}
                     >
                       @{username}
                     </p>
-                    {email && (
-                      <p
-                        className="truncate"
-                        style={{
-                          fontSize: '10px',
-                          color: 'var(--text-muted)',
-                        }}
-                      >
-                        {email}
-                      </p>
-                    )}
+                    <p
+                      className="truncate text-[10.5px]"
+                      style={{
+                        color: 'var(--text-muted)',
+                      }}
+                    >
+                      {formattedEmail}
+                    </p>
                   </div>
 
                   {/* Logout Button */}

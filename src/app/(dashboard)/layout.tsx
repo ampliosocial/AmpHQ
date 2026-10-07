@@ -18,14 +18,16 @@ export default async function DashboardLayout({
   }
 
   const profile = await getOrCreateProfile(supabase, user);
-  const rawEmail = user.email || 'user@amphq.internal';
-  const username = rawEmail.includes('@') ? rawEmail.split('@')[0] : rawEmail;
+  const rawEmail = user.email || 'user@ampliosocial.art';
+  const username = user.user_metadata?.username || (rawEmail.includes('@') ? rawEmail.split('@')[0] : rawEmail);
+  const displayName = profile?.full_name || username;
   const userRole = profile?.role || 'agency_owner';
   const canManageUsers = userRole === 'super_admin' || userRole === 'agency_owner';
 
   return (
     <DashboardClientLayout
       username={username}
+      displayName={displayName}
       email={rawEmail}
       userRole={userRole}
       canManageUsers={canManageUsers}

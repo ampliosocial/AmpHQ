@@ -30,14 +30,40 @@ function normalizeAuthIdentifier(input: string): string {
  * - Invalidates cache and redirects to /dashboard.
  */
 export async function loginAction(formData: FormData): Promise<AuthActionResult> {
-  const identifier = formData.get('username') as string;
-  const password = formData.get('password') as string;
+  const identifier = (formData.get('username') as string || '').trim();
+  const password = (formData.get('password') as string || '').trim();
 
   if (!identifier || !password) {
-    return { error: 'Username and password are required.' };
+    return { error: 'Username or email and password are required.' };
   }
 
-  const authEmail = normalizeAuthIdentifier(identifier);
+  let authEmail = identifier.toLowerCase();
+
+  // If user entered a username (no @), look up their email dynamically via admin API
+  if (!authEmail.includes('@')) {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (supabaseUrl && serviceRoleKey) {
+      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      const { data: { users } } = await adminClient.auth.admin.listUsers();
+      const matchedUser = users?.find(
+        (u) =>
+          u.user_metadata?.username?.toLowerCase() === authEmail ||
+          u.email?.toLowerCase().split('@')[0] === authEmail ||
+          u.email?.toLowerCase().startsWith(authEmail.replace('_amphq', ''))
+      );
+
+      if (matchedUser?.email) {
+        authEmail = matchedUser.email;
+      }
+    }
+  }
+
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithPassword({

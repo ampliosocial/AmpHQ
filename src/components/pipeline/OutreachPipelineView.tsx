@@ -56,10 +56,12 @@ export default function LeadPipelineView({
     potentialFilter,
     setPotentialFilter,
     selectedIds,
+    setSelectedIds,
     currentPage,
     setCurrentPage,
     totalPages,
     paginatedGuests,
+    filteredGuests,
     nextSetNumber,
     loadingOperation,
     toast,
@@ -94,6 +96,22 @@ export default function LeadPipelineView({
     pipelineType,
     currentUserName,
   });
+
+  // Sub-tab view state: 'company' | 'people'
+  const [subTab, setSubTab] = useState<'company' | 'people'>('company');
+
+  // Compute distinct company counts and people count within filtered scope
+  const { distinctCompanyCount, peopleCount } = useMemo(() => {
+    const companies = new Set<string>();
+    filteredGuests.forEach((g) => {
+      const key = g.company?.trim() ? g.company.trim().toLowerCase() : `solo_${g.id}`;
+      companies.add(key);
+    });
+    return {
+      distinctCompanyCount: companies.size,
+      peopleCount: filteredGuests.length,
+    };
+  }, [filteredGuests]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
@@ -165,32 +183,36 @@ export default function LeadPipelineView({
     };
   }, [activeSet, selectedSetId, guests]);
 
+  // Handle selecting all people in a company group
+  const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[]) => {
+    const allSelected = leadIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !leadIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...leadIds])));
+    }
+  };
+
+  // Handle clicking POC button on a company: switch to People tab & filter by company name
+  const handleViewCompanyPeople = (companyName: string) => {
+    if (companyName && companyName !== '—') {
+      setSearchQuery(companyName);
+    }
+    setSubTab('people');
+  };
+
   return (
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 pointer-events-auto select-none">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-150 pointer-events-auto select-none">
           <div
-            className="p-5 rounded-2xl border shadow-2xl flex flex-col items-center gap-3 animate-in zoom-in-95 duration-150 max-w-sm text-center mx-4"
+            className="w-9 h-9 rounded-full border-[2.5px] border-t-transparent animate-spin"
             style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.25)',
+              borderTopColor: 'var(--color-primary)',
             }}
-          >
-            <div
-              className="w-10 h-10 rounded-full border-[3px] border-t-transparent animate-spin"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                borderTopColor: 'var(--color-primary)',
-              }}
-            />
-            {loadingOperation.message && (
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                {loadingOperation.message}
-              </p>
-            )}
-          </div>
+          />
         </div>
       )}
 
@@ -250,6 +272,10 @@ export default function LeadPipelineView({
         totalPages={totalPages}
         onPrevPage={() => setCurrentPage((p) => Math.max(1, p - 1))}
         onNextPage={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+        subTab={subTab}
+        onSubTabChange={setSubTab}
+        companyCount={distinctCompanyCount}
+        peopleCount={peopleCount}
       />
 
       {/* Interactive Table */}
@@ -272,6 +298,10 @@ export default function LeadPipelineView({
         onEditLinks={setEditingLinksLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
+        subTab={subTab}
+        onSwitchSubTab={setSubTab}
+        onSelectCompanyGroup={handleSelectCompanyGroup}
+        onViewCompanyPeople={handleViewCompanyPeople}
       />
 
       {/* Add Lead Modal */}
@@ -370,7 +400,7 @@ export default function LeadPipelineView({
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[var(--radius-lg)] border shadow-xl transition-all duration-300 ${
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[var(--radius-lg)] border transition-all duration-300 ${
             toast.isExiting ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
           }`}
           style={{
@@ -381,7 +411,6 @@ export default function LeadPipelineView({
                 : toast.type === 'info'
                   ? 'rgba(59, 130, 246, 0.4)'
                   : 'rgba(16, 185, 129, 0.4)',
-            boxShadow: 'var(--shadow-lg)',
           }}
         >
           <div

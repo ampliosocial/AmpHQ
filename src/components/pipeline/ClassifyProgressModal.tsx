@@ -80,11 +80,10 @@ export default function ClassifyProgressModal({
   if (isMinimized) {
     return (
       <div
-        className="fixed bottom-5 right-5 z-[99999] w-80 rounded-[var(--radius-lg)] border shadow-2xl overflow-hidden animate-morph-toast pointer-events-auto"
+        className="fixed bottom-5 right-5 z-[99999] w-80 rounded-[var(--radius-lg)] border overflow-hidden animate-morph-toast pointer-events-auto"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
-          boxShadow: '0 12px 36px -4px rgba(0, 0, 0, 0.35)',
         }}
       >
         <div className="p-3 flex items-center justify-between gap-2.5">

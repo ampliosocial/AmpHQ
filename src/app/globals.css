@@ -2,89 +2,200 @@
 
 @layer base {
   :root {
-    /* Exact Requested Design Tokens */
-    --color-navbar-sidebar: #2e3e4f;
-    --color-bg-main: #ffffff;
-    --color-card: #f6f8fa;
-    --color-card-active: #415a76;
-    --color-text-nav: #f6f8fa;
-    --color-text-main: #2e3e4f;
-    --color-primary: #19a200;
-    --color-button-text: #f6f8fa;
-    --color-secondary: #19a200;
-    --color-border: #e3e4ed;
-    --color-table-title: #000000;
+  /* ==========================================================================
+     CANVAS & BASE SURFACES
+     ========================================================================== */
+  --bg-main: #f5f7f9;          /* Main App / Page Background */
+  --bg-app: #f5f7f9;
+  --bg-surface: #ffffff;       /* Cards, Tables, Modals, Containers */
+  --color-card: #ffffff;
+  --bg-container: #ffffff;
+  
+  /* Elements residing ON white surfaces (dropdowns, bars, subtle buttons) */
+  --bg-subtle: #f5f7f9;        /* Input background, Table headers, Unselected tabs */
+  --bg-surface-hover: #eceff2; /* Slightly darker hover for elements on white */
 
-    /* Semantic Compatibility Mappings */
-    --bg-app: var(--color-bg-main);
-    --bg-surface: var(--color-card);
-    --bg-surface-hover: #eef1f5;
-    
-    --border-subtle: var(--color-border);
-    --border-focus: var(--color-primary);
-    
-    --text-primary: var(--color-text-main);
-    --text-secondary: #4a5c6e;
-    --text-muted: #7e8d9d;
-    --text-brand: var(--color-primary);
+  /* ==========================================================================
+     PRIMARY & SECONDARY ACTION ACCENTS (#19a200)
+     ========================================================================== */
+  /* Primary Button / Active Button on Main BG */
+  --color-primary: #19a200;        /* Main Green Accent */
+  --btn-primary-bg: #19a200;
+  --color-card-active: #19a200;
+  --color-primary-hover: #158700;  /* Slightly darker green for hover states */
+  --text-on-primary: #ffffff;      /* White text on primary button */
+  --color-button-text: #ffffff;
 
-    --color-primary-hover: #158500;
-    --color-primary-subtle: rgba(25, 162, 0, 0.12);
+  /* Secondary Button (Green border/tint with Green text) */
+  --btn-secondary-bg: rgba(25, 162, 0, 0.08); /* Light green tint background */
+  --btn-secondary-border: #19a200;            /* Green outline */
+  --btn-secondary-text: #19a200;              /* Green text */
+  --btn-secondary-hover-bg: rgba(25, 162, 0, 0.16);
 
-    /* Primary & Secondary Buttons */
-    --btn-primary-bg: var(--color-primary);
-    --btn-primary-text: var(--color-button-text);
-    --btn-primary-hover: #158500;
-    
-    --btn-secondary-bg: transparent;
-    --btn-secondary-border: var(--color-secondary);
-    --btn-secondary-text: var(--color-secondary);
-    --btn-secondary-hover: rgba(25, 162, 0, 0.08);
+  /* Selected States & Highlights */
+  --color-primary-light: rgba(25, 162, 0, 0.10); /* Soft green tint for badges */
+  --color-row-selected: rgba(25, 162, 0, 0.06);  /* Soft green table row highlight */
+  --bg-row-selected: rgba(25, 162, 0, 0.06);
 
-    /* Spacing */
-    --space-1: 0.25rem;  /* 4px */
-    --space-2: 0.5rem;   /* 8px */
-    --space-3: 0.75rem;  /* 12px */
-    --space-4: 1rem;     /* 16px */
-    --space-6: 1.5rem;   /* 24px */
-    --space-8: 2rem;     /* 32px */
-    --space-12: 3rem;    /* 48px */
-    --space-16: 4rem;    /* 64px */
+  /* ==========================================================================
+     TYPOGRAPHY & BORDERS
+     ========================================================================== */
+  --text-primary: #181d27;         /* High-contrast slate charcoal for headings */
+  --color-text-main: #181d27;
+  --color-table-title: #181d27;
+  --text-secondary: #535862;       /* Body and muted text */
+  --color-text-nav: #535862;
+  --text-muted: #8f94a0;           /* Secondary labels and placeholders */
+  
+  --border-subtle: #e2e8f0;        /* Clean card and table divider strokes */
+  --color-border: #e2e8f0;
+  --border-focus: #19a200;
 
-    /* Font Sizes */
-    --text-xs: 0.75rem;   /* 12px */
-    --text-sm: 0.875rem;  /* 14px */
-    --text-base: 1rem;    /* 16px */
-    --text-lg: 1.125rem;  /* 18px */
-    --text-xl: 1.25rem;   /* 20px */
-    --text-2xl: 1.5rem;   /* 24px */
-    --text-3xl: 1.875rem; /* 30px */
-    --text-4xl: 2.25rem;  /* 36px */
+  /* Status Tokens (Strictly in badges & small dots) */
+  --status-neutral: #78716c;
+  --status-info: #0284c7;
+  --status-warning: #d97706;
+  --status-success: #19a200;
+  --status-danger: #e11d48;
 
-    /* Font Weights */
-    --font-regular: 400;
-    --font-medium: 500;
-    --font-semibold: 600;
-    --font-bold: 700;
-    --font-extrabold: 800;
+  /* Spacing */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
 
-    /* Border Radius */
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 12px;
-    --radius-full: 9999px;
+  /* Font Sizes */
+  --text-xs: 0.75rem;   /* 12px */
+  --text-sm: 0.875rem;  /* 14px */
+  --text-base: 1rem;    /* 16px */
+  --text-lg: 1.125rem;  /* 18px */
+  --text-xl: 1.25rem;   /* 20px */
+  --text-2xl: 1.5rem;   /* 24px */
+  --text-3xl: 1.875rem; /* 30px */
+  --text-4xl: 2.25rem;  /* 36px */
 
-    /* Elevation Shadows */
-    --shadow-sm: 0 1px 2px 0 rgba(46, 62, 79, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(46, 62, 79, 0.08);
-    --shadow-lg: 0 10px 15px -3px rgba(46, 62, 79, 0.12);
-    --shadow-xl: 0 20px 25px -5px rgba(46, 62, 79, 0.20);
+  /* Font Weights */
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --font-extrabold: 800;
+
+  /* Squircle Proportional Border Radius (iOS/Figma continuous curve ratios) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+  --radius-3xl: 28px;
+  --radius-full: 9999px;
+
+  /* Elevation Shadows (Completely Removed - Flat Crisp Aesthetic) */
+  --shadow-none: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
   }
 }
 
-* {
+*, *::before, *::after {
   border-color: var(--border-subtle);
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Global Squircle Support (Native Chrome 139+ & CSS Corner Shape Spec) */
+@supports (corner-shape: squircle) {
+  *:not(.rounded-full):not([class*="rounded-full"]):not([class*="animate-spin"]) {
+    corner-shape: squircle;
+  }
+}
+
+.rounded-full, [class*="rounded-full"], [class*="animate-spin"] {
+  corner-shape: round !important;
+  border-radius: 9999px !important;
+}
+
+/* Squircle Utilities */
+.squircle-xs {
+  border-radius: var(--radius-xs);
+  corner-shape: squircle;
+}
+
+.squircle-sm {
+  border-radius: var(--radius-sm);
+  corner-shape: squircle;
+}
+
+.squircle-md {
+  border-radius: var(--radius-md);
+  corner-shape: squircle;
+}
+
+.squircle-lg {
+  border-radius: var(--radius-lg);
+  corner-shape: squircle;
+}
+
+.squircle-xl {
+  border-radius: var(--radius-xl);
+  corner-shape: squircle;
+}
+
+.squircle-2xl {
+  border-radius: var(--radius-2xl);
+  corner-shape: squircle;
+}
+
+.squircle-3xl {
+  border-radius: var(--radius-3xl);
+  corner-shape: squircle;
+}
+
+.squircle-full {
+  border-radius: 9999px;
+  corner-shape: squircle;
+}
+
+/* ==========================================================================
+   BUTTON & CONTROL UTILITY CLASSES
+   ========================================================================== */
+/* Primary Button */
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--text-on-primary);
+  border: 1px solid transparent;
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+/* Secondary Button */
+.btn-secondary {
+  background-color: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border: 1px solid var(--btn-secondary-border);
+}
+.btn-secondary:hover {
+  background-color: var(--btn-secondary-hover-bg);
+}
+
+/* Sub-elements on White Cards (Dropdowns, Secondary Actions) */
+.surface-control {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+.surface-control:hover {
+  background-color: var(--bg-surface-hover);
 }
 
 body {
@@ -131,7 +242,6 @@ body {
 .custom-select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary-subtle);
 }
 
 /* Table inline badge select */
@@ -153,6 +263,50 @@ body {
 
 .table-badge-select:focus {
   outline: none;
+}
+
+/* Custom Table Select Checkbox UI */
+.custom-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: var(--radius-xs, 4px);
+  border: 1px solid var(--border-subtle);
+  outline: none;
+  background-color: var(--bg-surface);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.15s ease-in-out;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.custom-checkbox:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+}
+
+.custom-checkbox:checked {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23ffffff'%3E%3Cpath fill-rule='evenodd' d='M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem 0.75rem;
+}
+
+.custom-checkbox:indeterminate {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23ffffff'%3E%3Cpath fill-rule='evenodd' d='M4 10a.75.75 0 01.75-.75h10.5a.75.75 0 010 1.5H4.75A.75.75 0 014 10z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem 0.75rem;
 }
 
 /* Toast Swipe In and Swipe Out Animations */

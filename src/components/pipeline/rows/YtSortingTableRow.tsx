@@ -45,17 +45,19 @@ function YtSortingTableRowComponent({
     <tr
       className="transition-colors hover:bg-[var(--bg-surface-hover)]"
       style={{
-        backgroundColor: isSelected ? 'var(--color-primary-subtle)' : 'transparent',
+        backgroundColor: isSelected ? 'var(--color-row-selected)' : 'transparent',
       }}
     >
       {/* Select Checkbox */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={() => onSelectOne(guest.id)}
-          className="cursor-pointer"
-        />
+      <td className="py-1.5 px-1 sm:px-2 w-8 sm:w-10 text-center align-middle">
+        <div className="flex items-center justify-center">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onSelectOne(guest.id)}
+            className="custom-checkbox"
+          />
+        </div>
       </td>
 
       {/* Company */}
@@ -171,12 +173,12 @@ function YtSortingTableRowComponent({
       <td className="py-1.5 px-1 sm:px-2">
         <div
           onClick={() => onEditNotes(guest)}
-          className="flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
+          className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
           style={{
             width: '100%',
             minWidth: '320px',
             maxWidth: '420px',
-            backgroundColor: guest.notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+            backgroundColor: 'var(--bg-subtle)',
             borderColor: 'var(--border-subtle)',
           }}
           title={guest.notes?.trim() ? guest.notes : 'Click to add notes'}
@@ -184,13 +186,13 @@ function YtSortingTableRowComponent({
           {guest.notes?.trim() ? (
             <>
               <span
-                className="text-[11px] font-medium truncate flex-1 min-w-0"
+                className="text-[11px] font-medium truncate flex-1 min-w-0 pl-1.5"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {guest.notes.trim()}
               </span>
               <span
-                className="h-5 w-[48px] flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
+                className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
                 style={{
                   backgroundColor: 'var(--color-primary)',
                   color: '#ffffff',
@@ -203,13 +205,13 @@ function YtSortingTableRowComponent({
           ) : (
             <>
               <span
-                className="text-[11px] italic truncate flex-1 min-w-0"
+                className="text-[11px] italic truncate flex-1 min-w-0 pl-1.5"
                 style={{ color: 'var(--text-muted)' }}
               >
                 No notes added
               </span>
               <span
-                className="h-5 w-[48px] flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
+                className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',

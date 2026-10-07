@@ -43,13 +43,18 @@ export const getOrCreateProfile = cache(async (supabase: SupabaseClient, user: U
       return null;
     }
 
+    // Extract display name dynamically from Supabase user metadata or email
+    const rawFullName = (user.user_metadata?.full_name || user.user_metadata?.name || '').trim();
+    const fallbackName = user.email ? user.email.split('@')[0] : 'User';
+    const displayName = rawFullName || fallbackName;
+
     // Upsert profile
     const { data: upsertedProfile, error: upsertErr } = await supabase
       .from('profiles')
       .upsert({
         id: user.id,
         agency_id: agencyId,
-        full_name: user.email ? user.email.split('@')[0] : 'Admin User',
+        full_name: displayName,
         role: 'agency_owner',
         can_direct_publish: true,
       })

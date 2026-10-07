@@ -8,6 +8,7 @@ import { UserRole } from '@/types/crm';
 interface ClientLayoutProps {
   children: React.ReactNode;
   username: string;
+  displayName?: string;
   email: string;
   userRole?: UserRole;
   canManageUsers?: boolean;
@@ -16,6 +17,7 @@ interface ClientLayoutProps {
 export default function DashboardClientLayout({
   children,
   username,
+  displayName,
   email,
   canManageUsers = true,
 }: ClientLayoutProps) {
@@ -34,7 +36,10 @@ export default function DashboardClientLayout({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] flex">
+    <div
+      className="min-h-screen flex"
+      style={{ backgroundColor: 'var(--bg-main)' }}
+    >
       {/* Mobile Backdrop Overlay */}
       {mobileOpen && (
         <div
@@ -43,7 +48,7 @@ export default function DashboardClientLayout({
         />
       )}
 
-      {/* Dynamic Collapsible & Responsive Sidebar */}
+      {/* Background Sidebar Layer */}
       <DashboardSidebar
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
@@ -52,24 +57,35 @@ export default function DashboardClientLayout({
         canManageUsers={canManageUsers}
       />
 
-      {/* Main Content Area that shifts smoothly with sidebar width on desktop */}
+      {/* Fixed Floating Operational Container Area */}
       <div
-        className={`flex-1 flex flex-col min-h-screen min-w-0 w-full transition-all duration-200 ${
-          collapsed ? 'md:ml-[60px]' : 'md:ml-[240px]'
-        } ml-0`}
+        className={`flex-1 flex flex-col h-screen min-w-0 w-full transition-all duration-300 ease-in-out ${
+          collapsed ? 'md:pl-[64px]' : 'md:pl-[240px]'
+        } pl-0 p-3`}
       >
-        {/* Streamlined Top Navbar fixed at top */}
-        <DashboardNavbar
-          username={username}
-          email={email}
-          collapsed={collapsed}
-          onOpenMobileSidebar={() => setMobileOpen(true)}
-        />
+        {/* Floating Operational Stage Container (Fixed Outer Shell) */}
+        <div
+          className="flex-1 flex flex-col min-h-0 w-full overflow-hidden border"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            borderRadius: 'var(--radius-xl)',
+          }}
+        >
+          {/* Pinned Navbar at the Top of Operational Container */}
+          <DashboardNavbar
+            username={username}
+            displayName={displayName}
+            email={email}
+            collapsed={collapsed}
+            onOpenMobileSidebar={() => setMobileOpen(true)}
+          />
 
-        {/* Inner View Canvas with top padding for fixed navbar */}
-        <main className="flex-1 w-full min-w-0 p-3 sm:p-4 md:p-6 pt-[64px] sm:pt-[68px] md:pt-[76px] overflow-x-hidden">
-          {children}
-        </main>
+          {/* Scrollable Operational Main Canvas */}
+          <main className="flex-1 w-full min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-6">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

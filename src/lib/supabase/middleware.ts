@@ -74,7 +74,11 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/register') ||
     pathname.startsWith('/forgot-password');
 
-  const isProtectedDashboard = pathname.startsWith('/dashboard');
+  const isProtectedDashboard =
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/pipeline') ||
+    pathname.startsWith('/yt-sorting') ||
+    pathname.startsWith('/editors');
 
   // Root route check: redirect logged in users to /dashboard, guest to /login
   if (pathname === '/') {
@@ -83,7 +87,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // If user is not logged in and attempts to access protected dashboard
+  // If user is not logged in and attempts to access protected dashboard / routes
   if (!user && isProtectedDashboard) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

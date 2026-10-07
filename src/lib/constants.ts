@@ -1,4 +1,4 @@
-export const AUTH_DEFAULT_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@amphq.com';
+export const AUTH_DEFAULT_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@ampliosocial.art';
 
 export const APP_CONFIG = {
   name: 'AmpHQ',
@@ -52,41 +52,41 @@ export const OUTREACH_CHANNELS = [
 ];
 
 export const LEAD_STATUSES = [
-  { value: 'new', label: 'New', color: 'var(--text-secondary)', bg: 'var(--bg-surface-hover)' },
-  { value: 'sent', label: 'Sent', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.1)' },
-  { value: 'in-talk', label: 'In-Talk', color: '#eab308', bg: 'rgba(234, 179, 8, 0.12)' },
-  { value: 'meeting', label: 'Meeting set', color: '#f97316', bg: 'rgba(249, 115, 22, 0.12)' },
-  { value: 'converted', label: 'Converted', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-  { value: 'rejected', label: 'Rejected', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' },
+  { value: 'new', label: 'New', color: '#57534e', bg: 'rgba(168, 162, 158, 0.14)' },
+  { value: 'sent', label: 'Sent', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)' },
+  { value: 'in-talk', label: 'In-Talk', color: '#a16207', bg: 'rgba(234, 179, 8, 0.15)' },
+  { value: 'meeting', label: 'Meeting set', color: '#c2410c', bg: 'rgba(234, 88, 12, 0.12)' },
+  { value: 'converted', label: 'Converted', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },
+  { value: 'rejected', label: 'Rejected', color: '#be123c', bg: 'rgba(225, 29, 72, 0.12)' },
 ];
 
 export const EDITOR_LEAD_STATUSES = [
-  { value: 'new', label: 'New', color: 'var(--text-secondary)', bg: 'var(--bg-surface-hover)' },
-  { value: 'ongoing', label: 'Ongoing', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
-  { value: 'edited', label: 'Edited', color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' },
-  { value: 'dropped', label: 'Dropped', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' },
+  { value: 'new', label: 'New', color: '#57534e', bg: 'rgba(168, 162, 158, 0.14)' },
+  { value: 'ongoing', label: 'Ongoing', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)' },
+  { value: 'edited', label: 'Edited', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },
+  { value: 'dropped', label: 'Dropped', color: '#be123c', bg: 'rgba(225, 29, 72, 0.12)' },
 ];
 
 export const POTENTIAL_OPTIONS = [
-  { value: 'unmapped', label: 'Unmapped', color: 'var(--text-secondary)', bg: 'var(--bg-surface-hover)' },
-  { value: 'good', label: 'Good', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-  { value: 'special_case', label: 'Special Case', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
-  { value: 'bad', label: 'Bad', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)' },
+  { value: 'unmapped', label: 'Unmapped', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' },
+  { value: 'good', label: 'Good', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },
+  { value: 'special_case', label: 'Special Case', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)' },
+  { value: 'bad', label: 'Bad', color: '#be123c', bg: 'rgba(225, 29, 72, 0.12)' },
 ];
 
 export const CLASSIFICATION_SELECT_OPTIONS = [
-  { value: 'unclassified', label: 'Unclassified', color: 'var(--text-muted)', bg: 'var(--bg-app)' },
-  { value: 'A', label: 'Tier A • Podcast', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-  { value: 'B', label: 'Tier B • Long Form', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)' },
-  { value: 'C', label: 'Tier C • Others', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
+  { value: 'unclassified', label: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' },
+  { value: 'A', label: 'Tier A • Podcast', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },
+  { value: 'B', label: 'Tier B • Long Form', color: '#0369a1', bg: 'rgba(2, 132, 199, 0.12)' },
+  { value: 'C', label: 'Tier C • Others', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)' },
 ];
 
 export const YT_TIER_OPTIONS = [
   { value: 'all', label: 'All Tiers' },
-  { value: 'A', label: 'Tier A • Podcast', badge: 'Tier A', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.3)' },
-  { value: 'B', label: 'Tier B • Long Form', badge: 'Tier B', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)', border: 'rgba(59, 130, 246, 0.3)' },
-  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.3)' },
-  { value: 'unclassified', label: 'Unclassified', badge: 'Unclassified', color: 'var(--text-muted)', bg: 'var(--bg-surface)', border: 'var(--border-subtle)' },
+  { value: 'A', label: 'Tier A • Podcast', badge: 'Tier A', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)', border: 'rgba(101, 163, 13, 0.28)' },
+  { value: 'B', label: 'Tier B • Long Form', badge: 'Tier B', color: '#0369a1', bg: 'rgba(2, 132, 199, 0.12)', border: 'rgba(2, 132, 199, 0.28)' },
+  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)', border: 'rgba(217, 119, 6, 0.28)' },
+  { value: 'unclassified', label: 'Unclassified', badge: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)', border: 'var(--border-subtle)' },
 ];
 
 export const CONFIDENCE_LEVELS = ['High', 'Medium', 'Low'];
