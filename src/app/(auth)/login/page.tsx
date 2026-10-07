@@ -4,16 +4,58 @@ import React, { useState } from 'react';
 import { loginAction } from '@/actions/auth';
 import { APP_CONFIG } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock, faUser, faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import {
+  faLock,
+  faEnvelope,
+  faCircleExclamation,
+  faEye,
+  faEyeSlash,
+  faArrowRight,
+  faShieldHalved,
+  faBolt,
+  faChartLine,
+} from '@fortawesome/free-solid-svg-icons';
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+  const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage(null);
+
+    const errors: { username?: string; password?: string } = {};
+    if (!username.trim()) {
+      errors.username = 'Please fill in this field.';
+    }
+    if (!password) {
+      errors.password = 'Please fill in this field.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFadingOut({});
+
+      // Start fade out after 1 second (1000ms), then remove completely after transition
+      setTimeout(() => {
+        setFadingOut({ username: !!errors.username, password: !!errors.password });
+        setTimeout(() => {
+          setFieldErrors({});
+          setFadingOut({});
+        }, 300); // 300ms fade transition
+      }, 1000);
+      return;
+    }
+
+    setFieldErrors({});
+    setFadingOut({});
     setLoading(true);
     try {
       const formData = new FormData(e.currentTarget);
@@ -24,99 +66,226 @@ export default function LoginPage() {
         setLoading(false);
       }
     } catch {
-      // In case of client-side navigation or redirect
+      // Client-side navigation / redirect
     }
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app)] flex flex-col justify-center items-center px-4 py-12 selection:bg-[var(--color-primary)] selection:text-white">
-      <div className="w-full max-w-sm">
-        {/* Clean Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">{APP_CONFIG.name}</h1>
-          <p className="text-[var(--text-secondary)] text-xs mt-1">Sign in to your workspace</p>
-        </div>
-
-        {/* Login Card */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-xl)] p-6 shadow-[var(--shadow-xl)]">
-          {errorMessage && (
-            <div className="mb-4 p-3 rounded-[var(--radius-lg)] bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs flex items-start gap-2">
-              <FontAwesomeIcon icon={faCircleExclamation} className="w-3.5 h-3.5 flex-none mt-0.5 text-rose-500" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} method="POST" action="#" className="space-y-4" autoComplete="on">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5" htmlFor="username">
-                Username or Email
-              </label>
-              <div className="relative">
-                <FontAwesomeIcon
-                  icon={faUser}
-                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                />
-                <input
-                  id="username"
-                  name="username"
-                  type="text"
-                  required
-                  autoComplete="username webauthn"
-                  placeholder="Username or email"
-                  className="w-full pl-9 pr-3 py-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] transition-all"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5" htmlFor="password">
-                Password
-              </label>
-              <div className="relative flex items-center">
-                <FontAwesomeIcon
-                  icon={faLock}
-                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                />
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  placeholder="Password"
-                  className="w-full pl-9 pr-9 py-2 bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--border-focus)] transition-all"
-                />
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                  title={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 bg-[var(--btn-primary-bg)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-60 text-[var(--btn-primary-text)] text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm"
+    <div className="h-screen w-screen bg-[var(--bg-surface)] overflow-hidden flex flex-col lg:flex-row selection:bg-[var(--color-primary)] selection:text-white">
+      {/* Left Side: Login Form Area (50% width - Centered in column) */}
+      <div className="w-full lg:w-1/2 h-full p-6 sm:p-10 md:p-12 lg:p-14 flex flex-col justify-center items-center overflow-y-auto">
+        <div className="max-w-sm w-full flex flex-col gap-8 my-auto">
+          {/* Brand Header */}
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-sm"
+              style={{
+                backgroundColor: 'var(--color-primary)',
+                color: '#ffffff',
+              }}
             >
-              {loading && (
-                <div
-                  className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
-                  style={{
-                    borderColor: 'rgba(255, 255, 255, 0.25)',
-                    borderTopColor: '#ffffff',
-                  }}
-                />
-              )}
-              <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-            </button>
-          </form>
+              {APP_CONFIG.productName.charAt(0)}
+            </div>
+            <span
+              className="text-lg font-black tracking-tight"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {APP_CONFIG.productName}
+            </span>
+          </div>
+
+          {/* Center Content / Form */}
+          <div>
+            <div className="mb-7">
+              <h1
+                className="text-2xl sm:text-3xl font-extrabold tracking-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                Log in to your account
+              </h1>
+              <p
+                className="text-xs sm:text-sm mt-1.5"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Please enter your credentials
+              </p>
+            </div>
+
+            {/* Error Alert */}
+            {errorMessage && (
+              <div className="mb-5 p-3 rounded-[var(--radius-md)] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2 animate-in fade-in duration-150">
+                <FontAwesomeIcon icon={faCircleExclamation} className="w-3.5 h-3.5 flex-none mt-0.5 text-rose-600" />
+                <span className="font-medium">{errorMessage}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} method="POST" action="#" noValidate className="space-y-4" autoComplete="on">
+              {/* Username / Email Field */}
+              <div className="relative">
+                <label
+                  className="block text-xs font-bold mb-1.5"
+                  htmlFor="username"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  Username or Email
+                </label>
+                <div className="relative">
+                  <FontAwesomeIcon
+                    icon={faEnvelope}
+                    className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                  <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }}
+                    autoComplete="username webauthn"
+                    placeholder="Enter your Username or Email"
+                    className={`w-full pl-10 pr-3.5 py-2.5 bg-[var(--bg-subtle)] border ${
+                      fieldErrors.username ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
+                    } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
+                    style={{ color: 'var(--text-primary)' }}
+                  />
+                </div>
+
+                {/* Custom Tooltip Validation Message */}
+                {fieldErrors.username && (
+                  <div
+                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${
+                      fadingOut.username ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
+                    }`}
+                  >
+                    <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
+                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
+                      <div className="w-5 h-5 rounded-md bg-amber-500 flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 select-none">
+                        !
+                      </div>
+                      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 whitespace-nowrap select-text cursor-text">
+                        {fieldErrors.username}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Password Field */}
+              <div className="relative">
+                <label
+                  className="block text-xs font-bold mb-1.5"
+                  htmlFor="password"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  Password
+                </label>
+                <div className="relative flex items-center">
+                  <FontAwesomeIcon
+                    icon={faLock}
+                    className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }}
+                    autoComplete="current-password"
+                    placeholder="••••••••••••"
+                    className={`w-full pl-10 pr-10 py-2.5 bg-[var(--bg-subtle)] border ${
+                      fieldErrors.password ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
+                    } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
+                    style={{ color: 'var(--text-primary)' }}
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 p-1 transition-colors cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Custom Tooltip Validation Message */}
+                {fieldErrors.password && (
+                  <div
+                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${
+                      fadingOut.password ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
+                    }`}
+                  >
+                    <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
+                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
+                      <div className="w-5 h-5 rounded-md bg-amber-500 flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 select-none">
+                        !
+                      </div>
+                      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 whitespace-nowrap select-text cursor-text">
+                        {fieldErrors.password}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Remember Option */}
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="custom-checkbox"
+                  />
+                  <span
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Remember
+                  </span>
+                </label>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full mt-2 flex items-center justify-center gap-2 py-3 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-60 text-white text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm active:scale-[0.99]"
+              >
+                {loading ? (
+                  <div
+                    className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
+                  />
+                ) : (
+                  <>
+                    <span>Log in</span>
+                    <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
+
+        {/* Right Side: Showcase Gradient Card (50% width - Top hover to bottom primary) */}
+        <div className="hidden lg:flex w-full lg:w-1/2 h-full p-4 lg:p-6 flex-col">
+          <div
+            className="w-full h-full rounded-[24px] relative overflow-hidden shadow-2xl"
+            style={{
+              background: 'linear-gradient(180deg, var(--color-primary-hover) 0%, var(--color-primary) 100%)',
+            }}
+          />
+        </div>
     </div>
   );
 }
+
