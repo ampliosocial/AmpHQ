@@ -20,6 +20,7 @@ import {
   exportToCSVFile,
 } from '@/lib/exporters/pipelineExporter';
 import { EMAIL_SEQUENCE_STEPS, LINKEDIN_SEQUENCE_STEPS } from '@/lib/constants';
+import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
 
 export interface UsePipelineOptions {
   initialGuests: Guest[];
@@ -279,9 +280,11 @@ export function usePipelineData({
   // Duplicate leads confirmation modal state for imports
   const [duplicateModalConfig, setDuplicateModalConfig] = useState<{
     isOpen: boolean;
-    duplicates: Partial<Guest>[];
+    duplicates: (Partial<Guest> & { matchedReason?: string })[];
+    totalLeadsCount?: number;
     onConfirmYes: () => void;
     onConfirmNo: () => void;
+    onCancel?: () => void;
   }>({
     isOpen: false,
     duplicates: [],
@@ -832,61 +835,36 @@ export function usePipelineData({
           ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
           : undefined;
 
-      // Duplicate detection in YouTube Sorting mode
-      if (isYtSorting) {
-        // Find existing leads in the target scope (current sheet / selected set)
-        const existingInSheet =
-          setInfo?.setId
-            ? guests.filter((g) => g.set_id === setInfo.setId)
-            : selectedSetId === 'all'
-              ? guests
-              : selectedSetId === 'unassigned'
-                ? guests.filter((g) => !g.set_id)
-                : guests.filter((g) => g.set_id === selectedSetId);
+      // Comprehensive duplicate detection across pipeline leads and within-batch rows
+      const { hasDuplicates, duplicateLeads, nonDuplicateLeads } = detectDuplicateLeads(
+        parsedLeads,
+        guests,
+        pipelineType
+      );
 
-        const normalizeUrl = (url?: string) => {
-          if (!url) return '';
-          return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
-        };
-
-        const existingYoutubes = new Set(existingInSheet.map((g) => normalizeUrl(g.youtube)).filter(Boolean));
-        const existingWebsites = new Set(existingInSheet.map((g) => normalizeUrl(g.website)).filter(Boolean));
-        const existingLinkedins = new Set(existingInSheet.map((g) => normalizeUrl(g.linkedin)).filter(Boolean));
-        const existingCompanies = new Set(existingInSheet.map((g) => g.company?.trim().toLowerCase()).filter(Boolean));
-
-        const isDuplicate = (lead: Partial<Guest>) => {
-          const yt = normalizeUrl(lead.youtube);
-          if (yt && existingYoutubes.has(yt)) return true;
-          const ws = normalizeUrl(lead.website);
-          if (ws && existingWebsites.has(ws)) return true;
-          const li = normalizeUrl(lead.linkedin);
-          if (li && existingLinkedins.has(li)) return true;
-          const comp = lead.company?.trim().toLowerCase();
-          if (comp && existingCompanies.has(comp)) return true;
-          return false;
-        };
-
-        const duplicateLeads = parsedLeads.filter(isDuplicate);
-        const nonDuplicateLeads = parsedLeads.filter((l) => !isDuplicate(l));
-
-        if (duplicateLeads.length > 0) {
-          setLoadingOperation(null);
-          setDuplicateModalConfig({
-            isOpen: true,
-            duplicates: duplicateLeads,
-            onConfirmYes: () => {
-              executeImport(parsedLeads, setInfo);
-            },
-            onConfirmNo: () => {
-              if (nonDuplicateLeads.length === 0) {
-                showToast('All rows in the file were duplicates and have been skipped.', 'info');
-              } else {
-                executeImport(nonDuplicateLeads, setInfo);
-              }
-            },
-          });
-          return;
-        }
+      if (hasDuplicates) {
+        setLoadingOperation(null);
+        setDuplicateModalConfig({
+          isOpen: true,
+          duplicates: duplicateLeads,
+          totalLeadsCount: parsedLeads.length,
+          onConfirmYes: () => {
+            executeImport(parsedLeads, setInfo);
+            showToast(`Imported all ${parsedLeads.length} leads (including ${duplicateLeads.length} duplicate${duplicateLeads.length === 1 ? '' : 's'}).`, 'info');
+          },
+          onConfirmNo: () => {
+            if (nonDuplicateLeads.length === 0) {
+              showToast('All rows in the file were duplicates and have been skipped.', 'info');
+            } else {
+              executeImport(nonDuplicateLeads, setInfo);
+              showToast(`Skipped ${duplicateLeads.length} duplicate(s). Imported ${nonDuplicateLeads.length} unique lead(s).`, 'success');
+            }
+          },
+          onCancel: () => {
+            setLoadingOperation(null);
+          },
+        });
+        return;
       }
 
       await executeImport(parsedLeads, setInfo);

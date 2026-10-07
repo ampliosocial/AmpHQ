@@ -16,10 +16,12 @@ import { deleteLeadSetAction, updateLeadSetAction, createLeadSetAction } from '@
 import { bulkImportGuestsAction } from '@/actions/leads';
 import { parseLeadFile } from '@/lib/importers/leadFileImporter';
 import { formatDate } from '@/lib/utils';
+import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
 
 const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
+const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 
 interface SetLibraryViewProps {
   initialSets: LeadSet[];
@@ -70,6 +72,20 @@ export default function SetLibraryView({
     isOpen: false,
     title: '',
     message: '',
+  });
+
+  const [duplicateModalConfig, setDuplicateModalConfig] = useState<{
+    isOpen: boolean;
+    duplicates: (Partial<Guest> & { matchedReason?: string })[];
+    totalLeadsCount?: number;
+    onConfirmYes: () => void;
+    onConfirmNo: () => void;
+    onCancel?: () => void;
+  }>({
+    isOpen: false,
+    duplicates: [],
+    onConfirmYes: () => {},
+    onConfirmNo: () => {},
   });
 
   const nextSetNumber = useMemo(() => {
@@ -135,13 +151,39 @@ export default function SetLibraryView({
         try {
           const parsed = await parseLeadFile(file, pipelineType);
           if (parsed.leads.length > 0) {
-            const importRes = await bulkImportGuestsAction(
+            const executeImport = async (leadsToImport: Partial<Guest>[]) => {
+              const importRes = await bulkImportGuestsAction(
+                leadsToImport,
+                { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number },
+                pipelineType
+              );
+              if (importRes.success && importRes.data) {
+                setGuests((prev) => [...importRes.data!, ...prev]);
+              }
+            };
+
+            const { hasDuplicates, duplicateLeads, nonDuplicateLeads } = detectDuplicateLeads(
               parsed.leads,
-              { setId: newSet.id, setName: newSet.set_name, setNumber: newSet.set_number },
+              guests,
               pipelineType
             );
-            if (importRes.success && importRes.data) {
-              setGuests((prev) => [...importRes.data!, ...prev]);
+
+            if (hasDuplicates) {
+              setDuplicateModalConfig({
+                isOpen: true,
+                duplicates: duplicateLeads,
+                totalLeadsCount: parsed.leads.length,
+                onConfirmYes: () => {
+                  executeImport(parsed.leads);
+                },
+                onConfirmNo: () => {
+                  if (nonDuplicateLeads.length > 0) {
+                    executeImport(nonDuplicateLeads);
+                  }
+                },
+              });
+            } else {
+              await executeImport(parsed.leads);
             }
           }
         } catch (err) {
@@ -484,6 +526,17 @@ export default function SetLibraryView({
           confirmModalConfig.onConfirm?.();
           setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
         }}
+      />
+
+      {/* Duplicate Leads Confirmation Modal */}
+      <DuplicateConfirmModal
+        isOpen={duplicateModalConfig.isOpen}
+        onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        duplicates={duplicateModalConfig.duplicates}
+        totalLeadsCount={duplicateModalConfig.totalLeadsCount}
+        onConfirmYes={duplicateModalConfig.onConfirmYes}
+        onConfirmNo={duplicateModalConfig.onConfirmNo}
+        onCancel={duplicateModalConfig.onCancel}
       />
     </div>
   );

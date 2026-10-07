@@ -452,8 +452,10 @@ export default function YtSortingView({
         isOpen={duplicateModalConfig.isOpen}
         onClose={() => setDuplicateModalConfig((prev) => ({ ...prev, isOpen: false }))}
         duplicates={duplicateModalConfig.duplicates}
+        totalLeadsCount={duplicateModalConfig.totalLeadsCount}
         onConfirmYes={duplicateModalConfig.onConfirmYes}
         onConfirmNo={duplicateModalConfig.onConfirmNo}
+        onCancel={duplicateModalConfig.onCancel}
       />
 
       {/* Toast Notification */}
