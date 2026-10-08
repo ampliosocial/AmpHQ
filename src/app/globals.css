@@ -43,6 +43,7 @@
     --btn-secondary-hover-bg: rgba(25, 162, 0, 0.16);
 
     /* Selected States & Highlights */
+    --color-primary-subtle: rgba(25, 162, 0, 0.10);
     --color-primary-light: rgba(25, 162, 0, 0.10);
     /* Soft green tint for badges */
     --color-row-selected: rgba(25, 162, 0, 0.06);

@@ -276,11 +276,7 @@ export default function SetLibraryView({
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all shadow-sm flex-none"
-            style={{
-              backgroundColor: 'var(--color-primary)',
-              color: '#ffffff',
-            }}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all shadow-sm flex-none bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] active:scale-95"
           >
             <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
             <span>New Set</span>
@@ -450,15 +446,14 @@ export default function SetLibraryView({
                           <Link
                             href={`${pipelineHref}?set=${set.id}`}
                             onClick={() => handleOpenSet(set.id)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all hover:bg-[var(--color-primary)] hover:text-white cursor-pointer"
-                            style={{
-                              backgroundColor: 'var(--color-primary-subtle)',
-                              color: 'var(--color-primary)',
-                            }}
+                            className="group flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all bg-[var(--color-primary-subtle)] text-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-white hover:shadow-xs active:scale-95 cursor-pointer"
                             title="Open Set in Table"
                           >
                             <span>Open</span>
-                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
+                            <FontAwesomeIcon
+                              icon={faArrowUpRightFromSquare}
+                              className="w-2.5 h-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            />
                           </Link>
 
                           <button
