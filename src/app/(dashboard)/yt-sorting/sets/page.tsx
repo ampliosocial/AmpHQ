@@ -5,7 +5,7 @@ import SetLibraryView from '@/components/pipeline/SetLibraryView';
 export const dynamic = 'force-dynamic';
 
 export default async function YtSetLibraryPage() {
-  const { guests, sets, profile } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
+  const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
 
   const userRole = profile?.role || 'agency_owner';
   const currentUserName = profile?.full_name?.trim() || '';
@@ -20,6 +20,8 @@ export default async function YtSetLibraryPage() {
       pipelineHref="/yt-sorting"
       currentUserRole={userRole}
       currentUserName={currentUserName}
+      currentUserId={profile?.id}
+      editorsList={editors}
     />
   );
 }

@@ -219,6 +219,7 @@ function CompanyTableRowComponent({
         <CustomDropdown
           value={icp_tier || 'unmapped'}
           options={ICP_TIERS}
+          disabled={!canManageLeads}
           onChange={(val) => onUpdateField(primaryLead.id, 'icp_tier', val)}
         />
       </td>
@@ -228,6 +229,7 @@ function CompanyTableRowComponent({
         <CustomDropdown
           value={outreach_channel || 'unmapped'}
           options={OUTREACH_CHANNELS}
+          disabled={!canManageLeads}
           onChange={(val) => onUpdateField(primaryLead.id, 'outreach_channel', val)}
         />
       </td>
@@ -237,7 +239,7 @@ function CompanyTableRowComponent({
         <div className="flex items-center gap-2.5 flex-nowrap">
           {/* Email Checkbox */}
           <label
-            className="flex items-center gap-1 text-[11px] font-semibold cursor-pointer select-none px-1.5 py-0.5 rounded transition-colors hover:bg-[var(--bg-surface-hover)]"
+            className={`flex items-center gap-1 text-[11px] font-semibold select-none px-1.5 py-0.5 rounded transition-colors ${canManageLeads ? 'cursor-pointer hover:bg-[var(--bg-surface-hover)]' : 'cursor-not-allowed opacity-60'}`}
             style={{
               color: isEmailSent ? 'var(--text-primary)' : 'var(--text-muted)',
             }}
@@ -246,8 +248,9 @@ function CompanyTableRowComponent({
             <input
               type="checkbox"
               checked={isEmailSent}
-              onChange={(e) => handleToggleEmailCheckbox(e.target.checked)}
-              className="cursor-pointer rounded accent-[var(--color-primary)]"
+              disabled={!canManageLeads}
+              onChange={(e) => canManageLeads && handleToggleEmailCheckbox(e.target.checked)}
+              className="cursor-pointer rounded accent-[var(--color-primary)] disabled:cursor-not-allowed"
             />
             <FontAwesomeIcon
               icon={faEnvelope}
@@ -258,7 +261,7 @@ function CompanyTableRowComponent({
 
           {/* LinkedIn Checkbox */}
           <label
-            className="flex items-center gap-1 text-[11px] font-semibold cursor-pointer select-none px-1.5 py-0.5 rounded transition-colors hover:bg-[var(--bg-surface-hover)]"
+            className={`flex items-center gap-1 text-[11px] font-semibold select-none px-1.5 py-0.5 rounded transition-colors ${canManageLeads ? 'cursor-pointer hover:bg-[var(--bg-surface-hover)]' : 'cursor-not-allowed opacity-60'}`}
             style={{
               color: isLinkedinSent ? 'var(--text-primary)' : 'var(--text-muted)',
             }}
@@ -267,8 +270,9 @@ function CompanyTableRowComponent({
             <input
               type="checkbox"
               checked={isLinkedinSent}
-              onChange={(e) => handleToggleLinkedinCheckbox(e.target.checked)}
-              className="cursor-pointer rounded accent-[var(--color-primary)]"
+              disabled={!canManageLeads}
+              onChange={(e) => canManageLeads && handleToggleLinkedinCheckbox(e.target.checked)}
+              className="cursor-pointer rounded accent-[var(--color-primary)] disabled:cursor-not-allowed"
             />
             <FontAwesomeIcon
               icon={faLinkedin}
@@ -367,18 +371,19 @@ function CompanyTableRowComponent({
           </button>
 
           {/* Delete Button */}
-          {canManageLeads ? (
-            <button
-              type="button"
-              onClick={() => onDeleteLead(primaryLead.id)}
-              className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center"
-              title={`Delete ${companyName}`}
-            >
-              <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-            </button>
-          ) : (
-            <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
-          )}
+          <button
+            type="button"
+            disabled={!canManageLeads}
+            onClick={() => canManageLeads && onDeleteLead(primaryLead.id)}
+            className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors flex items-center justify-center ${
+              canManageLeads
+                ? 'cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
+                : 'cursor-not-allowed text-[var(--text-muted)] opacity-40'
+            }`}
+            title={canManageLeads ? `Delete ${companyName}` : 'Delete disabled (View Only)'}
+          >
+            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+          </button>
         </div>
       </td>
     </tr>

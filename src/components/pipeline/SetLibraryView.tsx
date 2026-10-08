@@ -32,6 +32,8 @@ interface SetLibraryViewProps {
   pipelineHref?: string;
   currentUserRole?: UserRole;
   currentUserName?: string;
+  currentUserId?: string;
+  editorsList?: { id: string; name: string }[];
 }
 
 export default function SetLibraryView({
@@ -39,7 +41,10 @@ export default function SetLibraryView({
   initialGuests,
   pipelineType,
   pipelineHref = '/yt-sorting',
+  currentUserRole = 'agency_owner',
   currentUserName,
+  currentUserId,
+  editorsList,
 }: SetLibraryViewProps) {
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
@@ -140,6 +145,14 @@ export default function SetLibraryView({
     return stats;
   }, [guests]);
 
+  const isOwnerOfSet = (setObj?: LeadSet | null): boolean => {
+    if (!setObj) return false;
+    return (
+      (Boolean(setObj.created_by && currentUserId) && setObj.created_by === currentUserId) ||
+      (Boolean(currentUserName && setObj.creator_name) && Boolean(currentUserName) && setObj.creator_name?.trim().toLowerCase() === currentUserName?.trim().toLowerCase())
+    );
+  };
+
   const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
     const creator = creatorName || currentUserName || undefined;
     const res = await createLeadSetAction(setName, creator, nextSetNumber, pipelineType);
@@ -193,7 +206,10 @@ export default function SetLibraryView({
     }
   };
 
-  const handleUpdateSet = async (setId: string, updates: { setName?: string; creatorName?: string }) => {
+  const handleUpdateSet = async (
+    setId: string,
+    updates: { setName?: string; creatorName?: string; allowedUserIds?: string[] }
+  ) => {
     const res = await updateLeadSetAction(setId, { ...updates, pipelineType });
     if (res.success && res.data) {
       setSets((prev) => prev.map((s) => (s.id === setId ? res.data! : s)));
@@ -355,6 +371,7 @@ export default function SetLibraryView({
                   };
 
                   const createdDate = formatDate(set.created_at);
+                  const isOwner = isOwnerOfSet(set);
 
                   return (
                     <tr
@@ -456,23 +473,29 @@ export default function SetLibraryView({
                             />
                           </Link>
 
+                          {/* Info / Edit Set Modal Trigger */}
                           <button
                             type="button"
                             onClick={() => setEditingSet(set)}
-                            className="p-1 rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                            title="Edit Set Name / Creator"
+                            className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                            title={isOwner ? "Edit Set Details & Access" : "View Set Details"}
                           >
                             <FontAwesomeIcon icon={faPen} className="w-2.5 h-2.5" />
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSet(set.id)}
-                            className="p-1 rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
-                            title="Delete Set"
-                          >
-                            <FontAwesomeIcon icon={faTrashCan} className="w-2.5 h-2.5" />
-                          </button>
+                          {/* Delete Set Button (Only for Set Owner, or placeholder to keep alignment) */}
+                          {isOwner ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSet(set.id)}
+                              className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
+                              title="Delete Set"
+                            >
+                              <FontAwesomeIcon icon={faTrashCan} className="w-2.5 h-2.5" />
+                            </button>
+                          ) : (
+                            <div className="w-6 h-6 flex-none" aria-hidden="true" />
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -499,6 +522,10 @@ export default function SetLibraryView({
           isOpen={!!editingSet}
           set={editingSet}
           leadCount={setMetrics[editingSet.id]?.total || 0}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          currentUserRole={currentUserRole}
+          usersList={editorsList}
           onClose={() => setEditingSet(null)}
           onUpdate={handleUpdateSet}
           onDelete={async (id) => {

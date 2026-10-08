@@ -16,6 +16,7 @@ export default async function EditorsPipelinePage() {
       currentUserRole={profile?.role || 'editor'}
       editorsList={editors}
       currentUserName={currentUserName}
+      currentUserId={profile?.id}
     />
   );
 }

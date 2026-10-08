@@ -24,6 +24,7 @@ export default async function PipelinePage({ searchParams }: PageProps) {
       currentUserRole={userRole}
       editorsList={editors}
       currentUserName={currentUserName}
+      currentUserId={profile?.id}
       initialSetId={requestedSetId}
     />
   );

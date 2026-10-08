@@ -60,6 +60,7 @@ export async function getLeadSetsAction(pipelineType: 'lead' | 'yt_sorting' = 'l
         ...(s as unknown as LeadSet),
         pipeline_type: meta.pipeline_type,
         creator_name: meta.cleanCreatorName,
+        allowed_user_ids: meta.allowed_user_ids,
       };
     });
 
@@ -138,6 +139,7 @@ export async function createLeadSetAction(
       ...data,
       pipeline_type: meta.pipeline_type,
       creator_name: meta.cleanCreatorName,
+      allowed_user_ids: meta.allowed_user_ids,
     };
 
     console.log(`⏱️ [createLeadSetAction Timing Breakdown]:
@@ -160,7 +162,7 @@ export async function createLeadSetAction(
  */
 export async function updateLeadSetAction(
   setId: string,
-  updates: { setName?: string; creatorName?: string; pipelineType?: 'lead' | 'yt_sorting' }
+  updates: { setName?: string; creatorName?: string; pipelineType?: 'lead' | 'yt_sorting'; allowedUserIds?: string[] }
 ): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -183,10 +185,30 @@ export async function updateLeadSetAction(
       .eq('agency_id', profile.agency_id)
       .maybeSingle();
 
+    if (!currentSet) {
+      return { success: false, error: 'Set not found' };
+    }
+
     const currentMeta = extractLeadSetMetadata(currentSet || {});
+    const isOwner =
+      (currentSet.created_by && currentSet.created_by === user.id) ||
+      (!currentSet.created_by && currentMeta.cleanCreatorName && profile.full_name && currentMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
+      (!currentSet.created_by && !currentMeta.cleanCreatorName && profile.role === 'agency_owner');
+
+    const hasAccess = isOwner || currentMeta.allowed_user_ids.includes(user.id);
+
+    if (updates.allowedUserIds !== undefined && !isOwner) {
+      return { success: false, error: 'Only the Set owner can manage access permissions.' };
+    }
+
+    if (!hasAccess) {
+      return { success: false, error: 'Permission denied: You do not have edit access to this Set.' };
+    }
+
     const newPipelineType = updates.pipelineType !== undefined ? updates.pipelineType : currentMeta.pipeline_type;
     const rawCreatorName = updates.creatorName !== undefined ? updates.creatorName.trim() : currentMeta.cleanCreatorName;
-    const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, newPipelineType);
+    const newAllowedUserIds = updates.allowedUserIds !== undefined ? updates.allowedUserIds : currentMeta.allowed_user_ids;
+    const serializedCreatorName = injectLeadSetMetadata(rawCreatorName, newPipelineType, newAllowedUserIds);
 
     const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
@@ -225,6 +247,7 @@ export async function updateLeadSetAction(
       ...data,
       pipeline_type: meta.pipeline_type,
       creator_name: meta.cleanCreatorName,
+      allowed_user_ids: meta.allowed_user_ids,
     };
 
     return { success: true, data: cleanSet };
@@ -260,6 +283,26 @@ export async function deleteLeadSetAction(
   }
 
   try {
+    const { data: currentSet } = await supabase
+      .from('lead_sets')
+      .select('*')
+      .eq('id', setId)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    if (!currentSet) {
+      return { success: false, error: 'Set not found' };
+    }
+
+    const currentMeta = extractLeadSetMetadata(currentSet || {});
+    const isOwner =
+      (currentSet.created_by && currentSet.created_by === user.id) ||
+      (!currentSet.created_by && currentMeta.cleanCreatorName && profile.full_name && currentMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
+      (!currentSet.created_by && !currentMeta.cleanCreatorName && profile.role === 'agency_owner');
+
+    if (!isOwner) {
+      return { success: false, error: 'Permission denied: Only the Set owner can delete this Set.' };
+    }
     if (deleteLeadsAlso) {
       // Delete non-locked leads in this set and delete lead_set concurrently
       await Promise.all([

@@ -21,6 +21,7 @@ interface PipelineToolbarProps {
   sets: LeadSet[];
   selectedSetId: string;
   canManageLeads: boolean;
+  canDeleteSet?: boolean;
   isYtSorting?: boolean;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
@@ -40,6 +41,7 @@ export default function PipelineToolbar({
   sets,
   selectedSetId,
   canManageLeads,
+  canDeleteSet = true,
   isYtSorting = false,
   onSelectSet,
   onBulkDelete,
@@ -148,69 +150,67 @@ export default function PipelineToolbar({
           </div>
         )}
 
-        {/* Set Selector Dropdown */}
-        {canManageLeads && (
-          <div className="flex items-center gap-1.5">
-            <CustomDropdown
-              value={selectedSetId}
-              options={setDropdownOptions}
-              placeholder="All Leads"
-              onChange={(val) => onSelectSet(val)}
-              width="clamp(130px, 11vw, 170px)"
-            />
+        {/* Set Selector Dropdown & Set Actions */}
+        <div className="flex items-center gap-1.5">
+          <CustomDropdown
+            value={selectedSetId}
+            options={setDropdownOptions}
+            placeholder="All Leads"
+            onChange={(val) => onSelectSet(val)}
+            width="clamp(130px, 11vw, 170px)"
+          />
 
+          <button
+            type="button"
+            onClick={onCreateSetOpen}
+            className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+            style={{
+              backgroundColor: 'transparent',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)',
+            }}
+            title="Create New Set / Group"
+          >
+            <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
+            <span className="hidden sm:inline">New Set</span>
+          </button>
+
+          {/* Set Info & Details Button */}
+          {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
             <button
               type="button"
-              onClick={onCreateSetOpen}
-              className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              onClick={onSetDetailsOpen}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 backgroundColor: 'transparent',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
-              title="Create New Set / Group"
+              title="View Set Details & Settings"
             >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
-              <span className="hidden sm:inline">New Set</span>
+              <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+              <span className="hidden sm:inline">Set Info</span>
             </button>
+          )}
 
-            {/* Set Info & Edit Button */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
-              <button
-                type="button"
-                onClick={onSetDetailsOpen}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-                title="View Set Details & Rename"
-              >
-                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
-                <span className="hidden sm:inline">Set Info</span>
-              </button>
-            )}
-
-            {/* Delete Set Button */}
-            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
-              <button
-                type="button"
-                onClick={() => onDeleteSet(selectedSetId)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-                title="Delete this Set"
-              >
-                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
-                <span className="hidden sm:inline">Delete Set</span>
-              </button>
-            )}
-          </div>
-        )}
+          {/* Delete Set Button (Owner only) */}
+          {canDeleteSet && selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+            <button
+              type="button"
+              onClick={() => onDeleteSet(selectedSetId)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              style={{
+                backgroundColor: 'transparent',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+              title="Delete this Set"
+            >
+              <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+              <span className="hidden sm:inline">Delete Set</span>
+            </button>
+          )}
+        </div>
 
         {/* AI Channel Classifier & New Set Actions (YT Sorting mode only) */}
         {isYtSorting && (

@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Guest } from '@/types/crm';
 import { revalidatePath } from 'next/cache';
 import { getOrCreateProfile } from '@/lib/profiles';
-import { extractGuestMetadata, injectGuestMetadata } from '@/lib/metadataSerializer';
+import { extractGuestMetadata, injectGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSerializer';
 import { touchLeadSetUpdated } from './sets';
 
 /**
@@ -204,6 +204,36 @@ export async function updateGuestAction(
     .eq('agency_id', profile.agency_id)
     .maybeSingle();
 
+  if (!currentGuest) {
+    return { success: false, error: 'Lead not found' };
+  }
+
+  // Set-level Access Control check
+  if (currentGuest.set_id) {
+    const { data: setRow } = await supabase
+      .from('lead_sets')
+      .select('*')
+      .eq('id', currentGuest.set_id)
+      .eq('agency_id', profile.agency_id)
+      .maybeSingle();
+
+    if (setRow) {
+      const setMeta = extractLeadSetMetadata(setRow);
+      const isOwner =
+        (setRow.created_by && setRow.created_by === user.id) ||
+        (!setRow.created_by && setMeta.cleanCreatorName && profile.full_name && setMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
+        (!setRow.created_by && !setMeta.cleanCreatorName && profile.role === 'agency_owner');
+      const hasAccess = isOwner || setMeta.allowed_user_ids.includes(user.id);
+
+      if (!hasAccess) {
+        return {
+          success: false,
+          error: 'Permission denied: You do not have edit access to this Set.',
+        };
+      }
+    }
+  }
+
   // Guard: Strategy status cannot be changed away from 'sample' if status is ongoing or edited
   if (
     updatedFields.outreach_channel !== undefined &&
@@ -315,6 +345,32 @@ export async function deleteGuestAction(guestId: string): Promise<{ success: boo
 
     if (!targetGuest) {
       return { success: false, error: 'Lead not found' };
+    }
+
+    // Set-level Access Control check
+    if (targetGuest.set_id) {
+      const { data: setRow } = await supabase
+        .from('lead_sets')
+        .select('*')
+        .eq('id', targetGuest.set_id)
+        .eq('agency_id', profile.agency_id)
+        .maybeSingle();
+
+      if (setRow) {
+        const setMeta = extractLeadSetMetadata(setRow);
+        const isOwner =
+          (setRow.created_by && setRow.created_by === user.id) ||
+          (!setRow.created_by && setMeta.cleanCreatorName && profile.full_name && setMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
+          (!setRow.created_by && !setMeta.cleanCreatorName && profile.role === 'agency_owner');
+        const hasAccess = isOwner || setMeta.allowed_user_ids.includes(user.id);
+
+        if (!hasAccess) {
+          return {
+            success: false,
+            error: 'Permission denied: You do not have permission to delete leads in this Set.',
+          };
+        }
+      }
     }
 
     if (targetGuest.status === 'ongoing' || targetGuest.status === 'edited') {

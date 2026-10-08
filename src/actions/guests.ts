@@ -103,6 +103,7 @@ export async function getPipelineInitialDataAction(
       ...(s as unknown as LeadSet),
       pipeline_type: meta.pipeline_type,
       creator_name: meta.cleanCreatorName,
+      allowed_user_ids: meta.allowed_user_ids,
     };
   });
 

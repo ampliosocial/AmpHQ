@@ -25,6 +25,7 @@ interface YtSortingViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
+  currentUserId?: string;
   initialSetId?: string;
 }
 
@@ -32,7 +33,9 @@ export default function YtSortingView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'agency_owner',
+  editorsList,
   currentUserName,
+  currentUserId,
   initialSetId,
 }: YtSortingViewProps) {
   const {
@@ -80,12 +83,16 @@ export default function YtSortingView({
     handleExportCSV,
     metrics,
     canManageLeads,
+    canEditLead,
+    isReadOnlyEditorTable,
+    isOwnerOfSelectedSet,
   } = usePipelineData({
     initialGuests,
     initialSets,
     currentUserRole,
     pipelineType: 'yt_sorting',
     currentUserName,
+    currentUserId,
     initialSetId,
   });
 
@@ -319,6 +326,7 @@ export default function YtSortingView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
+        canDeleteSet={isOwnerOfSelectedSet}
         isYtSorting={true}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
@@ -329,7 +337,7 @@ export default function YtSortingView({
         onExportExcel={() => handleExportExcel(activeSetName)}
         onExportCSV={() => handleExportCSV(activeSetName)}
         onAddSingleLead={() => setIsAddModalOpen(true)}
-        onClassifyChannels={handleClassifyChannels}
+        onClassifyChannels={canManageLeads ? handleClassifyChannels : undefined}
         onBulkImportFile={(e) => {
           const file = e.target.files?.[0];
           if (file) {
@@ -368,8 +376,9 @@ export default function YtSortingView({
       <PipelineTable
         isYtSorting={true}
         isEditorView={false}
-        isReadOnlyEditorTable={false}
+        isReadOnlyEditorTable={isReadOnlyEditorTable}
         canManageLeads={canManageLeads}
+        canEditLead={canEditLead}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -411,6 +420,10 @@ export default function YtSortingView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          currentUserRole={currentUserRole}
+          usersList={editorsList}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -424,7 +437,7 @@ export default function YtSortingView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
-          readOnly={false}
+          readOnly={!canManageLeads || (editingNotesLead ? !canEditLead(editingNotesLead) : false)}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {

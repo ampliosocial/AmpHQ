@@ -24,6 +24,7 @@ interface EditorsPipelineViewProps {
   currentUserRole?: UserRole;
   editorsList?: { id: string; name: string }[];
   currentUserName?: string;
+  currentUserId?: string;
 }
 
 export default function EditorsPipelineView({
@@ -31,6 +32,8 @@ export default function EditorsPipelineView({
   initialSets = [],
   currentUserRole = 'editor',
   currentUserName,
+  currentUserId,
+  editorsList,
 }: EditorsPipelineViewProps) {
   const {
     guests,
@@ -73,7 +76,9 @@ export default function EditorsPipelineView({
     handleExportCSV,
     metrics,
     canManageLeads,
+    canEditLead,
     isReadOnlyEditorTable,
+    isOwnerOfSelectedSet,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -81,6 +86,7 @@ export default function EditorsPipelineView({
     isEditorPipeline: true,
     pipelineType: 'lead',
     currentUserName,
+    currentUserId,
   });
 
   // Sub-tab view state: 'company' | 'people'
@@ -217,6 +223,7 @@ export default function EditorsPipelineView({
         sets={sets}
         selectedSetId={selectedSetId}
         canManageLeads={canManageLeads}
+        canDeleteSet={isOwnerOfSelectedSet}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -268,6 +275,7 @@ export default function EditorsPipelineView({
         isEditorView={true}
         isReadOnlyEditorTable={isReadOnlyEditorTable}
         canManageLeads={canManageLeads}
+        canEditLead={canEditLead}
         paginatedGuests={paginatedGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
@@ -328,6 +336,10 @@ export default function EditorsPipelineView({
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
           leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          currentUserRole={currentUserRole}
+          usersList={editorsList}
           onClose={() => setIsSetDetailsModalOpen(false)}
           onUpdate={handleUpdateSet}
           onDelete={handleDeleteSet}
@@ -341,7 +353,7 @@ export default function EditorsPipelineView({
           leadName={editingLinksLead.name}
           leadCompany={editingLinksLead.company}
           initialLink={editingLinksLead.episode_link || ''}
-          readOnly={isReadOnlyEditorTable}
+          readOnly={isReadOnlyEditorTable || (editingLinksLead ? !canEditLead(editingLinksLead) : false)}
           onClose={() => setEditingLinksLead(null)}
           onSave={async (newLink) => {
             if (editingLinksLead) {
@@ -358,7 +370,7 @@ export default function EditorsPipelineView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
-          readOnly={isReadOnlyEditorTable}
+          readOnly={isReadOnlyEditorTable || (editingNotesLead ? !canEditLead(editingNotesLead) : false)}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {
             if (editingNotesLead) {

@@ -31,6 +31,7 @@ export interface LeadSet {
   updated_at: string;
   lead_count?: number;
   pipeline_type?: 'lead' | 'yt_sorting' | string;
+  allowed_user_ids?: string[];
 }
 
 export interface Guest {

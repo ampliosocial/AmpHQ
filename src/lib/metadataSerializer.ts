@@ -109,9 +109,13 @@ export function injectGuestMetadata(
 export function extractLeadSetMetadata(row: Record<string, unknown> = {}): {
   pipeline_type: 'lead' | 'yt_sorting' | string;
   cleanCreatorName: string;
+  allowed_user_ids: string[];
 } {
   let pipeline_type = typeof row.pipeline_type === 'string' ? row.pipeline_type : 'lead';
   let cleanCreatorName = typeof row.creator_name === 'string' ? row.creator_name : '';
+  let allowed_user_ids: string[] = Array.isArray(row.allowed_user_ids)
+    ? (row.allowed_user_ids as string[])
+    : [];
 
   if (cleanCreatorName && cleanCreatorName.indexOf('<!--__GR_SET_META__:') !== -1) {
     try {
@@ -123,6 +127,9 @@ export function extractLeadSetMetadata(row: Record<string, unknown> = {}): {
         if (meta.pipeline_type && !row.pipeline_type) {
           pipeline_type = String(meta.pipeline_type);
         }
+        if (Array.isArray(meta.allowed_user_ids) && allowed_user_ids.length === 0) {
+          allowed_user_ids = meta.allowed_user_ids;
+        }
         cleanCreatorName = (cleanCreatorName.substring(0, startIdx) + cleanCreatorName.substring(endIdx + 3)).trim();
       }
     } catch {
@@ -130,12 +137,16 @@ export function extractLeadSetMetadata(row: Record<string, unknown> = {}): {
     }
   }
 
-  return { pipeline_type, cleanCreatorName };
+  return { pipeline_type, cleanCreatorName, allowed_user_ids };
 }
 
-export function injectLeadSetMetadata(creatorName: string | undefined, currentPipelineType: string | undefined): string {
+export function injectLeadSetMetadata(
+  creatorName: string | undefined,
+  currentPipelineType: string | undefined,
+  allowedUserIds?: string[]
+): string {
   let baseCreator = (creatorName || '').trim();
-  let meta: { pipeline_type?: string } = {};
+  let meta: { pipeline_type?: string; allowed_user_ids?: string[] } = {};
 
   if (baseCreator.indexOf('<!--__GR_SET_META__:') !== -1) {
     try {
@@ -152,6 +163,9 @@ export function injectLeadSetMetadata(creatorName: string | undefined, currentPi
 
   if (currentPipelineType !== undefined) {
     meta.pipeline_type = currentPipelineType;
+  }
+  if (allowedUserIds !== undefined) {
+    meta.allowed_user_ids = allowedUserIds;
   }
 
   const metaString = `<!--__GR_SET_META__:${JSON.stringify(meta)}-->`;

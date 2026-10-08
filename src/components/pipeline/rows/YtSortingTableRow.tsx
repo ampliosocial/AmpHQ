@@ -132,6 +132,7 @@ function YtSortingTableRowComponent({
           value={guest.yt_classification?.tier || 'unclassified'}
           options={CLASSIFICATION_SELECT_OPTIONS}
           isStatus={true}
+          disabled={!canManageLeads}
           onChange={(val) => {
             if (val === 'unclassified') {
               onUpdateField(guest.id, 'yt_classification', undefined);
@@ -165,6 +166,7 @@ function YtSortingTableRowComponent({
           value={guest.potential || 'unmapped'}
           options={POTENTIAL_OPTIONS}
           isStatus={true}
+          disabled={!canManageLeads}
           onChange={(val) => onUpdateField(guest.id, 'potential', val)}
         />
       </td>
@@ -228,18 +230,19 @@ function YtSortingTableRowComponent({
 
       {/* Actions */}
       <td className="py-1.5 px-1 sm:px-2 text-right">
-        {canManageLeads ? (
-          <button
-            type="button"
-            onClick={() => onDeleteLead(guest.id)}
-            className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
-            title="Delete Lead"
-          >
-            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-          </button>
-        ) : (
-          <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
-        )}
+        <button
+          type="button"
+          disabled={!canManageLeads}
+          onClick={() => canManageLeads && onDeleteLead(guest.id)}
+          className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors flex items-center justify-center ml-auto ${
+            canManageLeads
+              ? 'cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
+              : 'cursor-not-allowed text-[var(--text-muted)] opacity-40'
+          }`}
+          title={canManageLeads ? 'Delete Lead' : 'Delete disabled (View Only)'}
+        >
+          <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+        </button>
       </td>
     </tr>
   );

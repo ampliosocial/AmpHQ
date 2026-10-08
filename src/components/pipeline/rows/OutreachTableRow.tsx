@@ -296,6 +296,7 @@ function OutreachTableRowComponent({
           <CustomDropdown
             value={guest.icp_tier || 'unmapped'}
             options={ICP_TIERS}
+            disabled={!canManageLeads || isReadOnlyEditorTable}
             onChange={(val) => onUpdateField(guest.id, 'icp_tier', val)}
           />
         </td>
@@ -307,6 +308,7 @@ function OutreachTableRowComponent({
           <CustomDropdown
             value={guest.outreach_channel || 'unmapped'}
             options={OUTREACH_CHANNELS}
+            disabled={!canManageLeads || isReadOnlyEditorTable}
             onChange={(val) => onUpdateField(guest.id, 'outreach_channel', val)}
           />
         </td>
@@ -442,18 +444,19 @@ function OutreachTableRowComponent({
       {/* Actions */}
       {!isEditorView && (
         <td className="py-1.5 px-1 sm:px-2 text-right">
-          {canManageLeads ? (
-            <button
-              type="button"
-              onClick={() => onDeleteLead(guest.id)}
-              className="p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)] flex items-center justify-center ml-auto"
-              title="Delete Lead"
-            >
-              <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-            </button>
-          ) : (
-            <span className="text-[10px] text-[var(--text-muted)] italic pr-1">Sample</span>
-          )}
+          <button
+            type="button"
+            disabled={!canManageLeads}
+            onClick={() => canManageLeads && onDeleteLead(guest.id)}
+            className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors flex items-center justify-center ml-auto ${
+              canManageLeads
+                ? 'cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
+                : 'cursor-not-allowed text-[var(--text-muted)] opacity-40'
+            }`}
+            title={canManageLeads ? 'Delete Lead' : 'Delete disabled (View Only)'}
+          >
+            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+          </button>
         </td>
       )}
     </tr>

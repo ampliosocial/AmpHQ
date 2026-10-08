@@ -29,6 +29,7 @@ export interface UsePipelineOptions {
   isEditorPipeline?: boolean;
   pipelineType?: 'lead' | 'yt_sorting';
   currentUserName?: string;
+  currentUserId?: string;
   initialSetId?: string;
 }
 
@@ -39,13 +40,12 @@ export function usePipelineData({
   isEditorPipeline = false,
   pipelineType = 'lead',
   currentUserName,
+  currentUserId,
   initialSetId,
 }: UsePipelineOptions) {
   const isActualEditor = currentUserRole === 'editor' || currentUserRole === 'manager' || currentUserRole === 'client';
   const isYtSorting = pipelineType === 'yt_sorting';
   const isEditorView = !isYtSorting && (isActualEditor || isEditorPipeline);
-  const isReadOnlyEditorTable = !isActualEditor && isEditorPipeline;
-  const canManageLeads = !isActualEditor && !isEditorPipeline;
 
   const storageKey = isEditorView
     ? 'amphq_editor_selected_set_id'
@@ -137,6 +137,54 @@ export function usePipelineData({
   }
 
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
+
+  // Set-level Access Control
+  const isOwnerOfSet = useCallback(
+    (setObj?: LeadSet | null): boolean => {
+      if (!setObj) return false;
+      return (
+        (Boolean(setObj.created_by && currentUserId) && setObj.created_by === currentUserId) ||
+        (Boolean(currentUserName && setObj.creator_name) && Boolean(currentUserName) && setObj.creator_name?.trim().toLowerCase() === currentUserName?.trim().toLowerCase())
+      );
+    },
+    [currentUserId, currentUserName]
+  );
+
+  const canEditSet = useCallback(
+    (setObj?: LeadSet | null): boolean => {
+      if (!setObj) return true;
+      if (isOwnerOfSet(setObj)) return true;
+      return Boolean(currentUserId && setObj.allowed_user_ids?.includes(currentUserId));
+    },
+    [isOwnerOfSet, currentUserId]
+  );
+
+  const canEditLead = useCallback(
+    (lead?: Guest | null): boolean => {
+      if (!lead) return false;
+      if (!lead.set_id) return true;
+      const parentSet = sets.find((s) => s.id === lead.set_id);
+      return canEditSet(parentSet);
+    },
+    [sets, canEditSet]
+  );
+
+  const selectedSet = useMemo(() => {
+    return sets.find((s) => s.id === selectedSetId) || null;
+  }, [sets, selectedSetId]);
+
+  const canEditSelectedSet = useMemo(() => {
+    if (selectedSetId === 'all' || selectedSetId === 'unassigned') return true;
+    return canEditSet(selectedSet);
+  }, [selectedSetId, selectedSet, canEditSet]);
+
+  const isOwnerOfSelectedSet = useMemo(() => {
+    if (selectedSetId === 'all' || selectedSetId === 'unassigned') return false;
+    return isOwnerOfSet(selectedSet);
+  }, [selectedSetId, selectedSet, isOwnerOfSet]);
+
+  const isReadOnlyEditorTable = (!isActualEditor && isEditorPipeline) || !canEditSelectedSet;
+  const canManageLeads = !isActualEditor && !isEditorPipeline && canEditSelectedSet;
 
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -443,7 +491,10 @@ export function usePipelineData({
     });
   };
 
-  const handleUpdateSet = async (setId: string, updates: { setName?: string; creatorName?: string }) => {
+  const handleUpdateSet = async (
+    setId: string,
+    updates: { setName?: string; creatorName?: string; allowedUserIds?: string[] }
+  ) => {
     startTransition(async () => {
       const res = await updateLeadSetAction(setId, updates);
       if (res.success && res.data) {
@@ -462,6 +513,14 @@ export function usePipelineData({
   };
 
   const handleAddLead = async (formData: Record<string, unknown>) => {
+    if (selectedSetId !== 'all' && selectedSetId !== 'unassigned') {
+      const parentSet = sets.find((s) => s.id === selectedSetId);
+      if (parentSet && !canEditSet(parentSet)) {
+        showAlert('Permission Denied', 'You do not have permission to add leads to this Set.', 'warning');
+        return;
+      }
+    }
+
     startTransition(async () => {
       const res = await createGuestAction(formData as Partial<Guest>, pipelineType);
       if (res.success && res.data) {
@@ -542,6 +601,14 @@ export function usePipelineData({
   ) => {
     const currentGuest = guests.find((g) => g.id === guestId);
 
+    if (currentGuest?.set_id) {
+      const parentSet = sets.find((s) => s.id === currentGuest.set_id);
+      if (parentSet && !canEditSet(parentSet)) {
+        showAlert('Permission Denied', 'You do not have permission to modify leads in this Set.', 'warning');
+        return;
+      }
+    }
+
     if (
       field === 'outreach_channel' &&
       value !== 'sample' &&
@@ -586,6 +653,14 @@ export function usePipelineData({
 
   const executeDeleteLead = (guestId: string) => {
     const targetGuest = guests.find((g) => g.id === guestId);
+    if (targetGuest?.set_id) {
+      const parentSet = sets.find((s) => s.id === targetGuest.set_id);
+      if (parentSet && !canEditSet(parentSet)) {
+        showAlert('Permission Denied', 'You do not have permission to delete leads in this Set.', 'warning');
+        return;
+      }
+    }
+
     if (targetGuest && (targetGuest.status === 'ongoing' || targetGuest.status === 'edited')) {
       showAlert(
         'Cannot Delete Lead',
@@ -1118,5 +1193,11 @@ export function usePipelineData({
     isReadOnlyEditorTable,
     isEditorView,
     isYtSorting,
+    isOwnerOfSet,
+    canEditSet,
+    canEditLead,
+    canEditSelectedSet,
+    isOwnerOfSelectedSet,
   };
 }
+

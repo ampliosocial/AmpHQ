@@ -12,6 +12,7 @@ interface PipelineTableProps {
   isEditorView: boolean;
   isReadOnlyEditorTable: boolean;
   canManageLeads: boolean;
+  canEditLead?: (lead?: Guest | null) => boolean;
   paginatedGuests: Guest[];
   selectedIds: string[];
   isAllFilteredSelected: boolean;
@@ -38,6 +39,7 @@ export default function PipelineTable({
   isEditorView,
   isReadOnlyEditorTable,
   canManageLeads,
+  canEditLead,
   paginatedGuests,
   selectedIds,
   isAllFilteredSelected,
@@ -217,12 +219,13 @@ export default function PipelineTable({
             ) : isYtSorting ? (
               paginatedGuests.map((guest) => {
                 const isSelected = selectedIds.includes(guest.id);
+                const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                 return (
                   <YtSortingTableRow
                     key={guest.id}
                     guest={guest}
                     isSelected={isSelected}
-                    canManageLeads={canManageLeads}
+                    canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}
                     onDeleteLead={onDeleteLead}
@@ -234,13 +237,15 @@ export default function PipelineTable({
               subTab === 'company' ? (
                 companyGroups.map((group) => {
                   const isSelected = group.people.every((p) => selectedIds.includes(p.id));
+                  const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
+                  const rowReadOnly = isReadOnlyEditorTable || (canEditLead ? !canEditLead(group.primaryLead) : false);
                   return (
                     <EditorCompanyTableRow
                       key={group.companyKey}
                       companyGroup={group}
                       isSelected={isSelected}
-                      isReadOnlyEditorTable={isReadOnlyEditorTable}
-                      canManageLeads={canManageLeads}
+                      isReadOnlyEditorTable={rowReadOnly}
+                      canManageLeads={rowCanManage}
                       activeStatuses={activeStatuses}
                       onSelectCompany={() => {
                         const groupIds = group.people.map((p) => p.id);
@@ -266,12 +271,13 @@ export default function PipelineTable({
               ) : (
                 paginatedGuests.map((guest) => {
                   const isSelected = selectedIds.includes(guest.id);
+                  const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                   return (
                     <PeopleTableRow
                       key={guest.id}
                       guest={guest}
                       isSelected={isSelected}
-                      canManageLeads={canManageLeads}
+                      canManageLeads={rowCanManage}
                       onSelectOne={onSelectOne}
                       onUpdateField={onUpdateField}
                       onEditEmails={onEditEmails}
@@ -282,12 +288,13 @@ export default function PipelineTable({
             ) : subTab === 'company' ? (
               companyGroups.map((group) => {
                 const isSelected = group.people.every((p) => selectedIds.includes(p.id));
+                const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
                 return (
                   <CompanyTableRow
                     key={group.companyKey}
                     companyGroup={group}
                     isSelected={isSelected}
-                    canManageLeads={canManageLeads}
+                    canManageLeads={rowCanManage}
                     activeStatuses={activeStatuses}
                     onSelectCompany={() => {
                       const groupIds = group.people.map((p) => p.id);
@@ -313,12 +320,13 @@ export default function PipelineTable({
             ) : (
               paginatedGuests.map((guest) => {
                 const isSelected = selectedIds.includes(guest.id);
+                const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                 return (
                   <PeopleTableRow
                     key={guest.id}
                     guest={guest}
                     isSelected={isSelected}
-                    canManageLeads={canManageLeads}
+                    canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}
                     onEditEmails={onEditEmails}
