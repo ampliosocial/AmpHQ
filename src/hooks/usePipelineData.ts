@@ -810,14 +810,41 @@ export function usePipelineData({
     }
   };
 
+  const lastSelectedIdRef = useRef<string | null>(null);
+
   const handleClearSelection = () => {
     setSelectedIds([]);
+    lastSelectedIdRef.current = null;
   };
 
-  const handleSelectOne = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
+  const handleSelectOne = (id: string, isShiftKey = false) => {
+    setSelectedIds((prev) => {
+      // If Shift key is pressed and we have a previous anchor row in current view
+      if (isShiftKey && lastSelectedIdRef.current && lastSelectedIdRef.current !== id) {
+        const lastIdx = paginatedGuests.findIndex((g) => g.id === lastSelectedIdRef.current);
+        const currentIdx = paginatedGuests.findIndex((g) => g.id === id);
+
+        if (lastIdx !== -1 && currentIdx !== -1) {
+          const start = Math.min(lastIdx, currentIdx);
+          const end = Math.max(lastIdx, currentIdx);
+          const rangeIds = paginatedGuests.slice(start, end + 1).map((g) => g.id);
+
+          // Add all range IDs to selection
+          const nextSet = new Set([...prev, ...rangeIds]);
+          return Array.from(nextSet);
+        }
+      }
+
+      // Normal toggle
+      const isCurrentlySelected = prev.includes(id);
+      if (isCurrentlySelected) {
+        lastSelectedIdRef.current = null;
+        return prev.filter((i) => i !== id);
+      } else {
+        lastSelectedIdRef.current = id;
+        return [...prev, id];
+      }
+    });
   };
 
   const executeImport = async (

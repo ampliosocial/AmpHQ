@@ -13,15 +13,17 @@ import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
 interface PeopleTableRowProps {
   guest: Guest;
+  rowIndex?: number;
   isSelected: boolean;
   canManageLeads: boolean;
-  onSelectOne: (id: string) => void;
+  onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onEditEmails?: (guest: Guest) => void;
 }
 
 function PeopleTableRowComponent({
   guest,
+  rowIndex,
   isSelected,
   canManageLeads,
   onSelectOne,
@@ -57,10 +59,21 @@ function PeopleTableRowComponent({
           <input
             type="checkbox"
             checked={isSelected}
-            onChange={() => onSelectOne(guest.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectOne(guest.id, e.shiftKey);
+            }}
+            onChange={() => {}}
             className="custom-checkbox"
           />
         </div>
+      </td>
+
+      {/* Serial Number */}
+      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          {rowIndex ?? '—'}
+        </span>
       </td>
 
       {/* 1. Company */}

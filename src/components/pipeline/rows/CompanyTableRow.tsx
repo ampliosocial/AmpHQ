@@ -40,6 +40,7 @@ export interface CompanyGroup {
 
 interface CompanyTableRowProps {
   companyGroup: CompanyGroup;
+  rowIndex?: number;
   isSelected: boolean;
   canManageLeads: boolean;
   activeStatuses: { value: string; label: string; color?: string; bg?: string }[];
@@ -52,6 +53,7 @@ interface CompanyTableRowProps {
 
 function CompanyTableRowComponent({
   companyGroup,
+  rowIndex,
   isSelected,
   canManageLeads,
   onSelectCompany,
@@ -132,6 +134,13 @@ function CompanyTableRowComponent({
             className="custom-checkbox"
           />
         </div>
+      </td>
+
+      {/* Serial Number */}
+      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          {rowIndex ?? '—'}
+        </span>
       </td>
 
       {/* 1. Company */}

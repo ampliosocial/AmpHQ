@@ -392,14 +392,14 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Set Name */}
-                      <td className="py-1.5 px-1 sm:px-2">
+                      <td className="py-1.5 px-1 sm:px-2 max-w-[220px] sm:max-w-[320px]">
                         <Link
                           href={`${pipelineHref}?set=${set.id}`}
                           onClick={() => handleOpenSet(set.id)}
-                          className="font-bold text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-flex items-center gap-1.5"
-                          title="Open set in table view"
+                          className="font-bold text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-block max-w-full truncate align-middle"
+                          title={set.set_name || `Set #${set.set_number}`}
                         >
-                          <span>{set.set_name || `Set #${set.set_number}`}</span>
+                          {set.set_name || `Set #${set.set_number}`}
                         </Link>
                       </td>
 

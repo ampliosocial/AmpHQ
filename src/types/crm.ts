@@ -92,6 +92,12 @@ export interface YtClassificationResult {
   daysSinceLastUpload: number;
   uploadsLast30d: number;
   subscribers: number;
+  videoCount?: number;
+  totalVideos?: number;
+  longVideoCount?: number;
+  shortVideoCount?: number;
+  longCount?: number;
+  shortCount?: number;
   country?: string;
   sampleTitles?: string;
   classifiedAt?: string;

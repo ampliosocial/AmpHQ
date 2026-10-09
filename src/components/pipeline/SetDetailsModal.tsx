@@ -42,7 +42,6 @@ export default function SetDetailsModal({
   leadCount,
   currentUserId: propUserId,
   currentUserName: propUserName,
-  currentUserRole: propUserRole,
   usersList: propUsersList,
   onClose,
   onUpdate,
@@ -58,7 +57,6 @@ export default function SetDetailsModal({
   const [users, setUsers] = useState<{ id: string; name: string }[]>(propUsersList || []);
   const [currentUserId, setCurrentUserId] = useState<string>(propUserId || '');
   const [currentUserName, setCurrentUserName] = useState<string>(propUserName || '');
-  const [currentUserRole, setCurrentUserRole] = useState<string>(propUserRole || '');
   const [isAccessDropdownOpen, setIsAccessDropdownOpen] = useState(false);
   const accessDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -85,8 +83,6 @@ export default function SetDetailsModal({
           setUsers(fetched);
         }
       });
-    } else {
-      setUsers(propUsersList);
     }
 
     if (!propUserId) {
@@ -94,15 +90,10 @@ export default function SetDetailsModal({
         if (profile) {
           setCurrentUserId(profile.id);
           setCurrentUserName(profile.full_name || '');
-          setCurrentUserRole(profile.role || '');
         }
       });
-    } else {
-      setCurrentUserId(propUserId);
-      if (propUserName) setCurrentUserName(propUserName);
-      if (propUserRole) setCurrentUserRole(propUserRole);
     }
-  }, [isOpen, propUsersList, propUserId, propUserName, propUserRole]);
+  }, [isOpen, propUsersList, propUserId]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -326,7 +317,7 @@ export default function SetDetailsModal({
             )}
           </div>
 
-          {/* Give Access section (Only visible to the Owner) */}
+          {/* Give Access section (For Owner) */}
           {isOwner && (
             <div className="relative" ref={accessDropdownRef}>
               <div className="flex items-center justify-between mb-1">
@@ -351,27 +342,47 @@ export default function SetDetailsModal({
                 </button>
               </div>
 
-              {/* Status summary of access */}
+              {/* Status summary & list of who has access for owners */}
               <div
-                className="p-2.5 border rounded-[var(--radius-md)] text-xs flex items-center justify-between"
+                className="p-2.5 border rounded-[var(--radius-md)] text-xs space-y-2"
                 style={{
                   backgroundColor: 'var(--bg-app)',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-secondary)',
                 }}
               >
-                <span className="flex items-center gap-2">
-                  <FontAwesomeIcon icon={faUsers} className="w-3 h-3 text-[var(--text-muted)]" />
-                  <span className="text-[11px]">
-                    {allowedUserIds.length === 0
-                      ? 'Owner only (Private)'
-                      : `${allowedUserIds.length} team member(s) granted edit access`}
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <FontAwesomeIcon icon={faUsers} className="w-3 h-3 text-[var(--text-muted)]" />
+                    <span className="text-[11px]">
+                      {allowedUserIds.length === 0
+                        ? 'Owner only (Private)'
+                        : `${allowedUserIds.length} team member(s) have edit access`}
+                    </span>
                   </span>
-                </span>
+                  {allowedUserIds.length > 0 && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-primary-subtle)] text-[var(--color-primary)] font-semibold">
+                      Shared
+                    </span>
+                  )}
+                </div>
+
                 {allowedUserIds.length > 0 && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-primary-subtle)] text-[var(--color-primary)] font-semibold">
-                    Shared
-                  </span>
+                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                    {allowedUserIds.map((uid) => {
+                      const userObj = users.find((u) => u.id === uid);
+                      const displayName = userObj?.name || 'User ' + uid.slice(0, 6);
+                      return (
+                        <span
+                          key={uid}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>{displayName}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
 
@@ -443,6 +454,65 @@ export default function SetDetailsModal({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Access section (For Non-Owners) */}
+          {!isOwner && (
+            <div>
+              <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                Who Has Access
+              </label>
+              <div
+                className="p-2.5 border rounded-[var(--radius-md)] text-xs space-y-2"
+                style={{
+                  backgroundColor: 'var(--bg-app)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <FontAwesomeIcon icon={faUsers} className="w-3 h-3 text-[var(--text-muted)]" />
+                    <span className="text-[11px]">
+                      {allowedUserIds.length === 0
+                        ? 'Owner only'
+                        : `${allowedUserIds.length} team member(s) granted edit access`}
+                    </span>
+                  </span>
+                  {hasAccess && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 font-semibold border border-emerald-500/20">
+                      You Can Edit
+                    </span>
+                  )}
+                </div>
+
+                {allowedUserIds.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                    {allowedUserIds.map((uid) => {
+                      const isMe = currentUserId && uid === currentUserId;
+                      const userObj = users.find((u) => u.id === uid);
+                      const displayName = isMe
+                        ? `${userObj?.name || 'You'} (You)`
+                        : userObj?.name || 'User ' + uid.slice(0, 6);
+
+                      return (
+                        <span
+                          key={uid}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border ${
+                            isMe
+                              ? 'bg-[var(--color-primary-subtle)] border-[var(--color-primary)] text-[var(--color-primary)]'
+                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${isMe ? 'bg-[var(--color-primary)]' : 'bg-emerald-500'}`} />
+                          <span>{displayName}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

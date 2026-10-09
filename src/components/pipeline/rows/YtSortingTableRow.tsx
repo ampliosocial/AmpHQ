@@ -3,6 +3,7 @@
 import React from 'react';
 import { Guest } from '@/types/crm';
 import { POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
+import { formatCompactNumber } from '@/lib/utils';
 import CustomDropdown from '../CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -14,9 +15,10 @@ import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
 interface YtSortingTableRowProps {
   guest: Guest;
+  rowIndex: number;
   isSelected: boolean;
   canManageLeads: boolean;
-  onSelectOne: (id: string) => void;
+  onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onDeleteLead: (guestId: string) => void;
   onEditNotes: (guest: Guest) => void;
@@ -24,6 +26,7 @@ interface YtSortingTableRowProps {
 
 function YtSortingTableRowComponent({
   guest,
+  rowIndex,
   isSelected,
   canManageLeads,
   onSelectOne,
@@ -54,10 +57,21 @@ function YtSortingTableRowComponent({
           <input
             type="checkbox"
             checked={isSelected}
-            onChange={() => onSelectOne(guest.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectOne(guest.id, e.shiftKey);
+            }}
+            onChange={() => {}}
             className="custom-checkbox"
           />
         </div>
+      </td>
+
+      {/* Serial Number */}
+      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          {rowIndex}
+        </span>
       </td>
 
       {/* Company */}
@@ -126,6 +140,66 @@ function YtSortingTableRowComponent({
         </div>
       </td>
 
+      {/* Sub Count */}
+      <td className="py-1.5 px-1 sm:px-2 text-center whitespace-nowrap">
+        {(() => {
+          const subs = guest.yt_classification?.subscribers ?? (guest.raw_data?.['company_linkedin_followers'] ? undefined : undefined);
+          if (subs !== undefined && subs !== null) {
+            return (
+              <span
+                className="font-semibold text-[11px]"
+                style={{ color: 'var(--text-primary)' }}
+                title={`${subs.toLocaleString()} Subscribers`}
+              >
+                {formatCompactNumber(subs)}
+              </span>
+            );
+          }
+          return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+        })()}
+      </td>
+
+      {/* Total Videos (Long & Short breakdown e.g. 1L 15S) */}
+      <td className="py-1.5 px-1 sm:px-2 text-center whitespace-nowrap">
+        {(() => {
+          const yt = guest.yt_classification;
+          if (!yt) return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+
+          const longCount = yt.longVideoCount ?? yt.longCount;
+          const shortCount = yt.shortVideoCount ?? yt.shortCount;
+          const totalVids = yt.videoCount ?? yt.totalVideos;
+
+          if (longCount === undefined && shortCount === undefined) {
+            if (totalVids !== undefined && totalVids > 0) {
+              return (
+                <span
+                  className="font-semibold text-[11px]"
+                  style={{ color: 'var(--text-primary)' }}
+                  title={`${totalVids.toLocaleString()} Total Videos`}
+                >
+                  {formatCompactNumber(totalVids)}
+                </span>
+              );
+            }
+            return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+          }
+
+          const l = longCount ?? 0;
+          const s = shortCount ?? 0;
+
+          return (
+            <span
+              className="inline-flex items-center justify-center gap-2.5 font-semibold text-[11px]"
+              style={{ color: 'var(--text-primary)' }}
+              title={`Recent uploads: ${l} Long Videos, ${s} Shorts (Total Channel Videos: ${totalVids ? totalVids.toLocaleString() : l + s})`}
+            >
+              <span>{l}L</span>
+              <span>{s}S</span>
+            </span>
+          );
+        })()}
+      </td>
+
       {/* Classification (Tier Dropdown) */}
       <td className="py-1.5 px-1 sm:px-2">
         <CustomDropdown
@@ -143,8 +217,6 @@ function YtSortingTableRowComponent({
                   title: guest.company || guest.name || '',
                   uploadRhythm: 'Active',
                   medianMinutes: 30,
-                  shortCount: 0,
-                  longCount: 10,
                   score: 80,
                   signals: ['Manual classification'],
                   reasons: 'Manually classified by user',

@@ -78,14 +78,14 @@ export const CLASSIFICATION_SELECT_OPTIONS = [
   { value: 'unclassified', label: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' },
   { value: 'A', label: 'Tier A • Podcast', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },
   { value: 'B', label: 'Tier B • Long Form', color: '#0369a1', bg: 'rgba(2, 132, 199, 0.12)' },
-  { value: 'C', label: 'Tier C • Others', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)' },
+  { value: 'C', label: 'Tier C • Others', color: '#dc2626', bg: 'rgba(239, 68, 68, 0.14)' },
 ];
 
 export const YT_TIER_OPTIONS = [
   { value: 'all', label: 'All Tiers' },
   { value: 'A', label: 'Tier A • Podcast', badge: 'Tier A', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)', border: 'rgba(101, 163, 13, 0.28)' },
   { value: 'B', label: 'Tier B • Long Form', badge: 'Tier B', color: '#0369a1', bg: 'rgba(2, 132, 199, 0.12)', border: 'rgba(2, 132, 199, 0.28)' },
-  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#b45309', bg: 'rgba(217, 119, 6, 0.12)', border: 'rgba(217, 119, 6, 0.28)' },
+  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#dc2626', bg: 'rgba(239, 68, 68, 0.14)', border: 'rgba(239, 68, 68, 0.28)' },
   { value: 'unclassified', label: 'Unclassified', badge: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)', border: 'var(--border-subtle)' },
 ];
 

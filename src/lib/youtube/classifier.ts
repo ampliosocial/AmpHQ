@@ -6,16 +6,19 @@ const SHORT_SECONDS = 70;
 const LONG_MIN = 35 * 60; // 35 minutes threshold for long-form / podcast duration
 const VERY_LONG_MIN = 45 * 60;
 
-// Signal Regex Patterns ported from classify.py
+// Signal Regex Patterns
 const EP_TITLE = /(\b(ep|episode)\.?\s*#?\d+|#\d{1,4}\b|\bE\d{1,3}\b|\bS\d+\s*E\d+\b|\bseason\s*\d+)/i;
-const GUEST_TITLE = /\b(ft\.?|feat\.?|featuring|with|interview|in conversation with|conversation|fireside chat|roundtable|round table|full episode|talks with|meets|joins)\b/i;
-const GUEST_NAME = /\b(with|ft\.?|feat\.?|featuring|meets|joins)\s+(dr\.?\s+|coach\s+|pastor\s+|mr\.?\s+|mrs\.?\s+|ms\.?\s+)?[A-Z][a-zA-Z'\-]+\s+[A-Z][a-zA-Z'\-]+/i;
+const GUEST_TITLE = /(\b(ft\.?|feat\.?|featuring|interview with|in conversation with|fireside chat with|roundtable with|talks with|meets|joins|q&a with)\b|\binterview\b|\binterviews\b|\bconversations? with [A-Z])/i;
+// Exclude common feature words from guest name matching (e.g. "with Real-time Tracking", "with Customer Portals")
+const NON_PERSON_TERMS = /\b(real[- ]time|tracking|portals?|features?|software|system|integration|management|analytics|modules?|automation|industry|solutions?|data|cloud|tools?|app|workflow)\b/i;
+const GUEST_NAME = /\b(with|ft\.?|feat\.?|featuring|meets|joins)\s+(?:(dr\.?|coach|pastor|mr\.?|mrs\.?|ms\.?)\s+)?([A-Z][a-z]+)\s+([A-Z][a-z]+)/;
 const PODCAST_WORD = /\b(pod\s?cast|podcasts)\b/i;
-const CHANNEL_POD = /(\b(pod\s?cast|podcasts)\b|\bthe [\w' ]{2,30} show\b|\b[\w'\-]{2,20} show\b|\bhosted by\b|\byour host\b|\bnew episodes\b|\blisten on (apple|spotify)\b|\bweekly show\b|\bconversations with\b)/i;
-const DESC_PHRASES = /(\bin this episode\b|\bon this episode\b|\bin today'?s episode\b|\bthis week'?s episode\b|\bmy guest today\b|\bour guest today\b|\btoday'?s guest\b|\btoday i'?m joined by\b|\btoday we'?re joined by\b|\bwe sit down with\b|\bsits down with\b|\bshow notes\b|\bwelcome to the podcast\b|\bsubscribe to the podcast\b|\bnew episodes (every|weekly)\b|\bhosted by\b|\byour host\b|\bin this conversation\b|\bfull interview\b)/i;
+const CHANNEL_POD = /(\b(pod\s?cast|podcasts)\b|\bthe [\w' ]{2,30} (show|podcast)\b|\b[\w'\-]{2,20} (show|podcast)\b|\bhosted by\b|\byour host\b|\bnew episodes\b|\blisten on (apple|spotify)\b|\bweekly show\b|\bconversations with\b)/i;
+const DESC_PHRASES = /(\bin this episode\b|\bon this episode\b|\bin today'?s episode\b|\bthis week'?s episode\b|\bmy guest today\b|\bour guest today\b|\btoday'?s guest\b|\btoday i'?m joined by\b|\btoday we'?re joined by\b|\bwe sit down with\b|\bsits down with\b|\bshow notes\b|\bwelcome to the podcast\b|\bsubscribe to the podcast\b|\bnew episodes (every|weekly)\b|\bhosted by\b|\byour host\b|\bin this conversation\b|\bfull interview\b|\binterview with\b)/i;
 const PODCAST_LINKS = /(podcasts\.apple\.com|open\.spotify\.com\/(show|episode)|spotify\.link|podcasts\.google\.com|pca\.st|overcast\.fm|buzzsprout\.com|libsyn\.com|anchor\.fm|podbean\.com|simplecast\.com|megaphone\.fm|captivate\.fm|transistor\.fm|rss\.com|acast\.com|castos\.com|podcasts\.amazon|music\.amazon\.com\/podcasts)/i;
 const TIMESTAMPS = /^\s*\(?\d{1,2}:\d{2}(:\d{2})?\)?\s/m;
-const LONGFORM_WORDS = /\b(webinar|masterclass|master class|workshop|keynote|panel( discussion)?|live q&a|q&a|ask me anything|town hall|deep dive|summit|fireside)\b/i;
+const WEBINAR_WORDS = /\b(webinar|masterclass|master class|workshop|keynote|panel( discussion)?|town hall|summit)\b/i;
+const TUTORIAL_OR_SOLO = /\b(tutorial|how to|course|demo|walkthrough|presentation|overview|setup|guide|training|module|erp|software)\b/i;
 const PLAYLIST_POD = /(\b(pod\s?cast|podcasts)\b|\bfull episodes?\b|\bepisodes\b|\bseason\s*\d+\b|\binterviews\b)/i;
 const NOISE_TITLE = /\b(trailer|teaser|official video|music video|lyrics|unboxing)\b/i;
 
@@ -32,6 +35,7 @@ export interface RawChannelData {
   description: string;
   country?: string;
   subs: number;
+  videoCount?: number;
   videos: RawVideoItem[];
   playlists?: string[];
   error?: string;
@@ -156,7 +160,7 @@ export async function fetchChannelData(
   interface ChannelResponse {
     items?: Array<{
       snippet: { title: string; description: string; country?: string };
-      statistics: { subscriberCount?: string };
+      statistics: { subscriberCount?: string; videoCount?: string };
     }>;
   }
 
@@ -167,12 +171,15 @@ export async function fetchChannelData(
       title: '',
       description: '',
       subs: 0,
+      videoCount: 0,
       videos: [],
       error: 'Channel not found',
     };
   }
 
   const ch = chRes.items[0];
+  const subs = parseInt(ch.statistics?.subscriberCount || '0', 10);
+  const videoCount = parseInt(ch.statistics?.videoCount || '0', 10);
   const uploadsPlaylistId = 'UU' + channelId.substring(2);
 
   interface PlaylistItemsResponse {
@@ -229,7 +236,8 @@ export async function fetchChannelData(
     title: ch.snippet.title || '',
     description: ch.snippet.description || '',
     country: ch.snippet.country || '',
-    subs: parseInt(ch.statistics.subscriberCount || '0', 10),
+    subs,
+    videoCount,
     videos: rawVideos,
     playlists,
   };
@@ -325,6 +333,10 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
   const total = data.videos.length;
   const vids = data.videos.filter((v) => v.seconds > SHORT_SECONDS && !NOISE_TITLE.test(v.title));
 
+  const allVids = data.videos || [];
+  const totalShorts = allVids.filter((v) => v.seconds <= SHORT_SECONDS).length;
+  const totalLong = allVids.filter((v) => v.seconds > SHORT_SECONDS).length;
+
   if (vids.length === 0) {
     const verdict: YtVerdict = total > 0 ? 'shorts_only' : 'no_videos';
     return {
@@ -340,6 +352,12 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
       daysSinceLastUpload: 0,
       uploadsLast30d: 0,
       subscribers: data.subs,
+      videoCount: data.videoCount ?? total,
+      totalVideos: data.videoCount ?? total,
+      longVideoCount: totalLong,
+      shortVideoCount: totalShorts,
+      longCount: totalLong,
+      shortCount: totalShorts,
       country: data.country,
       classifiedAt: new Date().toISOString(),
     };
@@ -363,14 +381,19 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
   const plPod = (data.playlists || []).some((t) => PLAYLIST_POD.test(t));
   const podTitles = vids.filter((v) => PODCAST_WORD.test(v.title)).length / n;
   const epTitles = vids.filter((v) => EP_TITLE.test(v.title)).length / n;
-  const guestTitles = Math.max(
-    vids.filter((v) => GUEST_TITLE.test(v.title)).length / n,
-    vids.filter((v) => GUEST_NAME.test(v.title)).length / n
-  );
+  const guestMatches = vids.filter((v) => {
+    if (GUEST_TITLE.test(v.title)) return true;
+    const match = v.title.match(GUEST_NAME);
+    if (!match) return false;
+    const matchedText = match[0];
+    return !NON_PERSON_TERMS.test(matchedText);
+  });
+  const guestTitles = guestMatches.length / n;
   const descPhr = vids.filter((v) => DESC_PHRASES.test(v.desc)).length / n;
   const podLinks = vids.filter((v) => PODCAST_LINKS.test(v.desc)).length / n;
   const stamps = vids.filter((v) => (v.desc.match(TIMESTAMPS) || []).length >= 3).length / n;
-  const lfWords = vids.filter((v) => LONGFORM_WORDS.test(v.title)).length / n;
+  const webinarWords = vids.filter((v) => WEBINAR_WORDS.test(v.title)).length / n;
+  const tutorialWords = vids.filter((v) => TUTORIAL_OR_SOLO.test(v.title)).length / n;
   const branded = calculateBrandedShare(vids.map((v) => v.title));
 
   const now = new Date();
@@ -380,30 +403,40 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
 
   const signals: Array<[string, number]> = [
     ['name/bio says podcast or show', nameBio ? 3 : 0],
-    ['podcast/episodes playlist', plPod ? 2 : 0],
-    ["'podcast' in titles", 3 * Math.min(podTitles * 3, 1)],
-    ['episode-numbered titles', 3 * Math.min(epTitles * 2, 1)],
-    ['guest-style titles', 3 * Math.min(guestTitles * 2, 1)],
+    ['podcast/episodes playlist', plPod ? 2.5 : 0],
+    ["'podcast' in titles", 3.5 * Math.min(podTitles * 3, 1)],
+    ['episode-numbered titles', 2.5 * Math.min(epTitles * 2, 1)],
+    ['guest-style interview titles', 3.5 * Math.min(guestTitles * 2, 1)],
     ['episode/guest phrases in descriptions', 3 * Math.min(descPhr * 2, 1)],
     ['Spotify/Apple/podcast-host links', 3 * Math.min(podLinks * 2, 1)],
     ['timestamps in descriptions', 1 * stamps],
-    ['recurring series tag in titles', 2 * Math.min(branded * 2, 1)],
+    ['recurring series tag in titles', 1.5 * Math.min(branded * 2, 1)],
     ['regular upload rhythm', regular ? 1 : 0],
     ['consistent episode length', consistent ? 1 : 0],
-    ['40+ min episodes', 2 * pctVLong],
+    ['40+ min episodes', 1.5 * pctVLong],
   ];
 
   const podcastScore = signals.reduce((acc, [, w]) => acc + w, 0);
   const activeReasons = signals.filter(([, w]) => w >= 1).map(([name]) => name);
 
-  let verdict: YtVerdict = 'other';
   const longCount = vids.filter((v) => v.seconds >= LONG_MIN).length;
+  const hasInterviewOrGuestContent = guestTitles > 0 || podTitles > 0 || descPhr > 0 || epTitles > 0 || podLinks > 0 || nameBio;
 
-  if (podcastScore >= 5 || (nameBio && (podTitles > 0 || epTitles > 0 || guestTitles > 0 || descPhr > 0 || podLinks > 0))) {
+  // Explicit podcast indicators: actual podcast words, confirmed guest interviews, host bios, or podcast platform links
+  const hasGuestInterviews = guestMatches.length >= 1;
+  const hasExplicitPodcastEvidence = (
+    podTitles > 0 ||
+    podLinks > 0 ||
+    nameBio ||
+    hasGuestInterviews
+  );
+
+  let verdict: YtVerdict = 'other';
+  if (hasExplicitPodcastEvidence && (podcastScore >= 2.5 || podTitles > 0 || podLinks > 0 || hasGuestInterviews)) {
     verdict = 'podcast';
-  } else if (podcastScore >= 3 || plPod || (pctLong >= 0.25 && longCount >= 2)) {
+  } else if (hasInterviewOrGuestContent && (podcastScore >= 2.0 || plPod || pctLong >= 0.2)) {
     verdict = 'podcast_mixed';
-  } else if (lfWords > 0 || (pctLong >= 0.25 && longCount >= 1)) {
+  } else if (webinarWords > 0 && !tutorialWords) {
     verdict = 'webinar_series';
     activeReasons.push('webinar/panel/masterclass titles');
   } else if (pctLong >= 0.25 || longCount >= 1) {
@@ -412,17 +445,19 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
     verdict = 'other';
   }
 
-  let tier: YtTier = '';
-  if (
-    verdict === 'podcast' ||
-    (podcastScore >= 5 && (pctLong >= 0.2 || longCount >= 1)) ||
-    (nameBio && (podTitles > 0 || epTitles > 0 || guestTitles > 0 || descPhr > 0 || podLinks > 0) && (pctLong >= 0.2 || longCount >= 1))
-  ) {
+  let tier: YtTier = 'C';
+  // Tier A: Must have explicit podcast / guest interview show evidence
+  if (verdict === 'podcast' && hasExplicitPodcastEvidence) {
     tier = 'A';
     verdict = 'podcast';
-  } else if (verdict === 'long_form' || verdict === 'webinar_series' || verdict === 'podcast_mixed' || lfWords > 0 || pctLong >= 0.2 || longCount >= 1 || medianMin >= 15) {
+  } else if (
+    verdict === 'podcast_mixed' ||
+    (verdict === 'webinar_series' && !tutorialWords) ||
+    (verdict === 'long_form' && hasInterviewOrGuestContent && !tutorialWords)
+  ) {
     tier = 'B';
   } else {
+    // Solo presentations, tech tutorials, setup demos, or channels without podcast/guest formats are Tier C
     tier = 'C';
   }
 
@@ -443,6 +478,12 @@ export function classifyChannel(data: RawChannelData): YtClassificationResult {
     daysSinceLastUpload: daysSinceUpload,
     uploadsLast30d,
     subscribers: data.subs,
+    videoCount: data.videoCount ?? (data.videos ? data.videos.length : 0),
+    totalVideos: data.videoCount ?? (data.videos ? data.videos.length : 0),
+    longVideoCount: totalLong,
+    shortVideoCount: totalShorts,
+    longCount: totalLong,
+    shortCount: totalShorts,
     country: data.country,
     sampleTitles: vids.slice(0, 3).map((v) => v.title).join(' || '),
     classifiedAt: new Date().toISOString(),

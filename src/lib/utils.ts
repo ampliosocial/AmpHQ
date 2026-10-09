@@ -59,3 +59,17 @@ export function formatDate(dateString?: string | null): string {
   }
 }
 
+export function formatCompactNumber(num?: number | null): string {
+  if (num === undefined || num === null || isNaN(num)) return '—';
+  if (num === 0) return '0';
+  if (num >= 1_000_000) {
+    const formatted = (num / 1_000_000).toFixed(1);
+    return formatted.endsWith('.0') ? `${formatted.slice(0, -2)}M` : `${formatted}M`;
+  }
+  if (num >= 1_000) {
+    const formatted = (num / 1_000).toFixed(1);
+    return formatted.endsWith('.0') ? `${formatted.slice(0, -2)}K` : `${formatted}K`;
+  }
+  return num.toLocaleString();
+}
+

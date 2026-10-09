@@ -85,6 +85,88 @@ describe('YouTube Channel Classifier', () => {
     expect(result.tier).toBe('B');
   });
 
+  it('classifies podcast/interview series like QLU as Tier A', () => {
+    const result = classifyChannel({
+      channelId: 'UC_QLU_TEST',
+      title: 'QLU.ai',
+      description: 'AI for Executive Search',
+      subs: 1200,
+      videos: [
+        {
+          title: 'Driving AI Adoption & Leading Digital Transformation with David Baruch (CIO of Spencer Stuart)',
+          desc: 'In this episode, we interview David Baruch on executive search.',
+          published: '2026-09-01T10:00:00Z',
+          seconds: 28 * 60,
+        },
+        {
+          title: 'The Future of AI in Search with Jane Smith | Episode 2',
+          desc: 'Full interview with Jane Smith.',
+          published: '2026-09-10T10:00:00Z',
+          seconds: 32 * 60,
+        },
+      ],
+    });
+
+    expect(result.tier).toBe('A');
+    expect(result.verdict).toBe('podcast');
+  });
+
+  it('classifies solo DevOps / automation presentations and tutorials without guest interviews as Tier C', () => {
+    const result = classifyChannel({
+      channelId: 'UC_VERITAS_TEST',
+      title: 'Veritas Automata',
+      description: 'Trusted Automation and blockchain DevOps pipelines.',
+      subs: 500,
+      videos: [
+        {
+          title: 'Truth in Automation - Kubernetes DevOps Pipeline Setup Demo',
+          desc: 'Technical walkthrough of Hyperledger Fabric and Rancher K3s.',
+          published: '2026-09-01T10:00:00Z',
+          seconds: 42 * 60,
+        },
+        {
+          title: 'Automating Transaction Processing Overview',
+          desc: 'Architecture overview presentation.',
+          published: '2026-09-15T10:00:00Z',
+          seconds: 36 * 60,
+        },
+      ],
+    });
+
+    expect(result.tier).toBe('C');
+  });
+
+  it('classifies software demo / ERP tutorial channels like ShopXpert as Tier C', () => {
+    const result = classifyChannel({
+      channelId: 'UC_SHOPXPERT_TEST',
+      title: 'ShopXpert ERP',
+      description: 'Manufacturing software and ERP solution.',
+      subs: 800,
+      videos: [
+        {
+          title: 'ShopXpert | Supplier Module with Customer Portals',
+          desc: 'Walkthrough of supplier module features and tracking.',
+          published: '2026-09-01T10:00:00Z',
+          seconds: 14 * 60,
+        },
+        {
+          title: 'Discover ShopXpert: The Future of Productivity with Real-time Tracking',
+          desc: 'Module overview and workstation setup demo.',
+          published: '2026-09-10T10:00:00Z',
+          seconds: 10 * 60,
+        },
+        {
+          title: 'XpertTrack – Machine Monitoring Made Simple',
+          desc: 'Tutorial on live runtime data.',
+          published: '2026-09-20T10:00:00Z',
+          seconds: 8 * 60,
+        },
+      ],
+    });
+
+    expect(result.tier).toBe('C');
+  });
+
   it('classifies shorts-only or miscellaneous clips as Tier C', () => {
     const result = classifyChannel({
       channelId: 'UC0000000000',

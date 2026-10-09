@@ -17,6 +17,7 @@ import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
 interface EditorCompanyTableRowProps {
   companyGroup: CompanyGroup;
+  rowIndex?: number;
   isSelected: boolean;
   isReadOnlyEditorTable: boolean;
   canManageLeads: boolean;
@@ -30,6 +31,7 @@ interface EditorCompanyTableRowProps {
 
 function EditorCompanyTableRowComponent({
   companyGroup,
+  rowIndex,
   isSelected,
   isReadOnlyEditorTable,
   activeStatuses,
@@ -78,6 +80,13 @@ function EditorCompanyTableRowComponent({
             className="custom-checkbox"
           />
         </div>
+      </td>
+
+      {/* Serial Number */}
+      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          {rowIndex ?? '—'}
+        </span>
       </td>
 
       {/* 1. Company */}

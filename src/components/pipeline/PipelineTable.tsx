@@ -19,7 +19,7 @@ interface PipelineTableProps {
   isSomeFilteredSelected: boolean;
   activeStatuses: { value: string; label: string; color?: string; bg?: string }[];
   onSelectAll: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onSelectOne: (id: string) => void;
+  onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onDeleteLead: (guestId: string) => void;
   onEditEmails: (guest: Guest) => void;
@@ -150,13 +150,18 @@ export default function PipelineTable({
                   />
                 </div>
               </th>
+              <th className="py-2 px-1 sm:px-2 font-bold w-[45px] min-w-[45px] text-center" style={{ color: 'var(--color-table-title)' }}>
+                #
+              </th>
               {isYtSorting ? (
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[130px] sm:w-[20%]" style={{ color: 'var(--color-table-title)' }}>Company</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[130px] sm:w-[18%]" style={{ color: 'var(--color-table-title)' }}>Company</th>
                   <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Socials</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[140px] min-w-[140px]" style={{ color: 'var(--color-table-title)' }}>Classification</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[95px] min-w-[95px] text-center" style={{ color: 'var(--color-table-title)' }}>Sub Count</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[95px] min-w-[95px] text-center" style={{ color: 'var(--color-table-title)' }}>Total Videos</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[135px] min-w-[135px]" style={{ color: 'var(--color-table-title)' }}>Classification</th>
                   <th className="py-2 px-1 sm:px-2 font-bold w-[125px] min-w-[125px]" style={{ color: 'var(--color-table-title)' }}>Potential</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[340px] min-w-[320px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
+                  <th className="py-2 px-1 sm:px-2 font-bold w-[320px] min-w-[300px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
                   <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
@@ -209,7 +214,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 6 : isEditorView ? (subTab === 'company' ? 8 : 6) : subTab === 'company' ? 10 : 6}
+                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : subTab === 'company' ? 11 : 7}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
@@ -217,13 +222,14 @@ export default function PipelineTable({
                 </td>
               </tr>
             ) : isYtSorting ? (
-              paginatedGuests.map((guest) => {
+              paginatedGuests.map((guest, index) => {
                 const isSelected = selectedIds.includes(guest.id);
                 const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                 return (
                   <YtSortingTableRow
                     key={guest.id}
                     guest={guest}
+                    rowIndex={index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
@@ -235,7 +241,7 @@ export default function PipelineTable({
               })
             ) : isEditorView ? (
               subTab === 'company' ? (
-                companyGroups.map((group) => {
+                companyGroups.map((group, index) => {
                   const isSelected = group.people.every((p) => selectedIds.includes(p.id));
                   const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
                   const rowReadOnly = isReadOnlyEditorTable || (canEditLead ? !canEditLead(group.primaryLead) : false);
@@ -243,6 +249,7 @@ export default function PipelineTable({
                     <EditorCompanyTableRow
                       key={group.companyKey}
                       companyGroup={group}
+                      rowIndex={index + 1}
                       isSelected={isSelected}
                       isReadOnlyEditorTable={rowReadOnly}
                       canManageLeads={rowCanManage}
@@ -269,13 +276,14 @@ export default function PipelineTable({
                   );
                 })
               ) : (
-                paginatedGuests.map((guest) => {
+                paginatedGuests.map((guest, index) => {
                   const isSelected = selectedIds.includes(guest.id);
                   const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                   return (
                     <PeopleTableRow
                       key={guest.id}
                       guest={guest}
+                      rowIndex={index + 1}
                       isSelected={isSelected}
                       canManageLeads={rowCanManage}
                       onSelectOne={onSelectOne}
@@ -286,13 +294,14 @@ export default function PipelineTable({
                 })
               )
             ) : subTab === 'company' ? (
-              companyGroups.map((group) => {
+              companyGroups.map((group, index) => {
                 const isSelected = group.people.every((p) => selectedIds.includes(p.id));
                 const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
                 return (
                   <CompanyTableRow
                     key={group.companyKey}
                     companyGroup={group}
+                    rowIndex={index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     activeStatuses={activeStatuses}
@@ -318,13 +327,14 @@ export default function PipelineTable({
                 );
               })
             ) : (
-              paginatedGuests.map((guest) => {
+              paginatedGuests.map((guest, index) => {
                 const isSelected = selectedIds.includes(guest.id);
                 const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
                 return (
                   <PeopleTableRow
                     key={guest.id}
                     guest={guest}
+                    rowIndex={index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
