@@ -20,35 +20,35 @@
     /* Slightly darker hover for elements on white */
 
     /* ==========================================================================
-     PRIMARY & SECONDARY ACTION ACCENTS (#19a200)
+     PRIMARY & SECONDARY ACTION ACCENTS (#64ca75)
      ========================================================================== */
     /* Primary Button / Active Button on Main BG */
-    --color-primary: #19a200;
-    /* Main Green Accent */
-    --btn-primary-bg: #19a200;
-    --color-card-active: #19a200;
-    --color-primary-hover: #158700;
-    /* Slightly darker green for hover states */
+    --color-primary: #64ca75;
+    /* Main Accent */
+    --btn-primary-bg: #64ca75;
+    --color-card-active: #64ca75;
+    --color-primary-hover: #52b863;
+    /* Slightly darker shade for hover states */
     --text-on-primary: #ffffff;
     /* White text on primary button */
     --color-button-text: #ffffff;
 
-    /* Secondary Button (Green border/tint with Green text) */
-    --btn-secondary-bg: rgba(25, 162, 0, 0.08);
-    /* Light green tint background */
-    --btn-secondary-border: #19a200;
-    /* Green outline */
-    --btn-secondary-text: #19a200;
-    /* Green text */
-    --btn-secondary-hover-bg: rgba(25, 162, 0, 0.16);
+    /* Secondary Button (border/tint with text) */
+    --btn-secondary-bg: rgba(100, 202, 117, 0.08);
+    /* Light tint background */
+    --btn-secondary-border: #64ca75;
+    /* Outline */
+    --btn-secondary-text: #64ca75;
+    /* Text */
+    --btn-secondary-hover-bg: rgba(100, 202, 117, 0.16);
 
     /* Selected States & Highlights */
-    --color-primary-subtle: rgba(25, 162, 0, 0.10);
-    --color-primary-light: rgba(25, 162, 0, 0.10);
-    /* Soft green tint for badges */
-    --color-row-selected: rgba(25, 162, 0, 0.06);
-    /* Soft green table row highlight */
-    --bg-row-selected: rgba(25, 162, 0, 0.06);
+    --color-primary-subtle: rgba(100, 202, 117, 0.12);
+    --color-primary-light: rgba(100, 202, 117, 0.12);
+    /* Soft tint for badges */
+    --color-row-selected: rgba(100, 202, 117, 0.08);
+    /* Soft table row highlight */
+    --bg-row-selected: rgba(100, 202, 117, 0.08);
 
     /* ==========================================================================
      TYPOGRAPHY & BORDERS
@@ -66,13 +66,13 @@
     --border-subtle: #e2e8f0;
     /* Clean card and table divider strokes */
     --color-border: #e2e8f0;
-    --border-focus: #19a200;
+    --border-focus: #64ca75;
 
     /* Status Tokens (Strictly in badges & small dots) */
     --status-neutral: #78716c;
     --status-info: #0284c7;
     --status-warning: #d97706;
-    --status-success: #19a200;
+    --status-success: #64ca75;
     --status-danger: #e11d48;
 
     /* Spacing */
@@ -358,6 +358,19 @@ body {
   background-position: center;
   background-repeat: no-repeat;
   background-size: 0.75rem 0.75rem;
+}
+
+/* ==========================================================================
+   PIPELINE TABLE VERTICAL GRID LINES
+   ========================================================================== */
+.pipeline-grid-table th,
+.pipeline-grid-table td {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.pipeline-grid-table th:last-child,
+.pipeline-grid-table td:last-child {
+  border-right: none;
 }
 
 /* Toast Swipe In and Swipe Out Animations */

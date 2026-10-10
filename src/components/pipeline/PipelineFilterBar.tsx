@@ -8,8 +8,6 @@ import {
   faMagnifyingGlass,
   faChevronLeft,
   faChevronRight,
-  faBuilding,
-  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { Guest } from '@/types/crm';
 
@@ -84,61 +82,65 @@ export default function PipelineFilterBar({
         {/* Company & People Sub-tabs for Lead & Editor Pipeline */}
         {showSubTabs && onSubTabChange && (
           <>
-            <div className="flex items-center gap-1 p-0.5 rounded-[var(--radius-md)] bg-[var(--bg-app)] border border-[var(--border-subtle)] flex-none">
+            <div className="flex items-center gap-4 flex-none border-b border-transparent">
               <button
                 type="button"
                 onClick={() => onSubTabChange('company')}
-                className="h-6 sm:h-7 flex items-center gap-1.5 px-2.5 text-[11px] font-bold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap"
+                className="relative pb-1.5 pt-0.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
                 style={{
-                  backgroundColor: subTab === 'company' ? 'var(--color-primary)' : 'transparent',
-                  color: subTab === 'company' ? 'var(--color-button-text)' : 'var(--text-secondary)',
-                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
+                  color: subTab === 'company' ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 title={`Company view (${companyCount !== undefined ? companyCount : '—'} companies)`}
               >
-                <FontAwesomeIcon icon={faBuilding} className="w-2.5 h-2.5" />
                 <span>Company</span>
                 {companyCount !== undefined && (
                   <span
-                    className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                    className="text-[10px] font-medium opacity-75"
                     style={{
-                      backgroundColor: subTab === 'company' ? 'rgba(0, 0, 0, 0.15)' : 'var(--bg-surface-hover)',
-                      color: subTab === 'company' ? 'var(--color-button-text)' : 'var(--text-muted)',
+                      color: subTab === 'company' ? 'var(--color-primary)' : 'var(--text-muted)',
                     }}
                   >
-                    {companyCount}
+                    ({companyCount})
                   </span>
+                )}
+                {subTab === 'company' && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
+                    style={{ backgroundColor: 'var(--color-primary)' }}
+                  />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => onSubTabChange('people')}
-                className="h-6 sm:h-7 flex items-center gap-1.5 px-2.5 text-[11px] font-bold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap"
+                className="relative pb-1.5 pt-0.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
                 style={{
-                  backgroundColor: subTab === 'people' ? 'var(--color-primary)' : 'transparent',
-                  color: subTab === 'people' ? 'var(--color-button-text)' : 'var(--text-secondary)',
-                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
+                  color: subTab === 'people' ? 'var(--color-primary)' : 'var(--text-secondary)',
                 }}
                 title={`People view (${peopleCount !== undefined ? peopleCount : '—'} people)`}
               >
-                <FontAwesomeIcon icon={faUsers} className="w-2.5 h-2.5" />
                 <span>People</span>
                 {peopleCount !== undefined && (
                   <span
-                    className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                    className="text-[10px] font-medium opacity-75"
                     style={{
-                      backgroundColor: subTab === 'people' ? 'rgba(0, 0, 0, 0.15)' : 'var(--bg-surface-hover)',
-                      color: subTab === 'people' ? 'var(--color-button-text)' : 'var(--text-muted)',
+                      color: subTab === 'people' ? 'var(--color-primary)' : 'var(--text-muted)',
                     }}
                   >
-                    {peopleCount}
+                    ({peopleCount})
                   </span>
+                )}
+                {subTab === 'people' && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
+                    style={{ backgroundColor: 'var(--color-primary)' }}
+                  />
                 )}
               </button>
             </div>
 
-            <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-0.5 flex-none" />
+            <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-2 flex-none" />
           </>
         )}
 
@@ -152,40 +154,40 @@ export default function PipelineFilterBar({
                   : allGuests.filter((g) => g.set_id === selectedSetId);
 
             const tierTabs = [
-              { value: 'A', label: 'Tier A • Podcast', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-              { value: 'B', label: 'Tier B • Long Form', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)' },
-              { value: 'C', label: 'Tier C • Others', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
-              { value: 'unclassified', label: 'Unclassified', color: 'var(--text-muted)', bg: 'var(--bg-app)' },
+              { value: 'A', label: 'Tier A • Podcast', color: '#10b981' },
+              { value: 'B', label: 'Tier B • Long Form', color: '#3b82f6' },
+              { value: 'C', label: 'Tier C • Others', color: '#f59e0b' },
+              { value: 'unclassified', label: 'Unclassified', color: 'var(--text-muted)' },
             ];
 
             return (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
                 {/* Masterlist (Set-scoped list) */}
                 <button
                   type="button"
                   onClick={() => onTierChange('all')}
-                  className="h-6 sm:h-7 flex items-center gap-1.5 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                  className="relative pb-1.5 pt-0.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
                   style={{
-                    backgroundColor: tierFilter === 'all' ? 'var(--color-primary-subtle)' : 'transparent',
                     color: tierFilter === 'all' ? 'var(--color-primary)' : 'var(--text-secondary)',
-                    border: tierFilter === 'all' ? '1px solid var(--color-primary)' : '1px solid transparent',
-                    fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                   }}
                   title={`Masterlist - Show all leads in current set (${setScoped.length})`}
                 >
                   <span>Masterlist</span>
                   <span
-                    className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                    className="text-[10px] font-medium opacity-75"
                     style={{
-                      backgroundColor: tierFilter === 'all' ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
-                      color: tierFilter === 'all' ? '#ffffff' : 'var(--text-muted)',
+                      color: tierFilter === 'all' ? 'var(--color-primary)' : 'var(--text-muted)',
                     }}
                   >
-                    {setScoped.length}
+                    ({setScoped.length})
                   </span>
+                  {tierFilter === 'all' && (
+                    <span
+                      className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
+                      style={{ backgroundColor: 'var(--color-primary)' }}
+                    />
+                  )}
                 </button>
-
-                <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-0.5" />
 
                 {/* 4 Classification Tier Tabs with dynamic set-scoped counts */}
                 {tierTabs.map((tier) => {
@@ -201,12 +203,9 @@ export default function PipelineFilterBar({
                       key={tier.value}
                       type="button"
                       onClick={() => onTierChange(isActive ? 'all' : tier.value)}
-                      className="h-6 sm:h-7 flex items-center gap-1.5 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                      className="relative pb-1.5 pt-0.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
                       style={{
-                        backgroundColor: isActive ? tier.bg || 'var(--color-primary-subtle)' : 'transparent',
                         color: isActive ? tier.color || 'var(--color-primary)' : 'var(--text-secondary)',
-                        border: isActive ? `1px solid ${tier.color || 'var(--color-primary)'}` : '1px solid transparent',
-                        fontSize: 'clamp(10px, 0.65vw, 11.5px)',
                       }}
                       title={`Filter by ${tier.label} (${tierCount})`}
                     >
@@ -216,14 +215,19 @@ export default function PipelineFilterBar({
                       />
                       <span>{tier.label}</span>
                       <span
-                        className="rounded-full px-1.5 py-0.1 text-[9px] font-bold"
+                        className="text-[10px] font-medium opacity-75"
                         style={{
-                          backgroundColor: isActive ? (tier.color || 'var(--color-primary)') : 'var(--bg-surface-hover)',
-                          color: isActive ? '#ffffff' : 'var(--text-muted)',
+                          color: isActive ? tier.color || 'var(--color-primary)' : 'var(--text-muted)',
                         }}
                       >
-                        {tierCount}
+                        ({tierCount})
                       </span>
+                      {isActive && (
+                        <span
+                          className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
+                          style={{ backgroundColor: tier.color || 'var(--color-primary)' }}
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -231,45 +235,49 @@ export default function PipelineFilterBar({
             );
           })()
         ) : isEditorView ? null : (
-          PIPELINE_TABS.map((tab) => {
-            const isActive = activeTab === tab.value;
-            const setScoped =
-              selectedSetId === 'all'
-                ? allGuests
-                : selectedSetId === 'unassigned'
-                  ? allGuests.filter((g) => !g.set_id)
-                  : allGuests.filter((g) => g.set_id === selectedSetId);
+          <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+            {PIPELINE_TABS.map((tab) => {
+              const isActive = activeTab === tab.value;
+              const setScoped =
+                selectedSetId === 'all'
+                  ? allGuests
+                  : selectedSetId === 'unassigned'
+                    ? allGuests.filter((g) => !g.set_id)
+                    : allGuests.filter((g) => g.set_id === selectedSetId);
 
-            const tabCount =
-              tab.value === 'all'
-                ? setScoped.length
-                : setScoped.filter((g) => g.outreach_channel === tab.value).length;
+              const tabCount =
+                tab.value === 'all'
+                  ? setScoped.length
+                  : setScoped.filter((g) => g.outreach_channel === tab.value).length;
 
-            return (
-              <button
-                key={tab.value}
-                onClick={() => onTabChange(tab.value)}
-                className="h-6 sm:h-7 flex items-center gap-1 px-2 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
-                style={{
-                  backgroundColor: isActive ? 'var(--color-primary-light)' : 'transparent',
-                  color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
-                  border: isActive ? '1px solid var(--color-primary)' : '1px solid transparent',
-                  fontSize: 'clamp(10px, 0.65vw, 11.5px)',
-                }}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className="rounded-full px-1.5 py-0.1 text-[9px]"
+              return (
+                <button
+                  key={tab.value}
+                  onClick={() => onTabChange(tab.value)}
+                  className="relative pb-1.5 pt-0.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
                   style={{
-                    backgroundColor: isActive ? 'var(--color-primary)' : 'var(--bg-surface-hover)',
-                    color: isActive ? '#ffffff' : 'var(--text-muted)',
+                    color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)',
                   }}
                 >
-                  {tabCount}
-                </span>
-              </button>
-            );
-          })
+                  <span>{tab.label}</span>
+                  <span
+                    className="text-[10px] font-medium opacity-75"
+                    style={{
+                      color: isActive ? 'var(--color-primary)' : 'var(--text-muted)',
+                    }}
+                  >
+                    ({tabCount})
+                  </span>
+                  {isActive && (
+                    <span
+                      className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full"
+                      style={{ backgroundColor: 'var(--color-primary)' }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 

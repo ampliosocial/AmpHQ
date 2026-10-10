@@ -8,6 +8,16 @@ export default async function RootPage() {
   } = await supabase.auth.getUser();
 
   if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profile?.role === 'client') {
+      redirect('/portal');
+    }
+
     redirect('/dashboard');
   }
 

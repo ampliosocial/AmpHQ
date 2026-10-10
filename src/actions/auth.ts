@@ -70,16 +70,28 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: authData, error } = await supabase.auth.signInWithPassword({
     email: authEmail,
     password,
   });
 
-  if (error) {
+  if (error || !authData.user) {
     return { error: 'Invalid username or password.' };
   }
 
+  // Determine user role to route clients to /portal vs internal to /dashboard
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', authData.user.id)
+    .maybeSingle();
+
   revalidatePath('/', 'layout');
+
+  if (profile?.role === 'client') {
+    redirect('/portal');
+  }
+
   redirect('/dashboard');
 }
 

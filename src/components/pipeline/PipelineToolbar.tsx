@@ -219,12 +219,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onClassifyChannels}
-                className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
+                className="btn-secondary flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all"
                 title={selectedIds.length > 0 ? `Classify ${selectedIds.length} selected channels with YouTube API` : 'Classify channels in active view / set'}
               >
                 <span>{selectedIds.length > 0 ? `Classify (${selectedIds.length})` : 'Classify'}</span>

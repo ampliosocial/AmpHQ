@@ -310,7 +310,7 @@ export default function SetLibraryView({
       >
         <div className="overflow-x-auto w-full">
           <table
-            className="w-full text-left border-collapse table-auto"
+            className="w-full text-left border-collapse table-auto pipeline-grid-table"
             style={{ fontSize: 'clamp(9.5px, 0.25vw + 7.5px, 12px)' }}
           >
             <thead>
