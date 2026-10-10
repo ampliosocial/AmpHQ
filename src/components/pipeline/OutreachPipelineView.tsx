@@ -11,6 +11,7 @@ import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
+const EditLeadModal = dynamic(() => import('@/components/pipeline/EditLeadModal'), { ssr: false });
 const ManageEmailsModal = dynamic(() => import('@/components/pipeline/ManageEmailsModal'), { ssr: false });
 const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
@@ -131,6 +132,7 @@ export default function LeadPipelineView({
   const [editingEmailsLead, setEditingEmailsLead] = useState<Guest | null>(null);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
   const [editingLinksLead, setEditingLinksLead] = useState<Guest | null>(null);
+  const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   const activeSet = useMemo(() => {
     if (selectedSetId === 'all' || selectedSetId === 'unassigned') return null;
@@ -310,6 +312,7 @@ export default function LeadPipelineView({
         onEditEmails={setEditingEmailsLead}
         onEditNotes={setEditingNotesLead}
         onEditLinks={setEditingLinksLead}
+        onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
         subTab={subTab}
@@ -327,6 +330,23 @@ export default function LeadPipelineView({
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddLead}
       />
+
+      {/* Edit Lead Modal */}
+      {editingLead && (
+        <EditLeadModal
+          isOpen={!!editingLead}
+          lead={editingLead}
+          sets={sets}
+          isYtSorting={false}
+          onClose={() => setEditingLead(null)}
+          onSave={async (leadId, fields) => {
+            for (const [key, value] of Object.entries(fields)) {
+              await handleUpdateField(leadId, key as keyof Guest, value);
+            }
+            setEditingLead(null);
+          }}
+        />
+      )}
 
       {/* Manage Emails Modal */}
       {editingEmailsLead && (

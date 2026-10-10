@@ -204,7 +204,7 @@ export default function DashboardSidebar({
         <Link
           href="/dashboard"
           prefetch={true}
-          className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+          className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
           style={{
             backgroundColor: isDashboardActive ? 'var(--color-primary)' : 'transparent',
             color: isDashboardActive ? '#ffffff' : 'var(--text-secondary)',
@@ -229,21 +229,21 @@ export default function DashboardSidebar({
             )}
           </div>
           <span
-            className={`whitespace-nowrap text-xs transition-opacity duration-200 ${
+            className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
               collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-            } ${isDashboardActive ? 'font-bold text-white' : 'font-medium'}`}
+            } ${isDashboardActive ? 'font-bold-12 text-white' : ''}`}
           >
             Dashboard
           </span>
         </Link>
 
         {/* 2. Classify Category Title Header */}
-        <div className="flex flex-col gap-1 mt-2">
+        <div className="flex flex-col gap-1 mt-1.5">
           {!collapsed ? (
             <button
               type="button"
               onClick={() => setClassifyOpenOverride(!classifyOpen)}
-              className="w-full flex items-center justify-between h-5 px-3 text-[10px] font-bold tracking-wider uppercase transition-colors cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between h-5 px-2.5 font-caps-medium-12 transition-colors cursor-pointer select-none text-left"
               style={{
                 color: isClassifyActive ? 'var(--text-primary)' : 'var(--text-muted, #8c93a0)',
               }}
@@ -269,12 +269,12 @@ export default function DashboardSidebar({
 
           {/* Sub-items under Classify */}
           {(collapsed || classifyOpen) && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               {/* YT Sorting Link */}
               <Link
                 href="/yt-sorting"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isYtSortingActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isYtSortingActive ? 'var(--color-primary)' : 'transparent',
@@ -300,9 +300,9 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isYtSortingActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   YT Sorting
                 </span>
@@ -312,7 +312,7 @@ export default function DashboardSidebar({
               <Link
                 href="/yt-sorting/sets"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isYtSortingSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isYtSortingSetLibraryActive ? 'var(--color-primary)' : 'transparent',
@@ -338,9 +338,9 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isYtSortingSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Set Library
                 </span>
@@ -350,12 +350,12 @@ export default function DashboardSidebar({
         </div>
 
         {/* 3. Outreach Category Title Header */}
-        <div className="flex flex-col gap-1 mt-2">
+        <div className="flex flex-col gap-1 mt-1.5">
           {!collapsed ? (
             <button
               type="button"
               onClick={() => setOutreachOpenOverride(!outreachOpen)}
-              className="w-full flex items-center justify-between h-5 px-3 text-[10px] font-bold tracking-wider uppercase transition-colors cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between h-5 px-2.5 font-caps-medium-12 transition-colors cursor-pointer select-none text-left"
               style={{
                 color: isOutreachActive ? 'var(--text-primary)' : 'var(--text-muted, #8c93a0)',
               }}
@@ -381,12 +381,12 @@ export default function DashboardSidebar({
 
           {/* Sub-items under Outreach */}
           {(collapsed || outreachOpen) && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               {/* Lead Pipeline */}
               <Link
                 href="/pipeline"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isPipelineActive ? 'var(--color-primary)' : 'transparent',
@@ -408,9 +408,9 @@ export default function DashboardSidebar({
                   <BsTable className="w-3.5 h-3.5" />
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isPipelineActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Lead Pipeline
                 </span>
@@ -421,7 +421,7 @@ export default function DashboardSidebar({
                 <Link
                   href="/editors"
                   prefetch={true}
-                  className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                  className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                   style={{
                     fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
                     backgroundColor: isEditorsActive ? 'var(--color-primary)' : 'transparent',
@@ -447,9 +447,9 @@ export default function DashboardSidebar({
                     )}
                   </div>
                   <span
-                    className={`whitespace-nowrap transition-opacity duration-200 ${
+                    className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                       collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    }`}
+                    } ${isEditorsActive ? 'font-bold-12 text-white' : ''}`}
                   >
                     Editor Pipeline
                   </span>
@@ -460,7 +460,7 @@ export default function DashboardSidebar({
               <Link
                 href="/pipeline/sets"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isPipelineSetLibraryActive ? 'var(--color-primary)' : 'transparent',
@@ -486,9 +486,9 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Set Library
                 </span>
@@ -498,12 +498,12 @@ export default function DashboardSidebar({
         </div>
 
         {/* 4. Client Category Title Header */}
-        <div className="flex flex-col gap-1 mt-2">
+        <div className="flex flex-col gap-1 mt-1.5">
           {!collapsed ? (
             <button
               type="button"
               onClick={() => setClientOpenOverride(!clientOpen)}
-              className="w-full flex items-center justify-between h-5 px-3 text-[10px] font-bold tracking-wider uppercase transition-colors cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between h-5 px-2.5 font-caps-medium-12 transition-colors cursor-pointer select-none text-left"
               style={{
                 color: isClientCategoryActive ? 'var(--text-primary)' : 'var(--text-muted, #8c93a0)',
               }}
@@ -529,12 +529,12 @@ export default function DashboardSidebar({
 
           {/* Sub-items under Client */}
           {(collapsed || clientOpen) && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
               {/* Leads */}
               <Link
                 href="/clients/leads"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientLeadsActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isClientLeadsActive ? 'var(--color-primary)' : 'transparent',
@@ -556,9 +556,9 @@ export default function DashboardSidebar({
                   <BsTable className="w-3.5 h-3.5" />
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isClientLeadsActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Leads
                 </span>
@@ -568,7 +568,7 @@ export default function DashboardSidebar({
               <Link
                 href="/clients/users"
                 prefetch={true}
-                className="flex items-center w-full h-10 px-3 gap-2.5 rounded-[var(--radius-md)] text-xs transition-colors cursor-pointer overflow-hidden"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientActiveUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',
                   backgroundColor: isClientActiveUsersActive ? 'var(--color-primary)' : 'transparent',
@@ -594,9 +594,9 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
                     collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  }`}
+                  } ${isClientActiveUsersActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Active Users
                 </span>

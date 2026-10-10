@@ -35,15 +35,15 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border p-6 shadow-2xl duration-200',
-        'bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded-[var(--radius-xl)]',
+        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border p-5 shadow-2xl duration-200',
+        'bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded-[var(--large-BorderRadius)]',
         'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-[var(--extra-small-BorderRadius)] opacity-70 transition-opacity hover:opacity-100 focus:outline-none cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -57,7 +57,7 @@ export const DialogHeader = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex flex-col space-y-1.5 text-center sm:text-left', className)}
+    className={cn('flex flex-col space-y-1 text-center sm:text-left', className)}
     {...props}
   />
 );
@@ -68,7 +68,7 @@ export const DialogFooter = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)}
+    className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-2', className)}
     {...props}
   />
 );
@@ -80,7 +80,7 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-base font-bold tracking-tight text-[var(--text-primary)]', className)}
+    className={cn('heading-bold-16 text-[var(--text-primary)] tracking-tight', className)}
     {...props}
   />
 ));
@@ -92,7 +92,7 @@ export const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-xs text-[var(--text-muted)]', className)}
+    className={cn('font-regular-12 text-[var(--text-muted)]', className)}
     {...props}
   />
 ));

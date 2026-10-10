@@ -8,6 +8,8 @@ import {
   faCopy,
   faCheck,
   faGlobe,
+  faPenToSquare,
+  faTrashCan,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -18,6 +20,8 @@ interface PeopleTableRowProps {
   canManageLeads: boolean;
   onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
+  onDeleteLead?: (guestId: string) => void;
+  onEditLead?: (guest: Guest) => void;
   onEditEmails?: (guest: Guest) => void;
 }
 
@@ -28,6 +32,8 @@ function PeopleTableRowComponent({
   canManageLeads,
   onSelectOne,
   onUpdateField,
+  onDeleteLead,
+  onEditLead,
   onEditEmails,
 }: PeopleTableRowProps) {
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -70,19 +76,18 @@ function PeopleTableRowComponent({
       </td>
 
       {/* Serial Number */}
-      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
-        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+      <td className="py-2 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="font-medium-11 text-[var(--text-muted)]">
           {rowIndex ?? '—'}
         </span>
       </td>
 
       {/* 1. Company */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <div
-          className="text-[var(--text-secondary)] font-medium leading-tight truncate"
+          className="font-bold-12 text-[var(--text-primary)] leading-tight truncate"
           style={{
-            fontSize: 'clamp(9.5px, 0.2vw + 7.5px, 11.5px)',
-            maxWidth: 'clamp(80px, 10vw, 140px)',
+            maxWidth: 'clamp(100px, 12vw, 160px)',
           }}
           title={guest.company || ''}
         >
@@ -91,12 +96,11 @@ function PeopleTableRowComponent({
       </td>
 
       {/* 2. Name */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <div
-          className="font-bold text-[var(--text-primary)] leading-tight truncate"
+          className="font-medium-12 text-[var(--text-primary)] leading-tight truncate"
           style={{
-            fontSize: 'clamp(10px, 0.25vw + 7.5px, 12px)',
-            maxWidth: 'clamp(80px, 10vw, 140px)',
+            maxWidth: 'clamp(100px, 12vw, 150px)',
           }}
           title={guest.name}
         >
@@ -105,11 +109,10 @@ function PeopleTableRowComponent({
       </td>
 
       {/* 3. Designation */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <div
-          className="text-[var(--text-secondary)] font-medium leading-tight truncate"
+          className="font-medium-12 text-[var(--text-secondary)] leading-tight truncate"
           style={{
-            fontSize: 'clamp(9px, 0.2vw + 7px, 11px)',
             maxWidth: 'clamp(70px, 9vw, 130px)',
           }}
           title={guest.role || ''}
@@ -119,64 +122,69 @@ function PeopleTableRowComponent({
       </td>
 
       {/* 4. Social */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <div className="flex items-center gap-1 w-auto">
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {liUrl ? (
-              <a
-                href={liUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="LinkedIn Profile"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.linkedin }}
-              >
-                <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+      <td className="py-2 px-1 sm:px-2 w-[85px] min-w-[85px]">
+        <div className="flex items-center gap-1.5">
+          {ytUrl ? (
+            <a
+              href={ytUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="YouTube Channel"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.youtube }}
+            >
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {ytUrl ? (
-              <a
-                href={ytUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="YouTube Channel"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.youtube }}
-              >
-                <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {liUrl ? (
+            <a
+              href={liUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="LinkedIn Profile"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.linkedin }}
+            >
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {webUrl ? (
-              <a
-                href={webUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="Website"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
-              >
-                <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {webUrl ? (
+            <a
+              href={webUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Website"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
+            >
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </div>
+          )}
         </div>
       </td>
 
       {/* 5. Email */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <div className="flex items-center gap-1" style={{ maxWidth: 'clamp(120px, 14vw, 200px)' }}>
+      <td className="py-2 px-1 sm:px-2 min-w-[140px]">
+        <div className="flex items-center gap-1.5" style={{ maxWidth: 'clamp(140px, 16vw, 220px)' }}>
           <div className="relative flex-1 flex items-center min-w-0">
             {!canManageLeads ? (
               <div
-                className="w-full text-xs px-0.5 py-0.5 truncate select-text"
+                className="w-full font-mono text-xs truncate select-text"
                 style={{
-                  color: guest.email ? 'var(--text-primary)' : 'var(--text-muted)',
-                  fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
+                  color: guest.email ? 'var(--text-secondary)' : 'var(--text-muted)',
                 }}
                 title={guest.email || '—'}
               >
@@ -203,11 +211,7 @@ function PeopleTableRowComponent({
                 }}
                 placeholder="Add email..."
                 title={guest.email || 'Add email...'}
-                className="w-full bg-transparent border-b border-transparent hover:border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:outline-none px-0.5 py-0.5 truncate"
-                style={{
-                  color: guest.email ? 'var(--text-primary)' : 'var(--text-muted)',
-                  fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
-                }}
+                className="w-full bg-transparent font-mono text-xs border-b border-transparent hover:border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:outline-none px-0.5 py-0.5 truncate text-[var(--text-secondary)]"
               />
             )}
           </div>
@@ -215,7 +219,7 @@ function PeopleTableRowComponent({
           {/* Email count badge */}
           {emailCount > 1 && (
             <span
-              className="flex-none text-[9px] font-bold px-1 py-0.5 rounded-full leading-none cursor-pointer"
+              className="flex-none text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none cursor-pointer"
               style={{
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                 color: '#ef4444',
@@ -240,16 +244,44 @@ function PeopleTableRowComponent({
                 setCopiedEmail(true);
                 setTimeout(() => setCopiedEmail(false), 1500);
               }}
-              className="p-0.5 sm:p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer flex-none"
+              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer flex-none"
               title={copiedEmail ? 'Copied!' : 'Copy email'}
             >
               <FontAwesomeIcon
                 icon={copiedEmail ? faCheck : faCopy}
-                className={`w-2.5 h-2.5 ${copiedEmail ? 'text-[var(--color-primary)]' : ''}`}
+                className={`w-2.5 h-2.5 ${copiedEmail ? 'text-emerald-500' : ''}`}
               />
             </button>
           )}
         </div>
+      </td>
+
+      {/* 6. Action (Edit button + Delete button) */}
+      <td className="py-2 px-1 sm:px-2 text-right w-[80px] min-w-[80px]">
+        {canManageLeads && (
+          <div className="flex items-center justify-end gap-1">
+            {onEditLead && (
+              <button
+                type="button"
+                onClick={() => onEditLead(guest)}
+                className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                title={`Edit ${guest.name || 'person'}`}
+              >
+                <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onDeleteLead && (
+              <button
+                type="button"
+                onClick={() => onDeleteLead(guest.id)}
+                className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
+                title={`Delete ${guest.name || 'person'}`}
+              >
+                <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </td>
     </tr>
   );

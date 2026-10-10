@@ -75,41 +75,82 @@
     --status-success: #64ca75;
     --status-danger: #e11d48;
 
-    /* Spacing */
-    --space-1: 0.25rem;
-    /* 4px */
-    --space-2: 0.5rem;
-    /* 8px */
-    --space-3: 0.75rem;
-    /* 12px */
-    --space-4: 1rem;
-    /* 16px */
-    --space-6: 1.5rem;
-    /* 24px */
-    --space-8: 2rem;
-    /* 32px */
-    --space-12: 3rem;
-    /* 48px */
-    --space-16: 4rem;
-    /* 64px */
+    /* ==========================================================================
+     HULY DESIGN SYSTEM DIMENSIONAL TOKENS & SPACING
+     ========================================================================== */
+    --spacing-0_25: 0.125rem; /* 2px */
+    --spacing-0_5: 0.25rem;   /* 4px */
+    --spacing-0_75: 0.375rem; /* 6px */
+    --spacing-1: 0.5rem;      /* 8px */
+    --spacing-1_25: 0.625rem; /* 10px */
+    --spacing-1_5: 0.75rem;   /* 12px */
+    --spacing-1_75: 0.875rem; /* 14px */
+    --spacing-2: 1rem;        /* 16px */
+    --spacing-2_25: 1.125rem; /* 18px */
+    --spacing-2_5: 1.25rem;   /* 20px */
+    --spacing-2_75: 1.375rem; /* 22px */
+    --spacing-3: 1.5rem;      /* 24px */
+    --spacing-3_25: 1.625rem; /* 26px */
+    --spacing-3_5: 1.75rem;   /* 28px */
+    --spacing-4: 2rem;        /* 32px */
+    --spacing-4_5: 2.25rem;   /* 36px */
+    --spacing-5: 2.5rem;      /* 40px */
+    --spacing-5_5: 2.75rem;   /* 44px */
+    --spacing-6: 3rem;        /* 48px */
+    --spacing-6_5: 3.5rem;    /* 56px */
+    --spacing-7: 4rem;        /* 64px */
+    --spacing-8: 5rem;        /* 80px */
+    --spacing-9: 6rem;        /* 96px */
+    --spacing-10: 7.5rem;     /* 120px */
 
-    /* Font Sizes */
-    --text-xs: 0.75rem;
-    /* 12px */
-    --text-sm: 0.875rem;
-    /* 14px */
-    --text-base: 1rem;
-    /* 16px */
-    --text-lg: 1.125rem;
-    /* 18px */
-    --text-xl: 1.25rem;
-    /* 20px */
-    --text-2xl: 1.5rem;
-    /* 24px */
-    --text-3xl: 1.875rem;
-    /* 30px */
-    --text-4xl: 2.25rem;
-    /* 36px */
+    /* Huly UI Element Heights */
+    --global-min-Size: 1rem;          /* 16px */
+    --global-extra-small-Size: 1.5rem; /* 24px */
+    --global-small-Size: 2rem;         /* 32px */
+    --global-medium-Size: 2.5rem;      /* 40px */
+    --global-large-Size: 3rem;         /* 48px */
+    --global-extra-large-Size: 3.5rem; /* 56px */
+    --global-max-Size: 4rem;           /* 64px */
+
+    /* Huly Border Radius Standard */
+    --min-BorderRadius: 0.125rem;        /* 2px */
+    --extra-small-BorderRadius: 0.25rem; /* 4px */
+    --extra-small-focus-BorderRadius: 0.375rem; /* 6px */
+    --small-BorderRadius: 0.375rem;       /* 6px */
+    --small-focus-BorderRadius: 0.5rem;   /* 8px */
+    --medium-BorderRadius: 0.5rem;        /* 8px */
+    --medium-focus-BorderRadius: 0.625rem; /* 10px */
+    --large-BorderRadius: 1rem;           /* 16px */
+    --large-focus-BorderRadius: 1.125rem; /* 18px */
+
+    /* Huly Timing Functions */
+    --timing-main: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --timing-shadow: cubic-bezier(0, 0.65, 0.35, 1);
+
+    /* Huly Typography & Font System */
+    --font-family: var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mono-font: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
+    --body-font-size: 0.875rem; /* 14px */
+
+    /* Standard Spacing Aliases */
+    --space-1: 0.25rem;  /* 4px */
+    --space-2: 0.5rem;   /* 8px */
+    --space-3: 0.75rem;  /* 12px */
+    --space-4: 1rem;     /* 16px */
+    --space-6: 1.5rem;   /* 24px */
+    --space-8: 2rem;     /* 32px */
+    --space-12: 3rem;    /* 48px */
+    --space-16: 4rem;    /* 64px */
+
+    /* Standard Font Sizes */
+    --text-xs: 0.75rem;   /* 12px */
+    --text-sm: 0.875rem;  /* 14px */
+    --text-base: 1rem;    /* 16px */
+    --text-lg: 1.125rem;  /* 18px */
+    --text-xl: 1.25rem;   /* 20px */
+    --text-2xl: 1.5rem;   /* 24px */
+    --text-3xl: 1.875rem; /* 30px */
+    --text-4xl: 2.25rem;  /* 36px */
 
     /* Font Weights */
     --font-regular: 400;
@@ -118,24 +159,15 @@
     --font-bold: 700;
     --font-extrabold: 800;
 
-    /* Squircle Proportional Border Radius (iOS/Figma continuous curve ratios) */
+    /* Border Radius tokens mapped to Huly standard */
     --radius-xs: 4px;
     --radius-sm: 6px;
-    --radius-md: 9px;
-    --radius-lg: 14px;
-    --radius-xl: 18px;
-    --radius-2xl: 22px;
-    --radius-3xl: 28px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-3xl: 24px;
     --radius-full: 9999px;
-
-    /* Elevation Shadows (Completely Removed - Flat Crisp Aesthetic) */
-    --shadow-none: none;
-    --shadow-xs: none;
-    --shadow-sm: none;
-    --shadow-md: none;
-    --shadow-lg: none;
-    --shadow-xl: none;
-    --shadow-2xl: none;
   }
 }
 
@@ -143,68 +175,87 @@
 *::before,
 *::after {
   border-color: var(--border-subtle);
-  box-shadow: none !important;
-  text-shadow: none !important;
+  box-sizing: border-box;
 }
 
-/* Global Squircle Support (Native Chrome 139+ & CSS Corner Shape Spec) */
-@supports (corner-shape: squircle) {
-  *:not(.rounded-full):not([class*="rounded-full"]):not([class*="animate-spin"]) {
-    corner-shape: squircle;
-  }
-}
-
-.rounded-full,
-[class*="rounded-full"],
-[class*="animate-spin"] {
-  corner-shape: round !important;
-  border-radius: 9999px !important;
-}
-
-/* Squircle Utilities */
-.squircle-xs {
-  border-radius: var(--radius-xs);
-  corner-shape: squircle;
-}
-
-.squircle-sm {
-  border-radius: var(--radius-sm);
-  corner-shape: squircle;
-}
-
-.squircle-md {
-  border-radius: var(--radius-md);
-  corner-shape: squircle;
-}
-
-.squircle-lg {
-  border-radius: var(--radius-lg);
-  corner-shape: squircle;
-}
-
-.squircle-xl {
-  border-radius: var(--radius-xl);
-  corner-shape: squircle;
-}
-
-.squircle-2xl {
-  border-radius: var(--radius-2xl);
-  corner-shape: squircle;
-}
-
-.squircle-3xl {
-  border-radius: var(--radius-3xl);
-  corner-shape: squircle;
-}
-
-.squircle-full {
-  border-radius: 9999px;
-  corner-shape: squircle;
+body {
+  font-family: var(--font-family);
+  font-size: var(--body-font-size);
+  color: var(--text-primary);
+  background: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* ==========================================================================
-   BUTTON & CONTROL UTILITY CLASSES
+   HULY EXACT TYPOGRAPHY HIERARCHY
    ========================================================================== */
+.font-regular-11 { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 400; line-height: 1rem; }
+.font-medium-11  { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 500; line-height: 1rem; }
+.font-regular-12 { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 400; line-height: 1rem; }
+.font-medium-12  { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 500; line-height: 1rem; }
+.font-caps-medium-12 { font-family: var(--font-family); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1rem; }
+.font-bold-12    { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 700; line-height: 1rem; }
+.font-regular-14 { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 400; line-height: 1.25rem; }
+.font-medium-14  { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 500; line-height: 1.25rem; }
+.font-bold-14    { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 700; line-height: 1.25rem; }
+.paragraph-regular-14 { font-family: var(--font-family); font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--text-secondary); }
+.heading-medium-16 { font-family: var(--font-family); font-size: 1rem;    font-weight: 500; line-height: 1.35rem; }
+.heading-bold-16   { font-family: var(--font-family); font-size: 1rem;    font-weight: 700; line-height: 1.35rem; }
+.heading-ui-H2     { font-family: var(--font-family); font-size: 1.125rem; font-weight: 600; line-height: 1.25rem; }
+.heading-medium-20 { font-family: var(--font-family); font-size: 1.25rem; font-weight: 500; line-height: 1.5rem; }
+.heading-bold-20   { font-family: var(--font-family); font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; }
+
+/* Huly Monospace Code & Technical Data */
+code, kbd, samp, pre, .font-mono {
+  font-family: var(--mono-font) !important;
+}
+
+/* ==========================================================================
+   HULY BUTTON & COMPONENT SYSTEM
+   ========================================================================== */
+.huly-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--spacing-1);
+  font-family: var(--font-family);
+  font-size: var(--body-font-size);
+  font-weight: 500;
+  border-radius: var(--small-BorderRadius);
+  transition: background-color 0.15s var(--timing-main), border-color 0.15s var(--timing-main), color 0.15s var(--timing-main);
+  user-select: none;
+  cursor: pointer;
+}
+
+.huly-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.huly-btn.size-sm {
+  height: var(--global-small-Size); /* 32px / 2rem */
+  padding: 0 var(--spacing-1_5);
+  font-size: 0.75rem; /* 12px */
+  border-radius: var(--small-BorderRadius); /* 6px */
+}
+
+.huly-btn.size-xs {
+  height: var(--global-extra-small-Size); /* 24px / 1.5rem */
+  padding: 0 var(--spacing-1);
+  font-size: 0.6875rem; /* 11px */
+  border-radius: var(--extra-small-BorderRadius); /* 4px */
+}
+
+.huly-btn.size-md {
+  height: var(--global-medium-Size); /* 40px / 2.5rem */
+  padding: 0 var(--spacing-2);
+  font-size: 0.875rem; /* 14px */
+  border-radius: var(--medium-BorderRadius); /* 8px */
+}
+
 /* Primary Button */
 .btn-primary {
   background-color: var(--btn-primary-bg);
@@ -212,7 +263,7 @@
   border: 1px solid transparent;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
 }
 
@@ -223,38 +274,31 @@
   border: 1px solid var(--btn-secondary-border);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background-color: var(--btn-secondary-hover-bg);
 }
 
-/* Sub-elements on White Cards (Dropdowns, Secondary Actions) */
+/* Surface Controls (Inputs, Dropdown Buttons, Modals) */
 .surface-control {
   background-color: var(--bg-subtle);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
+  border-radius: var(--small-BorderRadius);
+  font-family: var(--font-family);
+  font-size: 0.8125rem; /* 13px */
+  transition: all 0.15s var(--timing-main);
 }
 
-.surface-control:hover {
+.surface-control:hover:not(:disabled) {
   background-color: var(--bg-surface-hover);
 }
 
-body {
-  font-family: var(--font-manrope), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--text-primary);
-  background: var(--bg-app);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.surface-control:focus {
+  outline: none;
+  border-color: var(--color-primary);
 }
 
-/* Ensure placeholder text cannot be selected or accessed */
-::placeholder {
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-}
-
-/* Custom crisp scrollbars */
+/* Custom crisp scrollbars matching Huly specs */
 ::-webkit-scrollbar {
   height: 6px;
   width: 6px;
@@ -262,11 +306,12 @@ body {
 
 ::-webkit-scrollbar-track {
   background: transparent;
+  margin: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--extra-small-BorderRadius);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -361,8 +406,60 @@ body {
 }
 
 /* ==========================================================================
-   PIPELINE TABLE VERTICAL GRID LINES
+   HULY ANTITABLE SYSTEM (.antiTable)
    ========================================================================== */
+.antiTable {
+  position: relative;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.antiTable th,
+.antiTable td {
+  padding: 0.5rem 1rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.antiTable th {
+  height: 2.75rem; /* ~44px */
+  font-family: var(--font-family);
+  font-size: 0.75rem; /* 12px */
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.antiTable td {
+  font-family: var(--font-family);
+  font-size: 0.8125rem; /* 13px */
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.antiTable-body__row {
+  position: relative;
+  height: 3rem; /* 48px */
+  background-color: var(--bg-surface);
+  transition: background-color 0.15s var(--timing-main);
+}
+
+.antiTable-body__row:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.antiTable-body__row.selected {
+  background-color: var(--color-row-selected);
+}
+
+/* Optional vertical divider grid modifier */
 .pipeline-grid-table th,
 .pipeline-grid-table td {
   border-right: 1px solid var(--border-subtle);

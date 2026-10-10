@@ -10,6 +10,7 @@ import {
   faGlobe,
   faNoteSticky,
   faTrashCan,
+  faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -21,6 +22,7 @@ interface YtSortingTableRowProps {
   onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onDeleteLead: (guestId: string) => void;
+  onEditLead?: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
 }
 
@@ -32,6 +34,7 @@ function YtSortingTableRowComponent({
   onSelectOne,
   onUpdateField,
   onDeleteLead,
+  onEditLead,
   onEditNotes,
 }: YtSortingTableRowProps) {
   const getSafeUrl = (raw?: string | null) => {
@@ -68,18 +71,17 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Serial Number */}
-      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
-        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+      <td className="py-2 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="font-medium-11 text-[var(--text-muted)]">
           {rowIndex}
         </span>
       </td>
 
       {/* Company */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <div
-          className="text-[var(--text-primary)] font-semibold leading-tight truncate"
+          className="text-[var(--text-primary)] font-bold-12 leading-tight truncate"
           style={{
-            fontSize: 'clamp(10px, 0.25vw + 7.5px, 12px)',
             maxWidth: 'clamp(100px, 15vw, 200px)',
           }}
           title={guest.company || guest.name || ''}
@@ -89,81 +91,86 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Socials & Links */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <div className="flex items-center gap-1 w-auto">
+      <td className="py-2 px-1 sm:px-2 w-[85px] min-w-[85px]">
+        <div className="flex items-center gap-1.5">
           {/* Slot 1: YouTube */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {ytUrl ? (
-              <a
-                href={ytUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="YouTube Channel"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.youtube }}
-              >
-                <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {ytUrl ? (
+            <a
+              href={ytUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="YouTube Channel"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.youtube }}
+            >
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
           {/* Slot 2: LinkedIn */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {liUrl ? (
-              <a
-                href={liUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="LinkedIn Profile"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.linkedin }}
-              >
-                <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {liUrl ? (
+            <a
+              href={liUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="LinkedIn Profile"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.linkedin }}
+            >
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
           {/* Slot 3: Website */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {webUrl ? (
-              <a
-                href={webUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="Website"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
-              >
-                <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {webUrl ? (
+            <a
+              href={webUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Website"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
+            >
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </div>
+          )}
         </div>
       </td>
 
       {/* Sub Count */}
-      <td className="py-1.5 px-1 sm:px-2 text-center whitespace-nowrap">
+      <td className="py-2 px-1 sm:px-2 text-center whitespace-nowrap">
         {(() => {
           const subs = guest.yt_classification?.subscribers ?? (guest.raw_data?.['company_linkedin_followers'] ? undefined : undefined);
           if (subs !== undefined && subs !== null) {
             return (
               <span
-                className="font-semibold text-[11px]"
-                style={{ color: 'var(--text-primary)' }}
+                className="font-medium-11 font-mono text-[var(--text-secondary)]"
                 title={`${subs.toLocaleString()} Subscribers`}
               >
                 {formatCompactNumber(subs)}
               </span>
             );
           }
-          return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+          return <span className="font-medium-11 text-[var(--text-muted)]">—</span>;
         })()}
       </td>
 
       {/* Total Videos (Long & Short breakdown e.g. 1L 15S) */}
-      <td className="py-1.5 px-1 sm:px-2 text-center whitespace-nowrap">
+      <td className="py-2 px-1 sm:px-2 text-center whitespace-nowrap">
         {(() => {
           const yt = guest.yt_classification;
-          if (!yt) return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+          if (!yt) return <span className="font-medium-11 text-[var(--text-muted)]">—</span>;
 
           const longCount = yt.longVideoCount ?? yt.longCount;
           const shortCount = yt.shortVideoCount ?? yt.shortCount;
@@ -173,15 +180,14 @@ function YtSortingTableRowComponent({
             if (totalVids !== undefined && totalVids > 0) {
               return (
                 <span
-                  className="font-semibold text-[11px]"
-                  style={{ color: 'var(--text-primary)' }}
+                  className="font-medium-11 font-mono text-[var(--text-primary)]"
                   title={`${totalVids.toLocaleString()} Total Videos`}
                 >
                   {formatCompactNumber(totalVids)}
                 </span>
               );
             }
-            return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+            return <span className="font-medium-11 text-[var(--text-muted)]">—</span>;
           }
 
           const l = longCount ?? 0;
@@ -189,11 +195,11 @@ function YtSortingTableRowComponent({
 
           return (
             <span
-              className="inline-flex items-center justify-center gap-2.5 font-semibold text-[11px]"
-              style={{ color: 'var(--text-primary)' }}
+              className="inline-flex items-center justify-center gap-1.5 font-medium-11 font-mono text-[var(--text-secondary)]"
               title={`Recent uploads: ${l} Long Videos, ${s} Shorts (Total Channel Videos: ${totalVids ? totalVids.toLocaleString() : l + s})`}
             >
               <span>{l}L</span>
+              <span className="opacity-40">•</span>
               <span>{s}S</span>
             </span>
           );
@@ -201,7 +207,7 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Classification (Tier Dropdown) */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <CustomDropdown
           value={guest.yt_classification?.tier || 'unclassified'}
           options={CLASSIFICATION_SELECT_OPTIONS}
@@ -233,7 +239,7 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Potential (Dropdown) */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <CustomDropdown
           value={guest.potential || 'unmapped'}
           options={POTENTIAL_OPTIONS}
@@ -244,13 +250,13 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Notes */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2 min-w-[300px]">
         <div
           onClick={() => onEditNotes(guest)}
           className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
           style={{
             width: '100%',
-            minWidth: '320px',
+            minWidth: '280px',
             maxWidth: '420px',
             backgroundColor: 'var(--bg-subtle)',
             borderColor: 'var(--border-subtle)',
@@ -260,7 +266,7 @@ function YtSortingTableRowComponent({
           {guest.notes?.trim() ? (
             <>
               <span
-                className="text-[11px] font-medium truncate flex-1 min-w-0 pl-1.5"
+                className="font-medium-11 truncate flex-1 min-w-0 pl-1.5"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {guest.notes.trim()}
@@ -269,7 +275,7 @@ function YtSortingTableRowComponent({
                 className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
                 style={{
                   backgroundColor: 'var(--color-primary)',
-                  color: '#ffffff',
+                  color: 'var(--color-button-text)',
                 }}
               >
                 <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
@@ -279,7 +285,7 @@ function YtSortingTableRowComponent({
           ) : (
             <>
               <span
-                className="text-[11px] italic truncate flex-1 min-w-0 pl-1.5"
+                className="font-regular-11 italic truncate flex-1 min-w-0 pl-1.5"
                 style={{ color: 'var(--text-muted)' }}
               >
                 No notes added
@@ -300,21 +306,30 @@ function YtSortingTableRowComponent({
         </div>
       </td>
 
-      {/* Actions */}
-      <td className="py-1.5 px-1 sm:px-2 text-right">
-        <button
-          type="button"
-          disabled={!canManageLeads}
-          onClick={() => canManageLeads && onDeleteLead(guest.id)}
-          className={`p-1 sm:p-1.5 rounded-[var(--radius-sm)] transition-colors flex items-center justify-center ml-auto ${
-            canManageLeads
-              ? 'cursor-pointer text-[var(--text-muted)] hover:text-red-500 hover:bg-[rgba(239,68,68,0.08)]'
-              : 'cursor-not-allowed text-[var(--text-muted)] opacity-40'
-          }`}
-          title={canManageLeads ? 'Delete Lead' : 'Delete disabled (View Only)'}
-        >
-          <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-        </button>
+      {/* Actions (Edit button + Delete button) */}
+      <td className="py-2 px-1 sm:px-2 text-right w-[80px] min-w-[80px]">
+        {canManageLeads && (
+          <div className="flex items-center justify-end gap-1">
+            {onEditLead && (
+              <button
+                type="button"
+                onClick={() => onEditLead(guest)}
+                className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                title="Edit Lead"
+              >
+                <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onDeleteLead(guest.id)}
+              className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
+              title="Delete Lead"
+            >
+              <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </td>
     </tr>
   );

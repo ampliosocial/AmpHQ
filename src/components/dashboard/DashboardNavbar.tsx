@@ -59,6 +59,8 @@ export default function DashboardNavbar({
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/editors')) return 'Editor Pipeline';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
+    if (pathname.includes('/clients/users')) return 'Active Users';
+    if (pathname.includes('/clients')) return 'Client Leads';
     if (pathname.includes('/dashboard')) return 'Dashboard';
     return 'Workspace';
   };
@@ -92,46 +94,39 @@ export default function DashboardNavbar({
     <header
       className="w-full flex-none flex items-center justify-between border-b transition-colors z-20"
       style={{
-        height: '54px',
+        height: '48px',
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
         color: 'var(--text-primary)',
-        paddingLeft: 'var(--space-4)',
-        paddingRight: 'var(--space-4)',
+        paddingLeft: 'var(--spacing-2)',
+        paddingRight: 'var(--spacing-2)',
       }}
     >
       {/* 1. Left: Mobile Hamburger & Dynamic Page Title */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-2.5">
         {onOpenMobileSidebar && (
           <button
             type="button"
             onClick={onOpenMobileSidebar}
-            className="md:hidden p-1.5 rounded-[var(--radius-md)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer flex items-center justify-center"
+            className="md:hidden p-1.5 rounded-[var(--small-BorderRadius)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer flex items-center justify-center"
             title="Open Menu"
           >
-            <FontAwesomeIcon icon={faBars} className="w-4 h-4" />
+            <FontAwesomeIcon icon={faBars} className="w-3.5 h-3.5" />
           </button>
         )}
-        <h1
-          style={{
-            fontSize: 'var(--text-sm)',
-            fontWeight: 'var(--font-bold)',
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.01em',
-          }}
-        >
+        <h1 className="heading-bold-16 text-[var(--text-primary)]">
           {getPageTitle()}
         </h1>
       </div>
 
       {/* 2. Right: Actions */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-2">
         {/* Action Cluster: Notification -> Profile */}
-        <div className="flex items-center" style={{ gap: 'var(--space-1)' }}>
+        <div className="flex items-center gap-1">
           {/* 1. Notification Button */}
           <button
             type="button"
-            className="relative w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
+            className="relative w-8 h-8 rounded-[var(--small-BorderRadius)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
             title="Notifications"
           >
             <FontAwesomeIcon icon={faBell} className="w-3.5 h-3.5" />
@@ -162,6 +157,7 @@ export default function DashboardNavbar({
               }}
               style={{
                 ...navBtnStyle,
+                borderRadius: 'var(--small-BorderRadius)',
                 ...(profileOpen ? { backgroundColor: 'var(--bg-surface-hover)', color: 'var(--text-primary)' } : {}),
               }}
               className="hover:text-[var(--text-primary)] cursor-pointer"
@@ -172,27 +168,27 @@ export default function DashboardNavbar({
 
             {/* Profile Dropdown Menu Card (with invisible hover bridge) */}
             {profileOpen && (
-              <div className="absolute right-0 top-full pt-1.5 z-50">
+              <div className="absolute right-0 top-full pt-1 z-50">
                 <div
-                  className="border animate-in fade-in zoom-in-95 duration-100"
+                  className="border animate-in fade-in zoom-in-95 duration-100 shadow-md"
                   style={{
-                    width: '13.5rem',
+                    width: '14rem',
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-1)',
+                    borderRadius: 'var(--medium-BorderRadius)',
+                    padding: 'var(--spacing-0_5)',
                   }}
                 >
                   {/* Display Name, Username & Email Header */}
                   <div
                     className="border-b flex flex-col gap-0.5"
                     style={{
-                      padding: 'var(--space-2) var(--space-3)',
+                      padding: 'var(--spacing-1_5) var(--spacing-2)',
                       borderColor: 'var(--border-subtle)',
                     }}
                   >
                     <p
-                      className="truncate font-bold text-xs"
+                      className="truncate font-bold-12"
                       style={{
                         color: 'var(--text-primary)',
                       }}
@@ -200,7 +196,7 @@ export default function DashboardNavbar({
                       {resolvedDisplayName}
                     </p>
                     <p
-                      className="truncate text-[11px] font-medium"
+                      className="truncate font-medium-11"
                       style={{
                         color: 'var(--color-primary)',
                       }}
@@ -208,7 +204,7 @@ export default function DashboardNavbar({
                       @{username}
                     </p>
                     <p
-                      className="truncate text-[10.5px]"
+                      className="truncate font-regular-11"
                       style={{
                         color: 'var(--text-muted)',
                       }}
@@ -218,17 +214,15 @@ export default function DashboardNavbar({
                   </div>
 
                   {/* Logout Button */}
-                  <div style={{ paddingTop: 'var(--space-1)' }}>
+                  <div style={{ paddingTop: 'var(--spacing-0_5)' }}>
                     <form action={logoutAction}>
                       <button
                         type="submit"
-                        className="w-full flex items-center transition-colors cursor-pointer"
+                        className="w-full flex items-center transition-colors cursor-pointer font-medium-12"
                         style={{
-                          gap: 'var(--space-2)',
-                          padding: 'var(--space-2) var(--space-3)',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: 'var(--text-xs)',
-                          fontWeight: 'var(--font-semibold)',
+                          gap: 'var(--spacing-1)',
+                          padding: 'var(--spacing-1) var(--spacing-2)',
+                          borderRadius: 'var(--small-BorderRadius)',
                           color: '#ef4444',
                         }}
                         onMouseEnter={(e) => {

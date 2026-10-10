@@ -361,8 +361,11 @@ export function usePipelineData({
       if (!isYtSorting && activeTab !== 'all' && guest.outreach_channel !== activeTab) {
         return false;
       }
-      if (!isYtSorting && statusFilter !== 'all' && guest.status !== statusFilter) {
-        return false;
+      if (!isYtSorting && statusFilter !== 'all') {
+        const effectiveStatus = guest.client_status || guest.status;
+        if (effectiveStatus !== statusFilter) {
+          return false;
+        }
       }
       if (!isYtSorting && icpFilter !== 'all' && guest.icp_tier !== icpFilter) {
         return false;

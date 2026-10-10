@@ -6,10 +6,12 @@ import { YtSortingTableRow } from './rows/YtSortingTableRow';
 import { CompanyTableRow, CompanyGroup } from './rows/CompanyTableRow';
 import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { PeopleTableRow } from './rows/PeopleTableRow';
+import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
 
 interface PipelineTableProps {
   isYtSorting: boolean;
   isEditorView: boolean;
+  isActiveClients?: boolean;
   isReadOnlyEditorTable: boolean;
   canManageLeads: boolean;
   canEditLead?: (lead?: Guest | null) => boolean;
@@ -22,6 +24,7 @@ interface PipelineTableProps {
   onSelectOne: (id: string, isShiftKey?: boolean) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onDeleteLead: (guestId: string) => void;
+  onEditLead?: (guest: Guest) => void;
   onEditEmails: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
   onEditLinks: (guest: Guest) => void;
@@ -37,6 +40,7 @@ interface PipelineTableProps {
 export default function PipelineTable({
   isYtSorting,
   isEditorView,
+  isActiveClients = false,
   isReadOnlyEditorTable,
   canManageLeads,
   canEditLead,
@@ -49,6 +53,7 @@ export default function PipelineTable({
   onSelectOne,
   onUpdateField,
   onDeleteLead,
+  onEditLead,
   onEditEmails,
   onEditNotes,
   onEditLinks,
@@ -116,27 +121,24 @@ export default function PipelineTable({
 
   return (
     <div
-      className="border rounded-[var(--radius-lg)] overflow-hidden"
+      className="border rounded-[var(--medium-BorderRadius)] overflow-hidden"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <div className="w-full">
+      <div className="w-full overflow-x-auto">
         <table
-          className="w-full text-left border-collapse table-auto pipeline-grid-table"
-          style={{ fontSize: 'clamp(9.5px, 0.25vw + 7.5px, 12px)' }}
+          className="antiTable pipeline-grid-table"
         >
           <thead>
             <tr
-              className="border-b"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-muted)',
+                color: 'var(--text-secondary)',
               }}
             >
-              <th className="py-2 px-1 sm:px-2 w-8 sm:w-10 text-center align-middle">
+              <th className="w-8 sm:w-10 text-center align-middle">
                 <div className="flex items-center justify-center">
                   <input
                     type="checkbox"
@@ -150,62 +152,89 @@ export default function PipelineTable({
                   />
                 </div>
               </th>
-              <th className="py-2 px-1 sm:px-2 font-bold w-[45px] min-w-[45px] text-center" style={{ color: 'var(--color-table-title)' }}>
+              <th className="font-caps-medium-12 w-[45px] min-w-[45px] text-center" style={{ color: 'var(--text-secondary)' }}>
                 #
               </th>
               {isYtSorting ? (
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[130px] sm:w-[18%]" style={{ color: 'var(--color-table-title)' }}>Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Socials</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[95px] min-w-[95px] text-center" style={{ color: 'var(--color-table-title)' }}>Sub Count</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[95px] min-w-[95px] text-center" style={{ color: 'var(--color-table-title)' }}>Total Videos</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[135px] min-w-[135px]" style={{ color: 'var(--color-table-title)' }}>Classification</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[125px] min-w-[125px]" style={{ color: 'var(--color-table-title)' }}>Potential</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[320px] min-w-[300px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>Actions</th>
+                  <th className="font-caps-medium-12 min-w-[140px] sm:w-[18%]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                  <th className="font-caps-medium-12 w-[95px] min-w-[95px] text-center" style={{ color: 'var(--text-secondary)' }}>Sub Count</th>
+                  <th className="font-caps-medium-12 w-[95px] min-w-[95px] text-center" style={{ color: 'var(--text-secondary)' }}>Total Videos</th>
+                  <th className="font-caps-medium-12 w-[135px] min-w-[135px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
+                  <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
+                  <th className="font-caps-medium-12 w-[320px] min-w-[300px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
                 subTab === 'company' ? (
                   /* Editor Company Tab: Company, Socials, Assigned, Edit Status, Notes, Links, Action */
                   <>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[120px]" style={{ color: 'var(--color-table-title)' }}>Company</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Socials</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Assigned</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Edit Status</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Links</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>Action</th>
+                    <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                    <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Assigned</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Edit Status</th>
+                    <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Links</th>
+                    <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                   </>
                 ) : (
-                  /* Editor People Tab: Company, Name, Designation, Social, Email */
+                  /* Editor People Tab: Company, Name, Designation, Social, Email, Action */
                   <>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[120px]" style={{ color: 'var(--color-table-title)' }}>Company</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Name</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[100px]" style={{ color: 'var(--color-table-title)' }}>Designation</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Social</th>
-                    <th className="py-2 px-1 sm:px-2 font-bold min-w-[150px]" style={{ color: 'var(--color-table-title)' }}>Email</th>
+                    <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                    <th className="font-caps-medium-12 min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Name</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
+                    <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Social</th>
+                    <th className="font-caps-medium-12 min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Email</th>
+                    <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
+                  </>
+                )
+              ) : isActiveClients ? (
+                subTab === 'company' ? (
+                  /* Active Clients Company Tab: Company, Industry, Socials, POC, ICP, Strategy, Client Status, Notes, Action */
+                  <>
+                    <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                    <th className="font-caps-medium-12 min-w-[100px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                    <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                    <th className="font-caps-medium-12 min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Primary Contact</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>ICP Tier</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Strategy</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Status</th>
+                    <th className="font-caps-medium-12 min-w-[100px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                    <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
+                  </>
+                ) : (
+                  /* Active Clients People Tab: Company, Name, Designation, Social, Email, Action */
+                  <>
+                    <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                    <th className="font-caps-medium-12 min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Name</th>
+                    <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
+                    <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Social</th>
+                    <th className="font-caps-medium-12 min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Email</th>
+                    <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                   </>
                 )
               ) : subTab === 'company' ? (
                 /* Outreach Company Tab Columns: Company, Industry, Socials, ICP, Strategy, Campaign Stats, Notes, Action */
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[120px]" style={{ color: 'var(--color-table-title)' }}>Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Industry</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Socials</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>ICP</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Strategy</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[160px]" style={{ color: 'var(--color-table-title)' }}>Campaign Stats</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[220px]" style={{ color: 'var(--color-table-title)' }}>Notes</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold text-right w-[60px] min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>Action</th>
+                  <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 min-w-[100px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>ICP</th>
+                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Strategy</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Campaign Stats</th>
+                  <th className="font-caps-medium-12 min-w-[220px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
-                /* Outreach People Tab Columns: Company, Name, Designation, Social, Email */
+                /* Outreach People Tab Columns: Company, Name, Designation, Social, Email, Action */
                 <>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[120px]" style={{ color: 'var(--color-table-title)' }}>Company</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>Name</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[100px]" style={{ color: 'var(--color-table-title)' }}>Designation</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold w-[90px] min-w-[90px]" style={{ color: 'var(--color-table-title)' }}>Social</th>
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[150px]" style={{ color: 'var(--color-table-title)' }}>Email</th>
+                  <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Name</th>
+                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
+                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Social</th>
+                  <th className="font-caps-medium-12 min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Email</th>
+                  <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               )}
             </tr>
@@ -214,11 +243,13 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : subTab === 'company' ? 11 : 7}
+                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 7}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  No leads found matching current filters. Click &quot;Add Lead&quot; to create your first prospect.
+                  {isActiveClients
+                    ? 'No active clients found. Convert leads in the Lead Pipeline to see them here.'
+                    : 'No leads found matching current filters. Click "Add Lead" to create your first prospect.'}
                 </td>
               </tr>
             ) : isYtSorting ? (
@@ -235,6 +266,7 @@ export default function PipelineTable({
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}
                     onDeleteLead={onDeleteLead}
+                    onEditLead={onEditLead}
                     onEditNotes={onEditNotes}
                   />
                 );
@@ -263,6 +295,7 @@ export default function PipelineTable({
                         }
                       }}
                       onUpdateField={onUpdateField}
+                      onEditLead={onEditLead}
                       onEditNotes={onEditNotes}
                       onEditLinks={onEditLinks}
                       onViewCompanyPeople={(companyName) => {
@@ -288,6 +321,62 @@ export default function PipelineTable({
                       canManageLeads={rowCanManage}
                       onSelectOne={onSelectOne}
                       onUpdateField={onUpdateField}
+                      onDeleteLead={onDeleteLead}
+                      onEditLead={onEditLead}
+                      onEditEmails={onEditEmails}
+                    />
+                  );
+                })
+              )
+            ) : isActiveClients ? (
+              subTab === 'company' ? (
+                companyGroups.map((group, index) => {
+                  const isSelected = group.people.every((p) => selectedIds.includes(p.id));
+                  const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
+                  return (
+                    <ActiveClientsTableRow
+                      key={group.companyKey}
+                      companyGroup={group}
+                      rowIndex={index + 1}
+                      isSelected={isSelected}
+                      canManageLeads={rowCanManage}
+                      activeStatuses={activeStatuses}
+                      onSelectCompany={() => {
+                        const groupIds = group.people.map((p) => p.id);
+                        if (onSelectCompanyGroup) {
+                          onSelectCompanyGroup(group.companyKey, groupIds);
+                        } else {
+                          onSelectOne(group.primaryLead.id);
+                        }
+                      }}
+                      onUpdateField={onUpdateField}
+                      onDeleteLead={onDeleteLead}
+                      onEditNotes={onEditNotes}
+                      onViewCompanyPeople={(companyName) => {
+                        if (onViewCompanyPeople) {
+                          onViewCompanyPeople(companyName);
+                        } else if (onSwitchSubTab) {
+                          onSwitchSubTab('people');
+                        }
+                      }}
+                    />
+                  );
+                })
+              ) : (
+                paginatedGuests.map((guest, index) => {
+                  const isSelected = selectedIds.includes(guest.id);
+                  const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
+                  return (
+                    <PeopleTableRow
+                      key={guest.id}
+                      guest={guest}
+                      rowIndex={index + 1}
+                      isSelected={isSelected}
+                      canManageLeads={rowCanManage}
+                      onSelectOne={onSelectOne}
+                      onUpdateField={onUpdateField}
+                      onDeleteLead={onDeleteLead}
+                      onEditLead={onEditLead}
                       onEditEmails={onEditEmails}
                     />
                   );
@@ -315,6 +404,7 @@ export default function PipelineTable({
                     }}
                     onUpdateField={onUpdateField}
                     onDeleteLead={onDeleteLead}
+                    onEditLead={onEditLead}
                     onEditNotes={onEditNotes}
                     onViewCompanyPeople={(companyName) => {
                       if (onViewCompanyPeople) {
@@ -339,6 +429,8 @@ export default function PipelineTable({
                     canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
                     onUpdateField={onUpdateField}
+                    onDeleteLead={onDeleteLead}
+                    onEditLead={onEditLead}
                     onEditEmails={onEditEmails}
                   />
                 );

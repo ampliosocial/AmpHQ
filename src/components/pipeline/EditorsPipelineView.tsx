@@ -8,13 +8,15 @@ import PipelineMetricCards from '@/components/pipeline/PipelineMetricCards';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
-import AddLeadModal from '@/components/pipeline/AddLeadModal';
-import ManageEmailsModal from '@/components/pipeline/ManageEmailsModal';
-import CreateSetModal from '@/components/pipeline/CreateSetModal';
-import SetDetailsModal from '@/components/pipeline/SetDetailsModal';
-import LeadNotesModal from '@/components/pipeline/LeadNotesModal';
-import LeadLinksModal from '@/components/pipeline/LeadLinksModal';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import dynamic from 'next/dynamic';
+const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
+const EditLeadModal = dynamic(() => import('@/components/pipeline/EditLeadModal'), { ssr: false });
+const ManageEmailsModal = dynamic(() => import('@/components/pipeline/ManageEmailsModal'), { ssr: false });
+const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
+const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
+const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
+const LeadLinksModal = dynamic(() => import('@/components/pipeline/LeadLinksModal'), { ssr: false });
+const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
@@ -111,6 +113,7 @@ export default function EditorsPipelineView({
   const [editingEmailsLead, setEditingEmailsLead] = useState<Guest | null>(null);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
   const [editingLinksLead, setEditingLinksLead] = useState<Guest | null>(null);
+  const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   // Handle selecting all people in a company group
   const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[]) => {
@@ -288,6 +291,7 @@ export default function EditorsPipelineView({
         onEditEmails={setEditingEmailsLead}
         onEditNotes={setEditingNotesLead}
         onEditLinks={setEditingLinksLead}
+        onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
         subTab={subTab}
@@ -305,6 +309,23 @@ export default function EditorsPipelineView({
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddLead}
       />
+
+      {/* Edit Lead Modal */}
+      {editingLead && (
+        <EditLeadModal
+          isOpen={!!editingLead}
+          lead={editingLead}
+          sets={sets}
+          isYtSorting={false}
+          onClose={() => setEditingLead(null)}
+          onSave={async (leadId, fields) => {
+            for (const [key, value] of Object.entries(fields)) {
+              await handleUpdateField(leadId, key as keyof Guest, value);
+            }
+            setEditingLead(null);
+          }}
+        />
+      )}
 
       {/* Manage Emails Modal */}
       {editingEmailsLead && (

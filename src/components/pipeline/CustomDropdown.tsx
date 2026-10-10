@@ -127,8 +127,8 @@ export default function CustomDropdown({
         type="button"
         disabled={disabled}
         onClick={toggleDropdown}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border font-semibold transition-all select-none ${disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
-          } ${isMd ? 'px-3 py-2 text-xs' : 'px-2 sm:px-2.5 py-1'
+        className={`inline-flex items-center justify-between gap-1.5 rounded-[var(--small-BorderRadius)] border font-medium select-none ${disabled ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+          } ${isMd ? 'h-8 px-2.5 text-xs font-medium-12' : 'h-6 px-2 py-0.5 text-[11px] font-medium-11'
           } ${isColored
             ? disabled ? '' : 'hover:brightness-95'
             : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--color-primary)]'
@@ -143,7 +143,6 @@ export default function CustomDropdown({
           color: isColored ? selectedOption.color : isUnmapped ? 'var(--text-secondary)' : selectedOption ? 'var(--text-primary)' : 'var(--text-muted)',
           width: buttonWidth,
           minWidth: isMd ? undefined : buttonWidth,
-          fontSize: isMd ? 'var(--text-xs)' : 'clamp(9.5px, 0.65vw + 2px, 11.5px)',
         }}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder || 'Select'}</span>
@@ -159,7 +158,7 @@ export default function CustomDropdown({
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] rounded-[var(--radius-lg)] border p-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100 shadow-lg"
+            className="fixed z-[9999] rounded-[var(--medium-BorderRadius)] border p-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100 shadow-lg"
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,
@@ -172,7 +171,7 @@ export default function CustomDropdown({
           >
             <div className="max-h-56 overflow-y-auto flex flex-col gap-0.5">
               {options.length === 0 ? (
-                <div className="px-2 py-2 text-xs text-[var(--text-muted)] select-none text-center">
+                <div className="px-2 py-2 font-regular-12 text-[var(--text-muted)] select-none text-center">
                   No options available
                 </div>
               ) : (
@@ -183,8 +182,8 @@ export default function CustomDropdown({
                       key={opt.value}
                       type="button"
                       onClick={() => handleSelect(opt.value)}
-                      className={`w-full flex items-center px-3 py-2 text-xs font-medium text-left rounded-[var(--radius-md)] transition-all cursor-pointer ${isSelected
-                          ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold'
+                      className={`w-full flex items-center px-2.5 py-1.5 font-medium-12 text-left rounded-[var(--small-BorderRadius)] transition-all cursor-pointer ${isSelected
+                          ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold-12'
                           : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--color-primary)]'
                         }`}
                     >

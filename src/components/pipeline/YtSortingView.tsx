@@ -9,6 +9,7 @@ import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
+const EditLeadModal = dynamic(() => import('@/components/pipeline/EditLeadModal'), { ssr: false });
 const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
@@ -100,6 +101,7 @@ export default function YtSortingView({
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
   const [isSetDetailsModalOpen, setIsSetDetailsModalOpen] = useState(false);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
+  const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   // Auto-open new set modal if navigated from Sidebar "New Set" button
   React.useEffect(() => {
@@ -391,6 +393,7 @@ export default function YtSortingView({
         onEditEmails={() => {}}
         onEditNotes={setEditingNotesLead}
         onEditLinks={() => {}}
+        onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
       />
@@ -404,6 +407,23 @@ export default function YtSortingView({
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddLead}
       />
+
+      {/* Edit Lead Modal */}
+      {editingLead && (
+        <EditLeadModal
+          isOpen={!!editingLead}
+          lead={editingLead}
+          sets={sets}
+          isYtSorting={true}
+          onClose={() => setEditingLead(null)}
+          onSave={async (leadId, fields) => {
+            for (const [key, value] of Object.entries(fields)) {
+              await handleUpdateField(leadId, key as keyof Guest, value);
+            }
+            setEditingLead(null);
+          }}
+        />
+      )}
 
       {/* Create Set Modal */}
       <CreateSetModal

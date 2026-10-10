@@ -67,6 +67,14 @@ export const EDITOR_LEAD_STATUSES = [
   { value: 'dropped', label: 'Dropped', color: '#be123c', bg: 'rgba(225, 29, 72, 0.12)' },
 ];
 
+export const CLIENT_STATUSES = [
+  { value: 'active', label: 'Active', color: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' },
+  { value: 'onboarding', label: 'Onboarding', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
+  { value: 'pending_payment', label: 'Pending Payment', color: '#d97706', bg: 'rgba(217, 119, 6, 0.12)' },
+  { value: 'paused', label: 'Paused', color: '#78716c', bg: 'rgba(120, 113, 108, 0.14)' },
+  { value: 'churned', label: 'Churned', color: '#e11d48', bg: 'rgba(225, 29, 72, 0.12)' },
+];
+
 export const POTENTIAL_OPTIONS = [
   { value: 'unmapped', label: 'Unmapped', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' },
   { value: 'good', label: 'Good', color: '#4d7c0f', bg: 'rgba(101, 163, 13, 0.14)' },

@@ -289,7 +289,7 @@ export default function PipelineFilterBar({
           style={{
             backgroundColor: 'var(--bg-app)',
             borderColor: 'var(--border-subtle)',
-            width: 'clamp(100px, 8vw, 130px)',
+            width: 'clamp(120px, 10vw, 160px)',
           }}
         >
           <FontAwesomeIcon
@@ -301,9 +301,8 @@ export default function PipelineFilterBar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter leads..."
-            className="bg-transparent text-[11px] focus:outline-none w-full"
-            style={{ color: 'var(--text-primary)' }}
+            placeholder="Search leads..."
+            className="bg-transparent text-[11px] focus:outline-none w-full text-[var(--text-primary)]"
           />
         </div>
 

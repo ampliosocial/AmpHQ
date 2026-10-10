@@ -67,7 +67,7 @@ export default function CreateSetModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
       <div
-        className="w-full max-w-md rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md rounded-[var(--large-BorderRadius)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -78,25 +78,25 @@ export default function CreateSetModal({
           className="flex items-center justify-between p-4 border-b"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div
-              className="w-8 h-8 rounded-full flex items-center justify-center"
+              className="w-8 h-8 rounded-[var(--small-BorderRadius)] flex items-center justify-center"
               style={{ backgroundColor: 'var(--color-primary-subtle)', color: 'var(--color-primary)' }}
             >
               <FontAwesomeIcon icon={faLayerGroup} className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+              <h2 className="heading-bold-16" style={{ color: 'var(--text-primary)' }}>
                 Create New Lead Set
               </h2>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <p className="font-regular-12" style={{ color: 'var(--text-muted)' }}>
                 Group your prospect imports and batch campaigns
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="p-1.5 rounded-[var(--extra-small-BorderRadius)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
           </button>
@@ -226,23 +226,14 @@ export default function CreateSetModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface)',
-                color: 'var(--text-secondary)',
-              }}
+              className="huly-btn size-sm surface-control px-3.5 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !setName.trim()}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all shadow-sm disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: '#ffffff',
-              }}
+              className="huly-btn size-sm btn-primary flex items-center gap-1.5 px-4 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all disabled:opacity-50"
             >
               <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
               <span>{loading ? 'Creating...' : selectedFile ? 'Create & Import' : 'Create Set'}</span>

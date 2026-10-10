@@ -61,6 +61,14 @@ export interface Guest {
   assigned_name?: string | null;
   pipeline_type?: 'lead' | 'yt_sorting' | string;
   potential?: 'unmapped' | 'good' | 'special_case' | 'bad' | string;
+  client_status?: 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned' | string;
+  client_services?: {
+    podcast?: number;
+    long_form?: number;
+    short_form?: number;
+    thumbnails?: number;
+  };
+  package_amount?: string;
   yt_classification?: YtClassificationResult;
   raw_data?: Record<string, string>;
   created_by?: string;

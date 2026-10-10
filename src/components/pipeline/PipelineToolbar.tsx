@@ -23,6 +23,8 @@ interface PipelineToolbarProps {
   canManageLeads: boolean;
   canDeleteSet?: boolean;
   isYtSorting?: boolean;
+  showSets?: boolean;
+  showBulkImport?: boolean;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
   onClearSelection: () => void;
@@ -43,6 +45,8 @@ export default function PipelineToolbar({
   canManageLeads,
   canDeleteSet = true,
   isYtSorting = false,
+  showSets = true,
+  showBulkImport = true,
   onSelectSet,
   onBulkDelete,
   onClearSelection,
@@ -108,10 +112,10 @@ export default function PipelineToolbar({
         {/* Bulk Batch Actions (Visible when leads are selected - Delete only) */}
         {selectedIds.length > 0 && (
           <div
-            className="flex items-center gap-2 p-1 px-2 border rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] animate-in fade-in"
+            className="flex items-center gap-2 p-1 px-2 border rounded-[var(--small-BorderRadius)] bg-[var(--color-primary-subtle)] animate-in fade-in h-8"
             style={{ borderColor: 'var(--color-primary)' }}
           >
-            <span className="text-[11px] font-bold" style={{ color: 'var(--color-primary)' }}>
+            <span className="font-bold-11" style={{ color: 'var(--color-primary)' }}>
               {selectedIds.length} Selected:
             </span>
 
@@ -120,7 +124,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onBulkDelete}
-                className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-colors"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-[var(--extra-small-BorderRadius)] font-bold-11 cursor-pointer transition-colors"
                 style={{
                   backgroundColor: 'rgba(239, 68, 68, 0.1)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
@@ -137,7 +141,7 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={onClearSelection}
-              className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-[var(--extra-small-BorderRadius)] font-medium-11 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-secondary)',
@@ -150,67 +154,70 @@ export default function PipelineToolbar({
           </div>
         )}
 
-        {/* Set Selector Dropdown & Set Actions */}
-        <div className="flex items-center gap-1.5">
-          <CustomDropdown
-            value={selectedSetId}
-            options={setDropdownOptions}
-            placeholder="All Leads"
-            onChange={(val) => onSelectSet(val)}
-            width="clamp(130px, 11vw, 170px)"
-          />
+        {/* Set Selector Dropdown & Set Actions (Hidden in Client Category) */}
+        {showSets && (
+          <div className="flex items-center gap-1.5">
+            <CustomDropdown
+              value={selectedSetId}
+              options={setDropdownOptions}
+              placeholder="All Leads"
+              onChange={(val) => onSelectSet(val)}
+              width="clamp(130px, 11vw, 170px)"
+              size="md"
+            />
 
-          <button
-            type="button"
-            onClick={onCreateSetOpen}
-            className="flex items-center gap-1.5 px-3 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-            style={{
-              backgroundColor: 'transparent',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)',
-            }}
-            title="Create New Set / Group"
-          >
-            <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
-            <span className="hidden sm:inline">New Set</span>
-          </button>
-
-          {/* Set Info & Details Button */}
-          {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
             <button
               type="button"
-              onClick={onSetDetailsOpen}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              onClick={onCreateSetOpen}
+              className="huly-btn size-sm surface-control flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 backgroundColor: 'transparent',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
-              title="View Set Details & Settings"
+              title="Create New Set / Group"
             >
-              <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
-              <span className="hidden sm:inline">Set Info</span>
+              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
+              <span className="hidden sm:inline">New Set</span>
             </button>
-          )}
 
-          {/* Delete Set Button (Owner only) */}
-          {canDeleteSet && selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
-            <button
-              type="button"
-              onClick={() => onDeleteSet(selectedSetId)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 border rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-              style={{
-                backgroundColor: 'transparent',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)',
-              }}
-              title="Delete this Set"
-            >
-              <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
-              <span className="hidden sm:inline">Delete Set</span>
-            </button>
-          )}
-        </div>
+            {/* Set Info & Details Button */}
+            {selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+              <button
+                type="button"
+                onClick={onSetDetailsOpen}
+                className="huly-btn size-sm surface-control flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                style={{
+                  backgroundColor: 'transparent',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="View Set Details & Settings"
+              >
+                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+                <span className="hidden sm:inline">Set Info</span>
+              </button>
+            )}
+
+            {/* Delete Set Button (Owner only) */}
+            {canDeleteSet && selectedSetId !== 'all' && selectedSetId !== 'unassigned' && (
+              <button
+                type="button"
+                onClick={() => onDeleteSet(selectedSetId)}
+                className="huly-btn size-sm surface-control flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                style={{
+                  backgroundColor: 'transparent',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="Delete this Set"
+              >
+                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+                <span className="hidden sm:inline">Delete Set</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* AI Channel Classifier & New Set Actions (YT Sorting mode only) */}
         {isYtSorting && (
@@ -219,7 +226,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onClassifyChannels}
-                className="btn-secondary flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all"
+                className="huly-btn size-sm btn-secondary flex items-center gap-1.5 px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
                 title={selectedIds.length > 0 ? `Classify ${selectedIds.length} selected channels with YouTube API` : 'Classify channels in active view / set'}
               >
                 <span>{selectedIds.length > 0 ? `Classify (${selectedIds.length})` : 'Classify'}</span>
@@ -239,57 +246,63 @@ export default function PipelineToolbar({
               className="hidden"
             />
 
-            <button
-              type="button"
-              onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-              className="btn-secondary flex items-center justify-center px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all"
-            >
-              <span>Add Lead</span>
-            </button>
-
-            {isAddLeadDropdownOpen && (
-              <div
-                className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  boxShadow: 'var(--shadow-xl)',
-                }}
+            {!showBulkImport ? (
+              <button
+                type="button"
+                onClick={onAddSingleLead}
+                className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
               >
+                <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5 opacity-70" />
+                <span>Add Lead</span>
+              </button>
+            ) : (
+              <>
                 <button
                   type="button"
-                  onClick={() => { onAddSingleLead(); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
+                  onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
+                  className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
                 >
-                  <FontAwesomeIcon icon={faPlus} className="w-3 h-3 opacity-70" />
-                  <span>Single Lead</span>
+                  <span>Add Lead</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 opacity-70" />
-                  <span>Bulk Import</span>
-                </button>
-              </div>
+                {isAddLeadDropdownOpen && (
+                  <div
+                    className="absolute right-0 top-full mt-1 w-44 rounded-[var(--medium-BorderRadius)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-lg"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => { onAddSingleLead(); setIsAddLeadDropdownOpen(false); }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-[var(--color-primary)]" />
+                      <span>Add Single Lead</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { bulkImportInputRef.current?.click(); setIsAddLeadDropdownOpen(false); }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 text-[var(--color-primary)]" />
+                      <span>Bulk Import File</span>
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
-
         {/* Export Dropdown (Primary Button Styling - Positioned to the right) */}
         <div ref={exportDropdownRef} className="relative">
           <button
             type="button"
             onClick={() => setIsExportDropdownOpen((prev) => !prev)}
-            className="flex items-center justify-center px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-all hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--color-primary)',
-              color: 'var(--color-button-text)',
-            }}
+            className="huly-btn size-sm btn-primary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
             title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
           >
             <span>{selectedIds.length > 0 ? `Export (${selectedIds.length})` : 'Export'}</span>
@@ -297,35 +310,34 @@ export default function PipelineToolbar({
 
           {isExportDropdownOpen && (
             <div
-              className="absolute right-0 top-full mt-1.5 w-44 rounded-[var(--radius-lg)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100"
+              className="absolute right-0 top-full mt-1 w-44 rounded-[var(--medium-BorderRadius)] border p-1 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-lg"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
-                boxShadow: 'var(--shadow-xl)',
               }}
             >
               {selectedIds.length > 0 && (
-                <div className="px-2.5 py-1 mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-primary)] border-b border-[var(--border-subtle)]">
+                <div className="px-2.5 py-1 mb-1 font-caps-medium-12 text-[var(--color-primary)] border-b border-[var(--border-subtle)]">
                   {selectedIds.length} Selected
                 </div>
               )}
               <button
                 type="button"
                 onClick={() => { onExportExcel(); setIsExportDropdownOpen(false); }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] text-left"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
                 <span>Excel (.xlsx)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { onExportCSV(); setIsExportDropdownOpen(false); }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] text-left"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
                 <span>CSV (.csv)</span>
               </button>
             </div>

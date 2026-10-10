@@ -3,6 +3,14 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   linkedin_touches: string[];
   pipeline_type: 'lead' | 'yt_sorting' | string;
   potential: 'good' | 'special_case' | 'bad' | string;
+  client_status?: 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned' | string;
+  client_services?: {
+    podcast?: number;
+    long_form?: number;
+    short_form?: number;
+    thumbnails?: number;
+  };
+  package_amount?: string;
   yt_classification?: import('@/types/crm').YtClassificationResult;
   raw_data?: Record<string, string>;
   cleanNotes: string;
@@ -11,6 +19,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   let linkedin_touches: string[] = Array.isArray(row.linkedin_touches) ? row.linkedin_touches : [];
   let pipeline_type = typeof row.pipeline_type === 'string' ? row.pipeline_type : 'lead';
   let potential = typeof row.potential === 'string' ? row.potential : 'unmapped';
+  let client_status = typeof row.client_status === 'string' ? (row.client_status as 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned') : undefined;
+  let client_services = row.client_services && typeof row.client_services === 'object' ? (row.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }) : undefined;
+  let package_amount = typeof row.package_amount === 'string' ? row.package_amount : undefined;
   let yt_classification = row.yt_classification && typeof row.yt_classification === 'object'
     ? (row.yt_classification as import('@/types/crm').YtClassificationResult)
     : undefined;
@@ -36,6 +47,15 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
         if (meta.potential && !row.potential) {
           potential = String(meta.potential);
         }
+        if (meta.client_status && !row.client_status) {
+          client_status = meta.client_status;
+        }
+        if (meta.client_services && !row.client_services) {
+          client_services = meta.client_services;
+        }
+        if (meta.package_amount && !row.package_amount) {
+          package_amount = String(meta.package_amount);
+        }
         if (meta.yt_classification && !row.yt_classification) {
           yt_classification = meta.yt_classification;
         }
@@ -49,7 +69,18 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     }
   }
 
-  return { linkedin_status, linkedin_touches, pipeline_type, potential, yt_classification, raw_data, cleanNotes };
+  return {
+    linkedin_status,
+    linkedin_touches,
+    pipeline_type,
+    potential,
+    client_status,
+    client_services,
+    package_amount,
+    yt_classification,
+    raw_data,
+    cleanNotes,
+  };
 }
 
 export function injectGuestMetadata(
@@ -59,7 +90,10 @@ export function injectGuestMetadata(
   currentPipelineType: string | undefined,
   currentPotential: string | undefined,
   currentRawData: Record<string, string> | undefined,
-  currentYtClassification?: import('@/types/crm').YtClassificationResult
+  currentYtClassification?: import('@/types/crm').YtClassificationResult,
+  currentClientStatus?: string,
+  currentClientServices?: { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number },
+  currentPackageAmount?: string
 ): string {
   let baseNotes = notes || '';
   let meta: {
@@ -67,6 +101,9 @@ export function injectGuestMetadata(
     linkedin_touches?: string[];
     pipeline_type?: string;
     potential?: string;
+    client_status?: string;
+    client_services?: { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number };
+    package_amount?: string;
     yt_classification?: import('@/types/crm').YtClassificationResult;
     raw_data?: Record<string, string>;
   } = {};
@@ -94,6 +131,15 @@ export function injectGuestMetadata(
   }
   if (currentPotential !== undefined) {
     meta.potential = currentPotential;
+  }
+  if (currentClientStatus !== undefined) {
+    meta.client_status = currentClientStatus;
+  }
+  if (currentClientServices !== undefined) {
+    meta.client_services = currentClientServices;
+  }
+  if (currentPackageAmount !== undefined) {
+    meta.package_amount = currentPackageAmount;
   }
   if (currentYtClassification !== undefined) {
     meta.yt_classification = currentYtClassification;

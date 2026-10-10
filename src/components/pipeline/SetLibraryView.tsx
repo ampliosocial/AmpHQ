@@ -89,8 +89,8 @@ export default function SetLibraryView({
   }>({
     isOpen: false,
     duplicates: [],
-    onConfirmYes: () => {},
-    onConfirmNo: () => {},
+    onConfirmYes: () => { },
+    onConfirmNo: () => { },
   });
 
   const nextSetNumber = useMemo(() => {
@@ -302,7 +302,7 @@ export default function SetLibraryView({
 
       {/* Rows & Columns Table */}
       <div
-        className="border rounded-[var(--radius-lg)] overflow-hidden"
+        className="border rounded-[var(--medium-BorderRadius)] overflow-hidden"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -310,43 +310,40 @@ export default function SetLibraryView({
       >
         <div className="overflow-x-auto w-full">
           <table
-            className="w-full text-left border-collapse table-auto pipeline-grid-table"
-            style={{ fontSize: 'clamp(9.5px, 0.25vw + 7.5px, 12px)' }}
+            className="antiTable pipeline-grid-table"
           >
             <thead>
               <tr
-                className="border-b"
                 style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                <th className="py-2 px-1 sm:px-2 font-bold w-16 min-w-[60px]" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 w-16 min-w-[60px]" style={{ color: 'var(--text-secondary)' }}>
                   Set #
                 </th>
-                <th className="py-2 px-1 sm:px-2 font-bold min-w-[160px] sm:w-[26%]" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 min-w-[160px] sm:w-[26%]" style={{ color: 'var(--text-secondary)' }}>
                   Set Name
                 </th>
-                <th className="py-2 px-1 sm:px-2 font-bold min-w-[120px] sm:w-[18%]" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 min-w-[120px] sm:w-[18%]" style={{ color: 'var(--text-secondary)' }}>
                   Created By
                 </th>
-                <th className="py-2 px-1 sm:px-2 font-bold min-w-[110px]" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
                   Date Created
                 </th>
-                <th className="py-2 px-1 sm:px-2 font-bold min-w-[90px] text-center" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 min-w-[90px] text-center" style={{ color: 'var(--text-secondary)' }}>
                   Total Leads
                 </th>
                 {isYt ? (
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[180px]" style={{ color: 'var(--color-table-title)' }}>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
                     Classification Breakdown
                   </th>
                 ) : (
-                  <th className="py-2 px-1 sm:px-2 font-bold min-w-[180px]" style={{ color: 'var(--color-table-title)' }}>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
                     Outreach Progress
                   </th>
                 )}
-                <th className="py-2 px-1 sm:px-2 font-bold text-right min-w-[120px]" style={{ color: 'var(--color-table-title)' }}>
+                <th className="font-caps-medium-12 text-right min-w-[120px]" style={{ color: 'var(--text-secondary)' }}>
                   Actions
                 </th>
               </tr>
@@ -354,7 +351,7 @@ export default function SetLibraryView({
             <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
               {filteredSets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-4 text-center text-xs text-[var(--text-muted)]">
+                  <td colSpan={7} className="py-12 px-4 text-center font-regular-12 text-[var(--text-muted)]">
                     {searchQuery ? 'No sets match your search query.' : 'No sets created yet. Click "New Set" to create your first organized batch.'}
                   </td>
                 </tr>
@@ -379,7 +376,7 @@ export default function SetLibraryView({
                       className="transition-colors hover:bg-[var(--bg-surface-hover)] group"
                     >
                       {/* Set Number */}
-                      <td className="py-1.5 px-1 sm:px-2">
+                      <td className="py-2 px-1 sm:px-2">
                         <span
                           className="px-2 py-0.5 rounded text-[10.5px] font-bold inline-block"
                           style={{
@@ -392,11 +389,11 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Set Name */}
-                      <td className="py-1.5 px-1 sm:px-2 max-w-[220px] sm:max-w-[320px]">
+                      <td className="py-2 px-1 sm:px-2 max-w-[220px] sm:max-w-[320px]">
                         <Link
                           href={`${pipelineHref}?set=${set.id}`}
                           onClick={() => handleOpenSet(set.id)}
-                          className="font-bold text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-block max-w-full truncate align-middle"
+                          className="font-bold-12 text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-block max-w-full truncate align-middle"
                           title={set.set_name || `Set #${set.set_number}`}
                         >
                           {set.set_name || `Set #${set.set_number}`}
@@ -404,15 +401,15 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Created By */}
-                      <td className="py-1.5 px-1 sm:px-2 text-[var(--text-secondary)]">
-                        <span className="font-medium text-[var(--text-primary)]">{set.creator_name || 'System'}</span>
+                      <td className="py-2 px-1 sm:px-2 font-medium-12 text-[var(--text-secondary)]">
+                        <span className="font-medium-12 text-[var(--text-primary)]">{set.creator_name || 'System'}</span>
                       </td>
 
                       {/* Date Created */}
-                      <td className="py-1.5 px-1 sm:px-2 text-[var(--text-muted)] whitespace-nowrap">{createdDate}</td>
+                      <td className="py-2 px-1 sm:px-2 font-regular-11 text-[var(--text-muted)] whitespace-nowrap">{createdDate}</td>
 
                       {/* Total Leads */}
-                      <td className="py-1.5 px-1 sm:px-2 text-center">
+                      <td className="py-2 px-1 sm:px-2 text-center">
                         <span
                           className="px-2 py-0.5 rounded-full text-[10.5px] font-bold inline-block"
                           style={{
@@ -426,7 +423,7 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Breakdown Stats */}
-                      <td className="py-1.5 px-1 sm:px-2">
+                      <td className="py-2 px-1 sm:px-2">
                         {isYt ? (
                           <div className="flex items-center gap-2 text-[10.5px] whitespace-nowrap">
                             <span className="flex items-center gap-1 font-semibold text-emerald-500" title="Tier A (Podcasts)">
@@ -458,7 +455,7 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Actions */}
-                      <td className="py-1.5 px-1 sm:px-2 text-right">
+                      <td className="py-2 px-1 sm:px-2 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`${pipelineHref}?set=${set.id}`}

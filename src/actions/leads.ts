@@ -49,6 +49,9 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lea
       ...(g as unknown as Guest),
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      client_status: meta.client_status || (g.client_status as string) || 'active',
+      client_services: meta.client_services || (g.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }),
+      package_amount: meta.package_amount || (g.package_amount as string) || '',
       yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
@@ -92,7 +95,10 @@ export async function createGuestAction(
       targetPipelineType,
       guestData.potential || 'unmapped',
       guestData.raw_data,
-      guestData.yt_classification
+      guestData.yt_classification,
+      guestData.client_status,
+      guestData.client_services,
+      guestData.package_amount
     );
 
     const insertPayload: Record<string, unknown> = {
@@ -137,6 +143,9 @@ export async function createGuestAction(
       ...data,
       pipeline_type: meta.pipeline_type,
       potential: meta.potential,
+      client_status: meta.client_status || guestData.client_status || 'active',
+      client_services: meta.client_services || guestData.client_services,
+      package_amount: meta.package_amount || guestData.package_amount || '',
       yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
@@ -146,6 +155,7 @@ export async function createGuestAction(
 
     revalidatePath('/pipeline');
     revalidatePath('/yt-sorting');
+    revalidatePath('/clients/leads');
     revalidatePath('/dashboard');
     return { success: true, data: cleanResult };
   }
@@ -256,6 +266,12 @@ export async function updateGuestAction(
     updatedFields.pipeline_type !== undefined ? updatedFields.pipeline_type : currentMeta.pipeline_type;
   const newPotential =
     updatedFields.potential !== undefined ? updatedFields.potential : currentMeta.potential;
+  const newClientStatus =
+    updatedFields.client_status !== undefined ? updatedFields.client_status : currentMeta.client_status;
+  const newClientServices =
+    updatedFields.client_services !== undefined ? updatedFields.client_services : currentMeta.client_services;
+  const newPackageAmount =
+    updatedFields.package_amount !== undefined ? updatedFields.package_amount : currentMeta.package_amount;
   const newYtClassification =
     updatedFields.yt_classification !== undefined ? updatedFields.yt_classification : currentMeta.yt_classification;
   const newRawData =
@@ -270,7 +286,10 @@ export async function updateGuestAction(
     newPipelineType,
     newPotential,
     newRawData,
-    newYtClassification
+    newYtClassification,
+    newClientStatus,
+    newClientServices,
+    newPackageAmount
   );
 
   // Prepare safe payload removing unsupported columns from direct DB update if they don't exist
@@ -283,6 +302,9 @@ export async function updateGuestAction(
   delete safePayload.linkedin_touches;
   delete safePayload.pipeline_type;
   delete safePayload.potential;
+  delete safePayload.client_status;
+  delete safePayload.client_services;
+  delete safePayload.package_amount;
   delete safePayload.yt_classification;
   delete safePayload.raw_data;
 
@@ -304,6 +326,9 @@ export async function updateGuestAction(
     ...data,
     pipeline_type: resultMeta.pipeline_type,
     potential: resultMeta.potential,
+    client_status: resultMeta.client_status || newClientStatus || 'active',
+    client_services: resultMeta.client_services || newClientServices,
+    package_amount: resultMeta.package_amount || newPackageAmount || '',
     yt_classification: resultMeta.yt_classification,
     linkedin_status: resultMeta.linkedin_status,
     linkedin_touches: resultMeta.linkedin_touches,
@@ -313,6 +338,7 @@ export async function updateGuestAction(
 
   revalidatePath('/pipeline');
   revalidatePath('/yt-sorting');
+  revalidatePath('/clients/leads');
   revalidatePath('/editors');
   revalidatePath('/dashboard');
   return { success: true, data: cleanResult };

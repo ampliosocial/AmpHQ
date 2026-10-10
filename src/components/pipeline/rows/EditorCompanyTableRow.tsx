@@ -12,6 +12,7 @@ import {
   faArrowUpRightFromSquare,
   faNoteSticky,
   faAddressCard,
+  faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -24,6 +25,7 @@ interface EditorCompanyTableRowProps {
   activeStatuses: { value: string; label: string; color?: string; bg?: string }[];
   onSelectCompany: (companyKey: string) => void;
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
+  onEditLead?: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
   onEditLinks: (guest: Guest) => void;
   onViewCompanyPeople?: (companyName: string) => void;
@@ -34,9 +36,11 @@ function EditorCompanyTableRowComponent({
   rowIndex,
   isSelected,
   isReadOnlyEditorTable,
+  canManageLeads,
   activeStatuses,
   onSelectCompany,
   onUpdateField,
+  onEditLead,
   onEditNotes,
   onEditLinks,
   onViewCompanyPeople,
@@ -83,19 +87,18 @@ function EditorCompanyTableRowComponent({
       </td>
 
       {/* Serial Number */}
-      <td className="py-1.5 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
-        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+      <td className="py-2 px-1 sm:px-2 text-center align-middle whitespace-nowrap">
+        <span className="font-medium-11 text-[var(--text-muted)]">
           {rowIndex ?? '—'}
         </span>
       </td>
 
       {/* 1. Company */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2">
         <div
-          className="font-bold text-[var(--text-primary)] leading-tight truncate"
+          className="font-bold-12 text-[var(--text-primary)] leading-tight truncate"
           style={{
-            fontSize: 'clamp(10px, 0.25vw + 7.5px, 12px)',
-            maxWidth: 'clamp(90px, 11vw, 160px)',
+            maxWidth: 'clamp(100px, 12vw, 170px)',
           }}
           title={companyName}
         >
@@ -104,61 +107,67 @@ function EditorCompanyTableRowComponent({
       </td>
 
       {/* 2. Socials */}
-      <td className="py-1.5 px-1 sm:px-2">
-        <div className="flex items-center gap-1 w-auto">
+      <td className="py-2 px-1 sm:px-2 w-[85px] min-w-[85px]">
+        <div className="flex items-center gap-1.5">
           {/* YouTube */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {ytUrl ? (
-              <a
-                href={ytUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="YouTube Channel"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.youtube }}
-              >
-                <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {ytUrl ? (
+            <a
+              href={ytUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="YouTube Channel"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.youtube }}
+            >
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
           {/* LinkedIn */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {liUrl ? (
-              <a
-                href={liUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="LinkedIn Profile"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
-                style={{ color: BRAND_COLORS.linkedin }}
-              >
-                <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {liUrl ? (
+            <a
+              href={liUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="LinkedIn Profile"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
+              style={{ color: BRAND_COLORS.linkedin }}
+            >
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+            </div>
+          )}
 
           {/* Website */}
-          <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center flex-none">
-            {webUrl ? (
-              <a
-                href={webUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="Website"
-                className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
-              >
-                <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
-              </a>
-            ) : null}
-          </div>
+          {webUrl ? (
+            <a
+              href={webUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Website"
+              className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
+            >
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+            </div>
+          )}
         </div>
       </td>
 
       {/* 3. Assigned Editor */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2 min-w-[110px]">
         <div
-          className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
+          className="px-2 py-1 rounded-[var(--radius-sm)] border font-medium-11 truncate"
           style={{
             backgroundColor: primaryLead.assigned_name ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
             borderColor: 'var(--border-subtle)',
@@ -172,10 +181,10 @@ function EditorCompanyTableRowComponent({
       </td>
 
       {/* 4. Edit Status */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2 min-w-[110px]">
         {isReadOnlyEditorTable ? (
           <div
-            className="px-2 py-1 rounded-[var(--radius-sm)] border text-[11px] font-semibold truncate"
+            className="px-2 py-1 rounded-[var(--radius-sm)] border font-medium-11 truncate"
             style={{
               backgroundColor: currentStatus.bg || 'var(--bg-surface-hover)',
               borderColor: 'var(--border-subtle)',
@@ -197,40 +206,38 @@ function EditorCompanyTableRowComponent({
       </td>
 
       {/* 5. Notes (Swapped before Links!) */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2 min-w-[90px]">
         <button
           type="button"
           onClick={() => onEditNotes(primaryLead)}
-          className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+          className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] font-medium-11 cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
             color: notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-            fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
           }}
           title={notes?.trim() ? notes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
         >
-          <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
+          <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
           <span>{notes?.trim() ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
         </button>
       </td>
 
       {/* 6. Links (Swapped after Notes!) */}
-      <td className="py-1.5 px-1 sm:px-2">
+      <td className="py-2 px-1 sm:px-2 min-w-[110px]">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => onEditLinks(primaryLead)}
-            className="flex items-center gap-1 px-1.5 py-0.5 sm:py-1 rounded-[var(--radius-md)] font-semibold cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] font-medium-11 cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: primaryLead.episode_link?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
               color: primaryLead.episode_link?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-              fontSize: 'clamp(9px, 0.25vw + 6.5px, 11px)',
             }}
             title={primaryLead.episode_link?.trim() ? primaryLead.episode_link : isReadOnlyEditorTable ? 'No link provided' : 'Click to add Drive/Delivery link'}
           >
-            <FontAwesomeIcon icon={faLink} style={{ width: '10px', height: '10px' }} />
+            <FontAwesomeIcon icon={faLink} className="w-2.5 h-2.5" />
             <span>
               {primaryLead.episode_link?.trim()
                 ? 'Drive Link'
@@ -254,24 +261,19 @@ function EditorCompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 7. Action (POC Button) */}
-      <td className="py-1.5 px-1 sm:px-2 text-right">
-        <div className="flex items-center justify-end">
+      {/* 7. Action (POC Button + Edit button) */}
+      <td className="py-2 px-1 sm:px-2 text-right w-[80px] min-w-[80px]">
+        <div className="flex items-center justify-end gap-1">
           <button
             type="button"
             onClick={() => onViewCompanyPeople && onViewCompanyPeople(companyName)}
-            className="h-7 w-7 flex items-center justify-center rounded-[var(--radius-sm)] border transition-all cursor-pointer hover:bg-[var(--bg-surface-hover)] relative group"
-            style={{
-              backgroundColor: 'var(--bg-app)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)',
-            }}
+            className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer relative group"
             title={`View people for ${companyName} (${people.length} person/people)`}
           >
-            <FontAwesomeIcon icon={faAddressCard} className="w-3.5 h-3.5 text-[var(--color-button-text)]" />
+            <FontAwesomeIcon icon={faAddressCard} className="w-3.5 h-3.5" />
             {people.length > 1 && (
               <span
-                className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center border"
+                className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center border"
                 style={{
                   backgroundColor: 'var(--color-primary)',
                   borderColor: 'var(--color-button-text)',
@@ -282,6 +284,17 @@ function EditorCompanyTableRowComponent({
               </span>
             )}
           </button>
+
+          {canManageLeads && onEditLead && (
+            <button
+              type="button"
+              onClick={() => onEditLead(primaryLead)}
+              className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+              title={`Edit ${companyName}`}
+            >
+              <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </td>
     </tr>
