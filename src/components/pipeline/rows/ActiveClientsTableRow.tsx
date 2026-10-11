@@ -10,7 +10,6 @@ import {
   faNoteSticky,
   faTrashCan,
   faAddressCard,
-  faEnvelope,
   faUserCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';

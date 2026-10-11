@@ -78,6 +78,12 @@ export default function EditLeadModal({
   const selectedOutreach = useWatch({ control, name: 'outreach_channel' });
   const selectedPotential = useWatch({ control, name: 'potential' });
 
+  const [prevGuestId, setPrevGuestId] = useState<string | null>(null);
+  if (guest && guest.id !== prevGuestId) {
+    setPrevGuestId(guest.id);
+    setSelectedClassification(guest.yt_classification?.tier || 'unclassified');
+  }
+
   useEffect(() => {
     if (guest) {
       reset({
@@ -95,7 +101,6 @@ export default function EditLeadModal({
         notes: guest.notes || '',
         episode_link: guest.episode_link || '',
       });
-      setSelectedClassification(guest.yt_classification?.tier || 'unclassified');
     }
   }, [guest, reset]);
 

@@ -34,7 +34,6 @@ export default function ClientLeadsView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'agency_owner',
-  editorsList,
   currentUserName,
   currentUserId,
   initialSetId,
@@ -53,8 +52,6 @@ export default function ClientLeadsView({
     setCurrentPage,
     totalPages,
     paginatedGuests,
-    filteredGuests,
-    nextSetNumber,
     loadingOperation,
     toast,
     dismissToast,
@@ -62,9 +59,6 @@ export default function ClientLeadsView({
     setConfirmModalConfig,
     duplicateModalConfig,
     setDuplicateModalConfig,
-    handleCreateSet,
-    handleUpdateSet,
-    handleDeleteSet,
     handleAddLead,
     handleUpdateField,
     handleDelete,
@@ -78,7 +72,6 @@ export default function ClientLeadsView({
     handleExportExcel,
     handleExportCSV,
     canManageLeads,
-    isOwnerOfSelectedSet,
   } = usePipelineData({
     initialGuests,
     initialSets,
@@ -94,11 +87,6 @@ export default function ClientLeadsView({
   const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   const activeSetName = 'All Client Leads';
-
-  const statusFilterOptions = React.useMemo(() => [
-    { value: 'all', label: 'All Statuses' },
-    ...CLIENT_STATUSES.map((s) => ({ value: s.value, label: s.label })),
-  ], []);
 
   return (
     <div className="space-y-4 w-full min-w-0 relative">

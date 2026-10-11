@@ -8,7 +8,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGlobe,
   faTrashCan,
-  faAddressCard,
   faCopy,
   faCheck,
   faPenToSquare,
@@ -38,7 +37,6 @@ export function ClientLeadsTableRow({
   onUpdateField,
   onDeleteLead,
   onEditLead,
-  onViewCompanyPeople,
   showSocials = true,
   columnOrder = 'default',
 }: ClientLeadsTableRowProps) {
@@ -88,19 +86,6 @@ export function ClientLeadsTableRow({
     thumbnails: 0,
   };
 
-  const handleServiceChange = (key: 'podcast' | 'long_form' | 'short_form' | 'thumbnails', val: number) => {
-    const updated = {
-      ...currentServices,
-      [key]: Math.max(0, isNaN(val) ? 0 : val),
-    };
-    onUpdateField(guest.id, 'client_services', updated);
-  };
-
-  const totalDeliverables =
-    (currentServices.podcast || 0) +
-    (currentServices.long_form || 0) +
-    (currentServices.short_form || 0) +
-    (currentServices.thumbnails || 0);
 
   return (
     <tr

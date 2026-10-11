@@ -10,17 +10,17 @@ export async function parseLeadFile(
   file: File,
   pipelineType: 'lead' | 'yt_sorting' = 'lead'
 ): Promise<ParsedImportResult> {
-  const XLSX = await import('xlsx');
-  const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[firstSheetName];
+  const { readSheet } = await import('read-excel-file/browser');
+  const rawRows = await readSheet(file);
 
-  // Parse raw rows as 2D array
-  const parsedRows: (string | number)[][] = XLSX.utils.sheet_to_json(worksheet, {
-    header: 1,
-    defval: '',
-  });
+  // Convert raw rows to 2D array of (string | number)
+  const parsedRows: (string | number)[][] = (rawRows || []).map((row) =>
+    row.map((cell) => {
+      if (cell === null || cell === undefined) return '';
+      if (typeof cell === 'number') return cell;
+      return String(cell);
+    })
+  );
 
   if (!parsedRows || parsedRows.length === 0) {
     return { leads: [], totalRows: 0 };

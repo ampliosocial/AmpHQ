@@ -239,11 +239,21 @@ export function buildPipelineExportData({
 }
 
 export async function exportToExcelFile(headers: string[], dataRows: (string | number)[][], baseName: string) {
-  const XLSX = await import('xlsx');
-  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Leads');
-  XLSX.writeFile(workbook, `${baseName}.xlsx`);
+  const writeXlsxFile = (await import('write-excel-file/browser')).default;
+
+  const headerRow = headers.map((header) => ({
+    value: header,
+    fontWeight: 'bold' as const,
+  }));
+
+  const contentRows = dataRows.map((row) =>
+    row.map((cell) => ({
+      value: cell === null || cell === undefined ? '' : typeof cell === 'number' ? cell : String(cell),
+    }))
+  );
+
+  const fileOutput = writeXlsxFile([headerRow, ...contentRows], { sheet: 'Leads' });
+  await fileOutput.toFile(`${baseName}.xlsx`);
 }
 
 export function exportToCSVFile(headers: string[], dataRows: (string | number)[][], baseName: string) {

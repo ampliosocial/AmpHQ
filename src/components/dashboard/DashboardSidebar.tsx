@@ -96,10 +96,10 @@ export default function DashboardSidebar({
 
   return (
     <aside
-      className={`fixed top-0 left-0 bottom-0 z-30 flex flex-col transition-[width] duration-300 ease-in-out select-none p-3 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'
-        }`}
+      className={`fixed top-0 left-0 bottom-0 z-30 flex flex-col transition-[width,padding] duration-300 ease-in-out select-none ${collapsed ? 'p-2' : 'p-3'
+        } ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}`}
       style={{
-        width: collapsed ? '64px' : '240px',
+        width: collapsed ? '48px' : '240px',
         backgroundColor: 'var(--color-navbar-sidebar)',
         color: 'var(--color-text-nav)',
       }}
@@ -108,9 +108,8 @@ export default function DashboardSidebar({
       <div className="h-10 relative flex items-center flex-none overflow-hidden select-none">
         {/* Logo + Name on the Left */}
         <div
-          className={`flex items-center gap-2.5 overflow-hidden flex-1 min-w-0 transition-opacity duration-200 ${
-            collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
+          className={`flex items-center gap-2.5 overflow-hidden flex-1 min-w-0 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
         >
           <div
             className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none shadow-sm"
@@ -131,7 +130,7 @@ export default function DashboardSidebar({
           </span>
         </div>
 
-        {/* Toggle Button: When expanded, chevron on the right; when collapsed, list icon on the left */}
+        {/* Toggle Button: When expanded, chevron on the right; when collapsed, list icon centered */}
         {!collapsed ? (
           <button
             type="button"
@@ -148,7 +147,7 @@ export default function DashboardSidebar({
           <button
             type="button"
             onClick={onToggle}
-            className="absolute left-0 top-0 w-10 h-10 rounded-[var(--radius-md)] flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+            className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--bg-surface-hover)] mx-auto"
             style={{
               color: 'var(--text-secondary)',
             }}
@@ -162,7 +161,7 @@ export default function DashboardSidebar({
       {/* Navigation Items */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden pt-2 flex flex-col gap-1.5">
         {/* Search Bar */}
-        <div className="mb-1">
+        <div className="mb-1 flex justify-center">
           {!collapsed ? (
             <div
               className="group relative flex items-center w-full h-10 px-3 rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)]/60 hover:bg-[var(--bg-surface-hover)] focus-within:bg-[var(--bg-surface-hover)] focus-within:ring-1 focus-within:ring-[var(--border-subtle)] focus-within:brightness-90 transition-colors duration-150 cursor-text"
@@ -190,7 +189,7 @@ export default function DashboardSidebar({
                   searchInputRef.current?.focus();
                 }, 150);
               }}
-              className="flex items-center w-full h-10 px-3 rounded-[var(--radius-md)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors cursor-pointer"
+              className="flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors cursor-pointer"
               title="Search (/)"
             >
               <div className="w-4 h-4 flex-none flex items-center justify-center">
@@ -229,9 +228,8 @@ export default function DashboardSidebar({
             )}
           </div>
           <span
-            className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-              collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-            } ${isDashboardActive ? 'font-bold-12 text-white' : ''}`}
+            className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              } ${isDashboardActive ? 'font-bold-12 text-white' : ''}`}
           >
             Dashboard
           </span>
@@ -249,16 +247,14 @@ export default function DashboardSidebar({
               }}
             >
               <span
-                className={`transition-opacity duration-200 ${
-                  collapsed ? 'opacity-0' : 'opacity-100'
-                }`}
+                className={`transition-opacity duration-200 ${collapsed ? 'opacity-0' : 'opacity-100'
+                  }`}
               >
                 CLASSIFY
               </span>
               <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
-                  classifyOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${classifyOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
           ) : (
@@ -300,9 +296,8 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isYtSortingActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isYtSortingActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   YT Sorting
                 </span>
@@ -338,9 +333,8 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isYtSortingSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isYtSortingSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Set Library
                 </span>
@@ -361,16 +355,14 @@ export default function DashboardSidebar({
               }}
             >
               <span
-                className={`transition-opacity duration-200 ${
-                  collapsed ? 'opacity-0' : 'opacity-100'
-                }`}
+                className={`transition-opacity duration-200 ${collapsed ? 'opacity-0' : 'opacity-100'
+                  }`}
               >
                 OUTREACH
               </span>
               <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
-                  outreachOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${outreachOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
           ) : (
@@ -408,9 +400,8 @@ export default function DashboardSidebar({
                   <BsTable className="w-3.5 h-3.5" />
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isPipelineActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isPipelineActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Lead Pipeline
                 </span>
@@ -447,9 +438,8 @@ export default function DashboardSidebar({
                     )}
                   </div>
                   <span
-                    className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                      collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isEditorsActive ? 'font-bold-12 text-white' : ''}`}
+                    className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                      } ${isEditorsActive ? 'font-bold-12 text-white' : ''}`}
                   >
                     Editor Pipeline
                   </span>
@@ -486,9 +476,8 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Set Library
                 </span>
@@ -509,16 +498,14 @@ export default function DashboardSidebar({
               }}
             >
               <span
-                className={`transition-opacity duration-200 ${
-                  collapsed ? 'opacity-0' : 'opacity-100'
-                }`}
+                className={`transition-opacity duration-200 ${collapsed ? 'opacity-0' : 'opacity-100'
+                  }`}
               >
                 CLIENT
               </span>
               <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${
-                  clientOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${clientOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
           ) : (
@@ -556,9 +543,8 @@ export default function DashboardSidebar({
                   <BsTable className="w-3.5 h-3.5" />
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isClientLeadsActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isClientLeadsActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Leads
                 </span>
@@ -594,9 +580,8 @@ export default function DashboardSidebar({
                   )}
                 </div>
                 <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${
-                    collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                  } ${isClientActiveUsersActive ? 'font-bold-12 text-white' : ''}`}
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isClientActiveUsersActive ? 'font-bold-12 text-white' : ''}`}
                 >
                   Active Users
                 </span>

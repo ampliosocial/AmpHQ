@@ -34,7 +34,6 @@ export default function ActiveClientsView({
   initialGuests,
   initialSets = [],
   currentUserRole = 'agency_owner',
-  editorsList,
   currentUserName,
   currentUserId,
   initialSetId,

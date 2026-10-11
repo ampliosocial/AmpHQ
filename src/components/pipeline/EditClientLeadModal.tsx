@@ -69,10 +69,15 @@ export default function EditClientLeadModal({
     },
   });
 
+  const [prevGuestId, setPrevGuestId] = useState<string | null>(null);
+  if (guest && guest.id !== prevGuestId) {
+    setPrevGuestId(guest.id);
+    setSelectedStatus(guest.client_status || guest.status || 'active');
+  }
+
   useEffect(() => {
     if (guest) {
       const status = guest.client_status || guest.status || 'active';
-      setSelectedStatus(status);
       reset({
         company: guest.company || '',
         name: guest.name || '',

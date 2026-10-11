@@ -5,11 +5,11 @@ import ActiveClientsView from '@/components/pipeline/ActiveClientsView';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }> | { [key: string]: string | string[] | undefined };
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 export default async function ActiveClientsPage({ searchParams }: PageProps) {
-  const resolvedParams = (await Promise.resolve(searchParams)) || {};
+  const resolvedParams = (await searchParams) || {};
   const requestedSetId = typeof resolvedParams.set === 'string' ? resolvedParams.set : undefined;
 
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'lead');
