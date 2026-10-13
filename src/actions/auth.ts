@@ -131,3 +131,245 @@ export async function logoutAction() {
   // 4. Redirect to login
   redirect('/login');
 }
+
+/**
+ * Get Client User credentials for a specific company/lead
+ */
+export async function getClientUserCredentialsAction(companyName: string): Promise<{
+  exists: boolean;
+  username: string;
+  password?: string;
+  userId?: string;
+  error?: string;
+}> {
+  if (!companyName || !companyName.trim()) {
+    return { exists: false, username: '', error: 'Company name is required' };
+  }
+
+  const cleanCompany = companyName.trim();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    return { exists: false, username: '', error: 'Service role key not configured' };
+  }
+
+  try {
+    const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+    const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data: { users }, error } = await adminClient.auth.admin.listUsers();
+    if (error) {
+      return { exists: false, username: '', error: error.message };
+    }
+
+    const matchedUser = users?.find(
+      (u) =>
+        u.user_metadata?.company?.toLowerCase() === cleanCompany.toLowerCase() ||
+        u.user_metadata?.client_company?.toLowerCase() === cleanCompany.toLowerCase()
+    );
+
+    if (matchedUser) {
+      const username =
+        matchedUser.user_metadata?.username ||
+        matchedUser.email?.split('@')[0] ||
+        '';
+      const initialPassword = matchedUser.user_metadata?.initial_password || '';
+
+      return {
+        exists: true,
+        username,
+        password: initialPassword,
+        userId: matchedUser.id,
+      };
+    }
+
+    // Default username generation suggestion
+    const defaultUsername = cleanCompany
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
+
+    return {
+      exists: false,
+      username: defaultUsername,
+    };
+  } catch (err: unknown) {
+    return { exists: false, username: '', error: (err as Error)?.message || 'Failed to fetch client credentials' };
+  }
+}
+
+/**
+ * Create or update Client User in the client portal
+ */
+export async function saveClientUserCredentialsAction({
+  companyName,
+  username,
+  password,
+  userId,
+}: {
+  companyName: string;
+  username: string;
+  password?: string;
+  userId?: string;
+}): Promise<{ success: boolean; username?: string; password?: string; userId?: string; error?: string }> {
+  const cleanCompany = companyName.trim();
+  const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+  if (!cleanCompany) {
+    return { success: false, error: 'Company name is required.' };
+  }
+  if (!cleanUsername) {
+    return { success: false, error: 'Valid username is required.' };
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    return { success: false, error: 'Supabase admin credentials not configured.' };
+  }
+
+  const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+  const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  // Resolve current active agency
+  const supabase = await createClient();
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+  let agencyId = '';
+
+  if (currentUser) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('agency_id')
+      .eq('id', currentUser.id)
+      .maybeSingle();
+    agencyId = profile?.agency_id || '';
+  }
+
+  if (!agencyId) {
+    const { data: defaultAgency } = await adminClient.from('agencies').select('id').limit(1).maybeSingle();
+    agencyId = defaultAgency?.id || '';
+  }
+
+  try {
+    const targetEmail = `${cleanUsername}${AUTH_DEFAULT_DOMAIN}`;
+
+    // If userId provided or existing user found by company or email
+    let existingUserId = userId;
+
+    if (!existingUserId) {
+      const { data: { users } } = await adminClient.auth.admin.listUsers();
+      const matched = users?.find(
+        (u) =>
+          u.user_metadata?.company?.toLowerCase() === cleanCompany.toLowerCase() ||
+          u.user_metadata?.client_company?.toLowerCase() === cleanCompany.toLowerCase() ||
+          u.user_metadata?.username?.toLowerCase() === cleanUsername ||
+          u.email?.toLowerCase() === targetEmail.toLowerCase()
+      );
+      if (matched) {
+        existingUserId = matched.id;
+      }
+    }
+
+    if (existingUserId) {
+      // Update existing client user
+      const updatePayload: {
+        email: string;
+        user_metadata: Record<string, unknown>;
+        password?: string;
+      } = {
+        email: targetEmail,
+        user_metadata: {
+          username: cleanUsername,
+          full_name: cleanCompany,
+          company: cleanCompany,
+          client_company: cleanCompany,
+          role: 'client',
+          agency_id: agencyId,
+        },
+      };
+
+      if (password && password.trim()) {
+        updatePayload.password = password.trim();
+        updatePayload.user_metadata.initial_password = password.trim();
+      }
+
+      const { data: updatedUser, error: updateError } = await adminClient.auth.admin.updateUserById(
+        existingUserId,
+        updatePayload
+      );
+
+      if (updateError) {
+        return { success: false, error: updateError.message };
+      }
+
+      // Sync role in profiles table
+      await adminClient.from('profiles').upsert({
+        id: existingUserId,
+        agency_id: agencyId,
+        full_name: cleanCompany,
+        role: 'client',
+        can_direct_publish: false,
+        updated_at: new Date().toISOString(),
+      });
+
+      return {
+        success: true,
+        username: cleanUsername,
+        password: password ? password.trim() : (updatedUser.user?.user_metadata?.initial_password || ''),
+        userId: existingUserId,
+      };
+    } else {
+      // Create new client user
+      if (!password || !password.trim()) {
+        return { success: false, error: 'Password is required to create a new client user.' };
+      }
+
+      const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
+        email: targetEmail,
+        password: password.trim(),
+        email_confirm: true,
+        user_metadata: {
+          username: cleanUsername,
+          full_name: cleanCompany,
+          company: cleanCompany,
+          client_company: cleanCompany,
+          role: 'client',
+          agency_id: agencyId,
+          initial_password: password.trim(),
+        },
+      });
+
+      if (createError || !newUser?.user) {
+        return { success: false, error: createError?.message || 'Failed to create client user.' };
+      }
+
+      // Ensure profile role is 'client' and linked to agency
+      await adminClient.from('profiles').upsert({
+        id: newUser.user.id,
+        agency_id: agencyId,
+        full_name: cleanCompany,
+        role: 'client',
+        can_direct_publish: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+
+      return {
+        success: true,
+        username: cleanUsername,
+        password: password.trim(),
+        userId: newUser.user.id,
+      };
+    }
+  } catch (err: unknown) {
+    return { success: false, error: (err as Error)?.message || 'Failed to save client credentials.' };
+  }
+}
+

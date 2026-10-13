@@ -79,7 +79,8 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/pipeline') ||
     pathname.startsWith('/yt-sorting') ||
     pathname.startsWith('/editors') ||
-    pathname.startsWith('/clients');
+    pathname.startsWith('/clients') ||
+    pathname.startsWith('/portal');
 
   // Root route check: redirect logged in users to /dashboard, guest to /login
   if (pathname === '/') {

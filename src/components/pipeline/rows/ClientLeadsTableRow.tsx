@@ -11,6 +11,7 @@ import {
   faCopy,
   faCheck,
   faPenToSquare,
+  faGear,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -23,6 +24,7 @@ interface ClientLeadsTableRowProps {
   onUpdateField: (guestId: string, field: keyof Guest, value: unknown) => void;
   onDeleteLead: (guestId: string) => void;
   onEditLead?: (guest: Guest) => void;
+  onManageCredentials?: (guest: Guest) => void;
   onViewCompanyPeople?: (companyName: string) => void;
   showSocials?: boolean;
   columnOrder?: 'default' | 'email_first';
@@ -37,6 +39,7 @@ export function ClientLeadsTableRow({
   onUpdateField,
   onDeleteLead,
   onEditLead,
+  onManageCredentials,
   showSocials = true,
   columnOrder = 'default',
 }: ClientLeadsTableRowProps) {
@@ -343,9 +346,19 @@ export function ClientLeadsTableRow({
       </td>
 
       {/* 12. Actions */}
-      <td className="py-2 px-1 sm:px-2 text-right w-[80px] min-w-[80px]">
+      <td className={`py-2 px-1 sm:px-2 text-right ${onManageCredentials ? 'w-[110px] min-w-[110px]' : 'w-[80px] min-w-[80px]'}`}>
         {canManageLeads && (
           <div className="flex items-center justify-end gap-1">
+            {onManageCredentials && (
+              <button
+                type="button"
+                onClick={() => onManageCredentials(guest)}
+                className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                title="Client Portal Credentials"
+              >
+                <FontAwesomeIcon icon={faGear} className="w-3.5 h-3.5" />
+              </button>
+            )}
             {onEditLead && (
               <button
                 type="button"

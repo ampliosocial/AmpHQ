@@ -17,6 +17,7 @@ import {
 
 const AddClientLeadModal = dynamic(() => import('@/components/pipeline/AddClientLeadModal'), { ssr: false });
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
+const ClientUserCredentialsModal = dynamic(() => import('@/components/pipeline/ClientUserCredentialsModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 
@@ -97,6 +98,7 @@ export default function ActiveClientsView({
 
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [editingLead, setEditingLead] = React.useState<Guest | null>(null);
+  const [credentialsLead, setCredentialsLead] = React.useState<Guest | null>(null);
 
   const activeSetName = 'Active Clients';
 
@@ -320,7 +322,7 @@ export default function ActiveClientsView({
                 </th>
 
                 {/* 11. Actions */}
-                <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>
+                <th className="font-caps-medium-12 text-right w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
                   Actions
                 </th>
               </tr>
@@ -347,6 +349,7 @@ export default function ActiveClientsView({
                       onUpdateField={handleUpdateField}
                       onDeleteLead={handleDelete}
                       onEditLead={(lead) => setEditingLead(lead)}
+                      onManageCredentials={(lead) => setCredentialsLead(lead)}
                       showSocials={false}
                       columnOrder="email_first"
                     />
@@ -378,6 +381,16 @@ export default function ActiveClientsView({
           }
         }}
       />
+
+      {/* Client User Credentials Modal */}
+      {credentialsLead && (
+        <ClientUserCredentialsModal
+          isOpen={!!credentialsLead}
+          guest={credentialsLead}
+          companyName={credentialsLead.company || credentialsLead.name || ''}
+          onClose={() => setCredentialsLead(null)}
+        />
+      )}
 
       {/* Confirmation Modal */}
       <ConfirmModal
