@@ -59,6 +59,7 @@ export default function ReviewModal({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   if (!isOpen) return null;
 
@@ -82,8 +83,6 @@ export default function ReviewModal({
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
     );
   };
-
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
     setDraggedIndex(index);

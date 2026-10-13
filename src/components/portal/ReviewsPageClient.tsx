@@ -49,6 +49,7 @@ export function getDriveEmbedInfo(url?: string): {
   isDrive: boolean;
   isEmbeddable: boolean;
   directDownloadUrl?: string;
+  thumbnailUrl?: string;
 } {
   if (!url || typeof url !== 'string') {
     return { embedUrl: '', isDrive: false, isEmbeddable: false };
@@ -70,16 +71,17 @@ export function getDriveEmbedInfo(url?: string): {
       isDrive: true,
       isEmbeddable: true,
       directDownloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+      thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`,
     };
   }
 
-  // Check if standard YouTube / Vimeo link
   const ytMatch = cleanUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
   if (ytMatch && ytMatch[1]) {
     return {
       embedUrl: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}`,
       isDrive: false,
       isEmbeddable: true,
+      thumbnailUrl: `https://img.youtube.com/vi/${ytMatch[1]}/mqdefault.jpg`,
     };
   }
 
@@ -116,9 +118,11 @@ export default function ReviewsPageClient({
   ]);
   const [actionSuccess, setActionSuccess] = useState('');
   const { setPendingReviewsCount } = usePortalCounts();
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReview, setEditingReview] = useState<ClientReviewItem | null>(null);
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
+  const [showCommentBox, setShowCommentBox] = useState(false);
+  const commentIdCounter = React.useRef(100);
 
   const handleOpenAdd = () => {
     setEditingReview(null);
@@ -131,7 +135,6 @@ export default function ReviewsPageClient({
     setIsModalOpen(true);
   };
 
-  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
 
   const handleDeleteCut = (reviewId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -186,7 +189,6 @@ export default function ReviewsPageClient({
   };
 
   const activeReview = reviews.find((r) => r.id === selectedReviewId) || reviews[0];
-  const [showCommentBox, setShowCommentBox] = useState(false);
 
   const handleToggleApprove = async (id: string) => {
     const targetItem = reviews.find((r) => r.id === id);
@@ -223,8 +225,6 @@ export default function ReviewsPageClient({
 
     setTimeout(() => setActionSuccess(''), 4000);
   };
-
-  const commentIdCounter = React.useRef(100);
 
   const handleAddMoreCommentRow = () => {
     commentIdCounter.current += 1;
@@ -504,49 +504,73 @@ export default function ReviewsPageClient({
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5">
+                  <div className="flex items-center gap-3 overflow-x-auto pb-2 pt-1">
                     {deliverableItems.map((item, idx) => {
                       const isItemActive = idx === activeLinkIndex;
                       const itemEmbed = getDriveEmbedInfo(item.url);
                       const isThumb = item.type === 'thumbnail';
+                      const previewImgSrc =
+                        itemEmbed.thumbnailUrl ||
+                        (isThumb && itemEmbed.embedUrl && !itemEmbed.isDrive ? itemEmbed.embedUrl : null);
 
                       return (
                         <button
                           key={item.id || idx}
                           type="button"
                           onClick={() => setActiveLinkIndex(idx)}
-                          className={`relative flex-none px-3.5 py-2 rounded-xl overflow-hidden border-2 transition-all flex items-center gap-2 cursor-pointer ${
+                          className={`group relative flex-none w-36 rounded-xl overflow-hidden border transition-all text-left cursor-pointer flex flex-col ${
                             isItemActive
-                              ? 'border-[var(--color-primary)] bg-[var(--bg-surface)] ring-2 ring-[var(--color-primary)]/20 shadow-sm'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-app)] hover:border-[var(--color-primary)]/40 hover:bg-[var(--bg-surface)]'
+                              ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/25 shadow-md bg-[var(--bg-surface)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-app)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-surface)]'
                           }`}
                         >
-                          {/* Mini Thumbnail Background if image */}
-                          {isThumb && itemEmbed.embedUrl && !itemEmbed.isDrive && (
-                            <div className="absolute inset-0 opacity-15 pointer-events-none">
+                          {/* Image preview box */}
+                          <div className="w-full aspect-video bg-neutral-900 relative overflow-hidden flex items-center justify-center">
+                            {previewImgSrc ? (
                               <Image
-                                src={itemEmbed.embedUrl}
-                                alt="thumb"
+                                src={previewImgSrc}
+                                alt={formatTypeName(item.type)}
                                 fill
                                 unoptimized
-                                className="object-cover"
+                                className="object-cover group-hover:scale-105 transition-transform duration-300"
                               />
-                            </div>
-                          )}
+                            ) : itemEmbed.embedUrl && itemEmbed.isDrive ? (
+                              // Drive file preview fallback icon with drive badge
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-neutral-800 to-neutral-950 text-white/70">
+                                <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-5 h-5 text-[var(--color-primary)] mb-1" />
+                                <span className="text-[9px] uppercase tracking-wider text-white/50 font-bold">Drive File</span>
+                              </div>
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-neutral-800 to-neutral-950 text-white/70">
+                                <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-5 h-5 text-white/40 mb-1" />
+                                <span className="text-[9px] uppercase tracking-wider text-white/40 font-bold">Preview</span>
+                              </div>
+                            )}
 
-                          <FontAwesomeIcon
-                            icon={getTypeIcon(item.type)}
-                            className={`w-3.5 h-3.5 relative z-10 ${isItemActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-muted)]'}`}
-                          />
-                          <span
-                            className={`text-xs font-bold relative z-10 ${
-                              isItemActive
-                                ? 'text-[var(--color-primary)]'
-                                : 'text-[var(--text-secondary)]'
-                            }`}
-                          >
-                            {formatTypeName(item.type)}
-                          </span>
+                            {/* Active check indicator badge on top right */}
+                            {isItemActive && (
+                              <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center shadow-xs">
+                                <FontAwesomeIcon icon={faCheck} className="w-2.5 h-2.5" />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Tag & Info Footnote */}
+                          <div className="p-2 flex items-center justify-between gap-1.5 bg-[var(--bg-surface)]">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                isItemActive
+                                  ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                              }`}
+                            >
+                              <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-2.5 h-2.5" />
+                              <span>{formatTypeName(item.type)}</span>
+                            </span>
+                            <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                              #{idx + 1}
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
