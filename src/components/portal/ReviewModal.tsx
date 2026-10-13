@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ClientReviewItem, ClientReviewDeliverableLink } from '@/types/portal';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCheck, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faCheck, faPlus, faTrash, faGripVertical } from '@fortawesome/free-solid-svg-icons';
 
 interface ReviewModalProps {
   isOpen: boolean;
@@ -81,6 +81,31 @@ export default function ReviewModal({
     setLinks((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
     );
+  };
+
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedIndex === null || draggedIndex === index) return;
+
+    setLinks((prev) => {
+      const updated = [...prev];
+      const [draggedItem] = updated.splice(draggedIndex, 1);
+      updated.splice(index, 0, draggedItem);
+      return updated;
+    });
+    setDraggedIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -196,43 +221,66 @@ export default function ReviewModal({
             </div>
 
             <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
-              {links.map((link, idx) => (
-                <div key={link.id} className="flex items-center gap-2">
-                  {/* Left: Type Dropdown */}
-                  <select
-                    value={link.type}
-                    onChange={(e) => handleUpdateLink(link.id, 'type', e.target.value)}
-                    className="h-9 w-36 px-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer shrink-0 font-medium"
+              {links.map((link, idx) => {
+                const isDragging = draggedIndex === idx;
+
+                return (
+                  <div
+                    key={link.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, idx)}
+                    onDragOver={(e) => handleDragOver(e, idx)}
+                    onDragEnd={handleDragEnd}
+                    className={`flex items-center gap-2 p-1.5 rounded-xl border transition-all ${
+                      isDragging
+                        ? 'opacity-40 border-[var(--color-primary)] bg-[var(--color-primary)]/10 scale-[0.99]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-subtle)]/80'
+                    }`}
                   >
-                    {DELIVERABLE_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  {/* Right: URL Box */}
-                  <input
-                    type="url"
-                    value={link.url}
-                    onChange={(e) => handleUpdateLink(link.id, 'url', e.target.value)}
-                    placeholder="Enter URL"
-                    className="flex-1 h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] min-w-0"
-                  />
-
-                  {/* Remove Row Button */}
-                  {links.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLink(link.id)}
-                      className="p-2 rounded-lg text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
-                      title="Remove field"
+                    {/* Drag Handle */}
+                    <div
+                      className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-grab active:cursor-grabbing flex items-center justify-center shrink-0"
+                      title="Drag to reorder"
                     >
-                      <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              ))}
+                      <FontAwesomeIcon icon={faGripVertical} className="w-3 h-3" />
+                    </div>
+
+                    {/* Left: Type Dropdown */}
+                    <select
+                      value={link.type}
+                      onChange={(e) => handleUpdateLink(link.id, 'type', e.target.value)}
+                      className="h-8.5 w-32 px-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer shrink-0 font-medium"
+                    >
+                      {DELIVERABLE_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    {/* Right: URL Box */}
+                    <input
+                      type="url"
+                      value={link.url}
+                      onChange={(e) => handleUpdateLink(link.id, 'url', e.target.value)}
+                      placeholder="Enter URL"
+                      className="flex-1 h-8.5 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] min-w-0"
+                    />
+
+                    {/* Remove Row Button */}
+                    {links.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLink(link.id)}
+                        className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+                        title="Remove field"
+                      >
+                        <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
