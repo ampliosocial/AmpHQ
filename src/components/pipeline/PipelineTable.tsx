@@ -30,6 +30,9 @@ interface PipelineTableProps {
   onEditLinks: (guest: Guest) => void;
   totalFilteredCount: number;
   totalSetCount: number;
+  // Pagination
+  currentPage?: number;
+  pageSize?: number;
   // Sub-tabs: 'company' | 'people'
   subTab?: 'company' | 'people';
   onSwitchSubTab?: (subTab: 'company' | 'people') => void;
@@ -59,11 +62,16 @@ export default function PipelineTable({
   onEditLinks,
   totalFilteredCount,
   totalSetCount,
+  currentPage = 1,
+  pageSize = 20,
   subTab = 'company',
   onSwitchSubTab,
   onSelectCompanyGroup,
   onViewCompanyPeople,
 }: PipelineTableProps) {
+  // Base offset for row numbers based on current page
+  const pageOffset = (currentPage - 1) * pageSize;
+
   // Support company grouping when in outreach or editor pipeline on company tab
   const canGroupCompanies = !isYtSorting;
 
@@ -260,7 +268,7 @@ export default function PipelineTable({
                   <YtSortingTableRow
                     key={guest.id}
                     guest={guest}
-                    rowIndex={index + 1}
+                    rowIndex={pageOffset + index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}
@@ -281,7 +289,7 @@ export default function PipelineTable({
                     <EditorCompanyTableRow
                       key={group.companyKey}
                       companyGroup={group}
-                      rowIndex={index + 1}
+                      rowIndex={pageOffset + index + 1}
                       isSelected={isSelected}
                       isReadOnlyEditorTable={rowReadOnly}
                       canManageLeads={rowCanManage}
@@ -316,7 +324,7 @@ export default function PipelineTable({
                     <PeopleTableRow
                       key={guest.id}
                       guest={guest}
-                      rowIndex={index + 1}
+                      rowIndex={pageOffset + index + 1}
                       isSelected={isSelected}
                       canManageLeads={rowCanManage}
                       onSelectOne={onSelectOne}
@@ -337,7 +345,7 @@ export default function PipelineTable({
                     <ActiveClientsTableRow
                       key={group.companyKey}
                       companyGroup={group}
-                      rowIndex={index + 1}
+                      rowIndex={pageOffset + index + 1}
                       isSelected={isSelected}
                       canManageLeads={rowCanManage}
                       activeStatuses={activeStatuses}
@@ -370,7 +378,7 @@ export default function PipelineTable({
                     <PeopleTableRow
                       key={guest.id}
                       guest={guest}
-                      rowIndex={index + 1}
+                      rowIndex={pageOffset + index + 1}
                       isSelected={isSelected}
                       canManageLeads={rowCanManage}
                       onSelectOne={onSelectOne}
@@ -390,7 +398,7 @@ export default function PipelineTable({
                   <CompanyTableRow
                     key={group.companyKey}
                     companyGroup={group}
-                    rowIndex={index + 1}
+                    rowIndex={pageOffset + index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     activeStatuses={activeStatuses}
@@ -424,7 +432,7 @@ export default function PipelineTable({
                   <PeopleTableRow
                     key={guest.id}
                     guest={guest}
-                    rowIndex={index + 1}
+                    rowIndex={pageOffset + index + 1}
                     isSelected={isSelected}
                     canManageLeads={rowCanManage}
                     onSelectOne={onSelectOne}

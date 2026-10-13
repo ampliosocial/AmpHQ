@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Guest } from '@/types/crm';
 import { CLIENT_STATUSES, sanitizeUrlValue, BRAND_COLORS } from '@/lib/constants';
 import CustomDropdown from '../CustomDropdown';
@@ -12,6 +13,7 @@ import {
   faCheck,
   faPenToSquare,
   faGear,
+  faArrowUpRightFromSquare,
 } from '@fortawesome/free-solid-svg-icons';
 import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 
@@ -346,9 +348,20 @@ export function ClientLeadsTableRow({
       </td>
 
       {/* 12. Actions */}
-      <td className={`py-2 px-1 sm:px-2 text-right ${onManageCredentials ? 'w-[110px] min-w-[110px]' : 'w-[80px] min-w-[80px]'}`}>
+      <td className={`py-2 px-1 sm:px-2 text-right ${onManageCredentials ? 'w-[140px] min-w-[140px]' : 'w-[80px] min-w-[80px]'}`}>
         {canManageLeads && (
           <div className="flex items-center justify-end gap-1">
+            {onManageCredentials && (
+              <Link
+                href={`/clients/${guest.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 rounded hover:bg-[var(--color-primary)]/10 text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                title="Open Client Management Portal"
+              >
+                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-3.5 h-3.5" />
+              </Link>
+            )}
             {onManageCredentials && (
               <button
                 type="button"

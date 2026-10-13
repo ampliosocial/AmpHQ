@@ -22,6 +22,8 @@ import {
 import { EMAIL_SEQUENCE_STEPS, LINKEDIN_SEQUENCE_STEPS } from '@/lib/constants';
 import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
 
+export const PIPELINE_PAGE_SIZE = 20;
+
 export interface UsePipelineOptions {
   initialGuests: Guest[];
   initialSets?: LeadSet[];
@@ -340,7 +342,7 @@ export function usePipelineData({
     onConfirmNo: () => {},
   });
 
-  const PAGE_SIZE = 20;
+  const PAGE_SIZE = PIPELINE_PAGE_SIZE;
 
   const baseVisibleGuests = useMemo(() => {
     if (isEditorView) {
@@ -1189,6 +1191,7 @@ export function usePipelineData({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize: PAGE_SIZE,
     filteredGuests,
     paginatedGuests,
     nextSetNumber,

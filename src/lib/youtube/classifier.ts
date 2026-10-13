@@ -186,36 +186,65 @@ export async function fetchChannelData(
     items?: Array<{
       contentDetails: { videoId: string };
     }>;
+    nextPageToken?: string;
   }
 
-  const plRes = await ytGet<PlaylistItemsResponse>(
-    'playlistItems',
-    { part: 'contentDetails', playlistId: uploadsPlaylistId, maxResults: 50 },
-    apiKey
-  );
+  const allVideoIds: string[] = [];
+  let pageToken: string | undefined = undefined;
+  const maxPages = 10; // Fetch up to 500 videos (50 per page) to cover entire channel uploads while protecting quota
 
-  const videoIds = (plRes?.items || []).map((i) => i.contentDetails.videoId).filter(Boolean);
+  for (let page = 0; page < maxPages; page++) {
+    const params: Record<string, string | number | boolean> = {
+      part: 'contentDetails',
+      playlistId: uploadsPlaylistId,
+      maxResults: 50,
+    };
+    if (pageToken) {
+      params.pageToken = pageToken;
+    }
+
+    const plRes: PlaylistItemsResponse | null = await ytGet<PlaylistItemsResponse>(
+      'playlistItems',
+      params,
+      apiKey
+    );
+
+    const ids = (plRes?.items || []).map((i) => i.contentDetails.videoId).filter(Boolean);
+    allVideoIds.push(...ids);
+
+    if (!plRes?.nextPageToken || ids.length === 0) {
+      break;
+    }
+    pageToken = plRes.nextPageToken;
+  }
 
   let rawVideos: RawVideoItem[] = [];
-  if (videoIds.length > 0) {
+  if (allVideoIds.length > 0) {
     interface VideosResponse {
       items?: Array<{
         snippet: { title: string; description?: string; publishedAt: string };
         contentDetails: { duration: string };
       }>;
     }
-    const vidsRes = await ytGet<VideosResponse>(
-      'videos',
-      { part: 'snippet,contentDetails', id: videoIds.slice(0, 50).join(',') },
-      apiKey
-    );
 
-    rawVideos = (vidsRes?.items || []).map((v) => ({
-      title: v.snippet.title || '',
-      desc: (v.snippet.description || '').slice(0, 1500),
-      published: v.snippet.publishedAt,
-      seconds: parseIsoDuration(v.contentDetails.duration),
-    }));
+    // Fetch video details in chunks of 50 (maximum allowed by YouTube API per request)
+    const chunkSize = 50;
+    for (let i = 0; i < allVideoIds.length; i += chunkSize) {
+      const chunk = allVideoIds.slice(i, i + chunkSize);
+      const vidsRes = await ytGet<VideosResponse>(
+        'videos',
+        { part: 'snippet,contentDetails', id: chunk.join(',') },
+        apiKey
+      );
+
+      const mapped = (vidsRes?.items || []).map((v) => ({
+        title: v.snippet.title || '',
+        desc: (v.snippet.description || '').slice(0, 1500),
+        published: v.snippet.publishedAt,
+        seconds: parseIsoDuration(v.contentDetails.duration),
+      }));
+      rawVideos.push(...mapped);
+    }
   }
 
   let playlists: string[] | undefined;

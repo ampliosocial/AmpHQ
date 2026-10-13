@@ -1,0 +1,51 @@
+import React from 'react';
+import { notFound } from 'next/navigation';
+import {
+  getClientPortalDataAction,
+  saveClientCalendarItemAction,
+  deleteClientCalendarItemAction,
+} from '@/actions/portal';
+import ContentCalendarPageClient from '@/components/portal/ContentCalendarPageClient';
+
+interface PageProps {
+  params: Promise<{ id: string }>;
+}
+
+export const dynamic = 'force-dynamic';
+
+export default async function ClientManagementContentCalendarPage({ params }: PageProps) {
+  const { id } = await params;
+
+  if (!id) {
+    notFound();
+  }
+
+  const data = await getClientPortalDataAction(id);
+
+  const handleAddPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
+    'use server';
+    await saveClientCalendarItemAction(id, calendarData);
+  };
+
+  const handleEditPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
+    'use server';
+    await saveClientCalendarItemAction(id, calendarData);
+  };
+
+  const handleDeletePost = async (itemId: string) => {
+    'use server';
+    await deleteClientCalendarItemAction(itemId);
+  };
+
+  return (
+    <ContentCalendarPageClient
+      initialContent={data.contentCalendar || []}
+      companyName={data.companyName}
+      clientId={id}
+      canManage={true}
+      onAddPost={handleAddPost}
+      onEditPost={handleEditPost}
+      onDeletePost={handleDeletePost}
+    />
+  );
+}

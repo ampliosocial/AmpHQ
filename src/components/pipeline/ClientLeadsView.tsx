@@ -51,6 +51,7 @@ export default function ClientLeadsView({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize,
     paginatedGuests,
     loadingOperation,
     toast,
@@ -376,7 +377,7 @@ export default function ClientLeadsView({
               ) : (
                 paginatedGuests.map((guest, index) => {
                   const isSelected = selectedIds.includes(guest.id);
-                  const rowIndex = (currentPage - 1) * 50 + index + 1;
+                  const rowIndex = (currentPage - 1) * pageSize + index + 1;
                   return (
                     <ClientLeadsTableRow
                       key={guest.id}

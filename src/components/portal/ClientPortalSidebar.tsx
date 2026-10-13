@@ -29,6 +29,7 @@ interface ClientPortalSidebarProps {
   mobileOpen: boolean;
   onMobileClose: () => void;
   companyName: string;
+  basePath?: string;
   navCounts?: {
     projectsCount?: number;
     pendingReviewsCount?: number;
@@ -39,52 +40,52 @@ interface ClientPortalSidebarProps {
   };
 }
 
-export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts']) => [
+export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts'], basePath: string = '/portal') => [
   {
     name: 'Overview',
-    href: '/portal',
+    href: basePath,
     icon: faHouse,
     badge: undefined,
   },
   {
-    name: 'Projects & Work',
-    href: '/portal/projects',
+    name: 'Track Projects',
+    href: `${basePath}/projects`,
     icon: faFolderOpen,
     badge: navCounts?.projectsCount !== undefined ? String(navCounts.projectsCount) : undefined,
   },
   {
     name: 'Content Calendar',
-    href: '/portal/content-calendar',
+    href: `${basePath}/content-calendar`,
     icon: faCalendarDays,
     badge: undefined,
   },
   {
     name: 'Reviews & Approvals',
-    href: '/portal/reviews',
+    href: `${basePath}/reviews`,
     icon: faCircleCheck,
     badge: navCounts?.pendingReviewsCount ? `${navCounts.pendingReviewsCount} New` : undefined,
   },
   {
     name: 'Files & Deliverables',
-    href: '/portal/files',
+    href: `${basePath}/files`,
     icon: faBoxArchive,
     badge: undefined,
   },
   {
     name: 'Communication',
-    href: '/portal/communication',
+    href: `${basePath}/communication`,
     icon: faComments,
     badge: navCounts?.unreadMessagesCount ? String(navCounts.unreadMessagesCount) : undefined,
   },
   {
     name: 'Billing & Payments',
-    href: '/portal/billing',
+    href: `${basePath}/billing`,
     icon: faCreditCard,
     badge: navCounts?.pendingInvoicesCount ? 'Due' : undefined,
   },
   {
     name: 'Onboarding',
-    href: '/portal/onboarding',
+    href: `${basePath}/onboarding`,
     icon: faRocket,
     badge: navCounts?.onboardingProgress || 'In Progress',
   },
@@ -96,12 +97,13 @@ export default function ClientPortalSidebar({
   mobileOpen,
   onMobileClose,
   companyName,
+  basePath = '/portal',
   navCounts: propsNavCounts,
 }: ClientPortalSidebarProps) {
   const pathname = usePathname();
   const contextCounts = usePortalCounts();
   const activeNavCounts = contextCounts?.navCounts ?? propsNavCounts;
-  const navItems = getPortalNavItems(activeNavCounts);
+  const navItems = getPortalNavItems(activeNavCounts, basePath);
 
   return (
     <aside
@@ -181,8 +183,8 @@ export default function ClientPortalSidebar({
       <nav className="flex-1 overflow-y-auto overflow-x-hidden pt-4 mt-1.5 flex flex-col gap-1.5">
         {navItems.map((item) => {
           const isActive =
-            item.href === '/portal'
-              ? pathname === '/portal'
+            item.href === basePath
+              ? pathname === basePath
               : pathname.startsWith(item.href);
 
           return (

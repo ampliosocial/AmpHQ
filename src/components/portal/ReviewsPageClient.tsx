@@ -16,13 +16,20 @@ import {
   faComment,
   faTrash,
   faXmark,
+  faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons';
 
 import { usePortalCounts } from '@/context/PortalCountsContext';
+import ReviewModal from './ReviewModal';
 
 interface ReviewsPageClientProps {
   initialReviews: ClientReviewItem[];
   companyName: string;
+  clientId?: string;
+  canManage?: boolean;
+  onAddReview?: (review: Partial<ClientReviewItem>) => Promise<void>;
+  onEditReview?: (review: Partial<ClientReviewItem>) => Promise<void>;
+  onDeleteReview?: (reviewId: string) => Promise<void>;
 }
 
 interface CommentRow {
@@ -31,7 +38,14 @@ interface CommentRow {
   text: string;
 }
 
-export default function ReviewsPageClient({ initialReviews, companyName }: ReviewsPageClientProps) {
+export default function ReviewsPageClient({
+  initialReviews,
+  companyName,
+  canManage = false,
+  onAddReview,
+  onEditReview,
+  onDeleteReview,
+}: ReviewsPageClientProps) {
   const [reviews, setReviews] = useState<ClientReviewItem[]>(initialReviews);
   const [selectedReviewId, setSelectedReviewId] = useState<string>(reviews[0]?.id || '');
   const [commentRows, setCommentRows] = useState<CommentRow[]>([
@@ -39,6 +53,63 @@ export default function ReviewsPageClient({ initialReviews, companyName }: Revie
   ]);
   const [actionSuccess, setActionSuccess] = useState('');
   const { setPendingReviewsCount } = usePortalCounts();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState<ClientReviewItem | null>(null);
+
+  const handleOpenAdd = () => {
+    setEditingReview(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (review: ClientReviewItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setEditingReview(review);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteCut = async (reviewId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!confirm('Are you sure you want to remove this review cut?')) return;
+    if (onDeleteReview) {
+      await onDeleteReview(reviewId);
+    }
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    if (selectedReviewId === reviewId) {
+      const remaining = reviews.filter((r) => r.id !== reviewId);
+      setSelectedReviewId(remaining[0]?.id || '');
+    }
+    setActionSuccess('Review cut removed.');
+    setTimeout(() => setActionSuccess(''), 3000);
+  };
+
+  const handleSaveModal = async (data: Partial<ClientReviewItem>) => {
+    if (editingReview && onEditReview) {
+      await onEditReview(data);
+      setReviews((prev) =>
+        prev.map((r) => (r.id === editingReview.id ? ({ ...r, ...data } as ClientReviewItem) : r))
+      );
+      setActionSuccess('Review cut updated.');
+    } else if (onAddReview) {
+      await onAddReview(data);
+      const newReview: ClientReviewItem = {
+        id: data.id || `rev-${Date.now()}`,
+        title: data.title || '',
+        version: data.version || 'v1.0',
+        project: data.project || 'Active Project',
+        submittedDate: data.submittedDate || new Date().toISOString().slice(0, 10),
+        duration: data.duration || '03:45',
+        status: data.status || 'pending_review',
+        videoUrl: data.videoUrl || '',
+        thumbnailUrl: data.thumbnailUrl || '',
+        feedbackNotes: [],
+      };
+      setReviews((prev) => [newReview, ...prev]);
+      setSelectedReviewId(newReview.id);
+      setActionSuccess('New review cut added.');
+    }
+    setTimeout(() => setActionSuccess(''), 3000);
+  };
   // Clean up any stale client-side localStorage remnants on mount
   useEffect(() => {
     try {
@@ -172,9 +243,21 @@ export default function ReviewsPageClient({ initialReviews, companyName }: Revie
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Cuts & Versions List */}
         <div className="lg:col-span-4 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Available Cuts & Variations
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Available Cuts & Variations
+            </h3>
+            {canManage && (
+              <button
+                type="button"
+                onClick={handleOpenAdd}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+              >
+                <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
+                <span>Add Cut</span>
+              </button>
+            )}
+          </div>
 
           {reviews.length === 0 ? (
             <div className="p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-xs text-[var(--text-muted)]">
@@ -197,21 +280,43 @@ export default function ReviewsPageClient({ initialReviews, companyName }: Revie
                     <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                       {rev.version}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        rev.status === 'approved'
-                          ? 'bg-emerald-500/10 text-emerald-600'
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          rev.status === 'approved'
+                            ? 'bg-emerald-500/10 text-emerald-600'
+                            : rev.status === 'changes_requested'
+                            ? 'bg-rose-500/10 text-rose-600'
+                            : 'bg-amber-500/10 text-amber-600'
+                        }`}
+                      >
+                        {rev.status === 'approved'
+                          ? 'Approved'
                           : rev.status === 'changes_requested'
-                          ? 'bg-rose-500/10 text-rose-600'
-                          : 'bg-amber-500/10 text-amber-600'
-                      }`}
-                    >
-                      {rev.status === 'approved'
-                        ? 'Approved'
-                        : rev.status === 'changes_requested'
-                        ? 'Changes Requested'
-                        : 'Pending Review'}
-                    </span>
+                          ? 'Changes Requested'
+                          : 'Pending Review'}
+                      </span>
+                      {canManage && (
+                        <div className="flex items-center gap-0.5 ml-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenEdit(rev, e)}
+                            className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                            title="Edit Cut"
+                          >
+                            <FontAwesomeIcon icon={faPenToSquare} className="w-2.5 h-2.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteCut(rev.id, e)}
+                            className="p-1 rounded text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
+                            title="Delete Cut"
+                          >
+                            <FontAwesomeIcon icon={faTrash} className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <h4 className="font-bold text-xs text-[var(--text-primary)] leading-snug">
@@ -434,6 +539,14 @@ export default function ReviewsPageClient({ initialReviews, companyName }: Revie
           </div>
         )}
       </div>
+
+      {/* Review Modal */}
+      <ReviewModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveModal}
+        initialReview={editingReview}
+      />
     </div>
   );
 }

@@ -12,6 +12,9 @@ interface ClientPortalClientLayoutProps {
   clientName: string;
   clientEmail: string;
   navCounts?: PortalNavCounts;
+  basePath?: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
 function ClientPortalLayoutInner({
@@ -19,6 +22,9 @@ function ClientPortalLayoutInner({
   companyName,
   clientName,
   clientEmail,
+  basePath = '/portal',
+  backHref,
+  backLabel,
 }: Omit<ClientPortalClientLayoutProps, 'navCounts'>) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -56,6 +62,7 @@ function ClientPortalLayoutInner({
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
         companyName={companyName}
+        basePath={basePath}
         navCounts={navCounts}
       />
 
@@ -80,12 +87,14 @@ function ClientPortalLayoutInner({
             clientName={clientName}
             clientEmail={clientEmail}
             onOpenMobileSidebar={() => setMobileOpen(true)}
+            backHref={backHref}
+            backLabel={backLabel}
           />
 
           {/* Scrollable Operational Main Canvas */}
           <main
             className={`flex-1 w-full min-w-0 ${
-              pathname.includes('/portal/communication')
+              pathname.includes('/communication')
                 ? 'overflow-hidden p-0 h-full flex flex-col'
                 : 'overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-6'
             }`}
@@ -105,6 +114,9 @@ export default function ClientPortalClientLayout(props: ClientPortalClientLayout
         companyName={props.companyName}
         clientName={props.clientName}
         clientEmail={props.clientEmail}
+        basePath={props.basePath}
+        backHref={props.backHref}
+        backLabel={props.backLabel}
       >
         {props.children}
       </ClientPortalLayoutInner>

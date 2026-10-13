@@ -67,6 +67,7 @@ export default function LeadPipelineView({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize,
     paginatedGuests,
     filteredGuests,
     nextSetNumber,
@@ -315,6 +316,8 @@ export default function LeadPipelineView({
         onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
+        currentPage={currentPage}
+        pageSize={pageSize}
         subTab={subTab}
         onSwitchSubTab={setSubTab}
         onSelectCompanyGroup={handleSelectCompanyGroup}

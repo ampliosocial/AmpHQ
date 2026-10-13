@@ -53,6 +53,7 @@ export default function EditorsPipelineView({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize,
     filteredGuests,
     paginatedGuests,
     nextSetNumber,
@@ -294,6 +295,8 @@ export default function EditorsPipelineView({
         onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
+        currentPage={currentPage}
+        pageSize={pageSize}
         subTab={subTab}
         onSwitchSubTab={setSubTab}
         onSelectCompanyGroup={handleSelectCompanyGroup}

@@ -9,13 +9,18 @@ import {
   faRightFromBracket,
   faUser,
   faBars,
+  faArrowLeft,
 } from '@fortawesome/free-solid-svg-icons';
+import Link from 'next/link';
 
 interface ClientPortalNavbarProps {
   companyName: string;
   clientName: string;
   clientEmail: string;
   onOpenMobileSidebar: () => void;
+  backHref?: string;
+  backLabel?: string;
+  customTitle?: string;
 }
 
 export default function ClientPortalNavbar({
@@ -23,6 +28,9 @@ export default function ClientPortalNavbar({
   clientName,
   clientEmail,
   onOpenMobileSidebar,
+  backHref,
+  backLabel,
+  customTitle,
 }: ClientPortalNavbarProps) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -57,14 +65,15 @@ export default function ClientPortalNavbar({
   }, []);
 
   const getPageTitle = () => {
-    if (pathname === '/portal') return 'Client Overview';
-    if (pathname.includes('/portal/projects')) return 'Projects & Work Tracking';
-    if (pathname.includes('/portal/content-calendar')) return 'Content & Publishing Calendar';
-    if (pathname.includes('/portal/reviews')) return 'Reviews & Approvals';
-    if (pathname.includes('/portal/files')) return 'Files & Deliverables Hub';
-    if (pathname.includes('/portal/communication')) return 'Communication & Messages';
-    if (pathname.includes('/portal/billing')) return 'Billing & Invoices';
-    if (pathname.includes('/portal/onboarding')) return 'Client Onboarding & Scope';
+    if (customTitle) return customTitle;
+    if (pathname === '/portal' || pathname.match(/\/clients\/[^/]+$/)) return 'Client Overview';
+    if (pathname.includes('/projects')) return 'Track Projects';
+    if (pathname.includes('/content-calendar')) return 'Content & Publishing Calendar';
+    if (pathname.includes('/reviews')) return 'Reviews & Approvals';
+    if (pathname.includes('/files')) return 'Files & Deliverables Hub';
+    if (pathname.includes('/communication')) return 'Communication & Messages';
+    if (pathname.includes('/billing')) return 'Billing & Invoices';
+    if (pathname.includes('/onboarding')) return 'Client Onboarding & Scope';
     return 'Client Portal';
   };
 
@@ -95,7 +104,7 @@ export default function ClientPortalNavbar({
         paddingRight: 'var(--spacing-2)',
       }}
     >
-      {/* 1. Left: Mobile Hamburger & Dynamic Page Title */}
+      {/* 1. Left: Mobile Hamburger, Back button & Dynamic Page Title */}
       <div className="flex items-center gap-2 sm:gap-2.5">
         {onOpenMobileSidebar && (
           <button
@@ -106,6 +115,16 @@ export default function ClientPortalNavbar({
           >
             <FontAwesomeIcon icon={faBars} className="w-3.5 h-3.5" />
           </button>
+        )}
+        {backHref && (
+          <Link
+            href={backHref}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer mr-1"
+            title={backLabel || 'Back to Clients'}
+          >
+            <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3 text-[var(--text-muted)]" />
+            <span className="hidden sm:inline">{backLabel || 'Clients'}</span>
+          </Link>
         )}
         <h1 className="heading-bold-16 text-[var(--text-primary)]">
           {getPageTitle()}

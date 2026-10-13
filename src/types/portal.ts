@@ -40,7 +40,7 @@ export interface ClientActiveProfile {
 export interface ClientProject {
   id: string;
   title: string;
-  type: 'Podcast Episode' | 'YouTube Long-Form' | 'Short-Form Reels/TikTok' | 'Thumbnail & Packaging' | 'Brand Package';
+  type: 'Podcast' | 'Long Form' | 'Short Form' | 'Thumbnail' | 'Podcast Episode' | 'YouTube Long-Form' | 'Short-Form Reels/TikTok' | 'Thumbnail & Packaging' | 'Brand Package' | string;
   status: 'In Production' | 'Review & Approval' | 'Revision Requested' | 'Approved' | 'Completed';
   progress: number; // 0 - 100
   dueDate: string;

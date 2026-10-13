@@ -57,6 +57,7 @@ export default function YtSortingView({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
@@ -396,6 +397,8 @@ export default function YtSortingView({
         onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
         totalSetCount={metrics.total}
+        currentPage={currentPage}
+        pageSize={pageSize}
       />
 
       {/* Add Lead Modal */}

@@ -63,6 +63,7 @@ export default function ActiveClientsView({
     currentPage,
     setCurrentPage,
     totalPages,
+    pageSize,
     paginatedGuests,
     filteredGuests,
     loadingOperation,
@@ -322,7 +323,7 @@ export default function ActiveClientsView({
                 </th>
 
                 {/* 11. Actions */}
-                <th className="font-caps-medium-12 text-right w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
+                <th className="font-caps-medium-12 text-right w-[140px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>
                   Actions
                 </th>
               </tr>
@@ -337,7 +338,7 @@ export default function ActiveClientsView({
               ) : (
                 paginatedGuests.map((guest, index) => {
                   const isSelected = selectedIds.includes(guest.id);
-                  const rowIndex = (currentPage - 1) * 50 + index + 1;
+                  const rowIndex = (currentPage - 1) * pageSize + index + 1;
                   return (
                     <ClientLeadsTableRow
                       key={guest.id}

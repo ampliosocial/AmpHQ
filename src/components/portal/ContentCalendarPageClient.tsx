@@ -13,6 +13,9 @@ import {
   faCloudArrowUp,
   faCopy,
   faCheckCircle,
+  faPlus,
+  faPenToSquare,
+  faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   faYoutube,
@@ -21,64 +24,81 @@ import {
   faLinkedin,
   faXTwitter,
 } from '@fortawesome/free-brands-svg-icons';
+import CalendarItemModal from './CalendarItemModal';
 
 interface ContentCalendarPageClientProps {
   initialContent: ClientContentCalendarItem[];
   companyName?: string;
+  clientId?: string;
+  canManage?: boolean;
+  onAddPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
+  onEditPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
+  onDeletePost?: (itemId: string) => Promise<void>;
 }
-
-type CalendarViewMode = 'month' | 'day';
 
 export default function ContentCalendarPageClient({
   initialContent,
+  canManage = false,
+  onAddPost,
+  onEditPost,
+  onDeletePost,
 }: ContentCalendarPageClientProps) {
   const router = useRouter();
-  const [contentItems] = useState<ClientContentCalendarItem[]>(initialContent);
+  const [contentItems, setContentItems] = useState<ClientContentCalendarItem[]>(initialContent);
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
   const [activeItem, setActiveItem] = useState<ClientContentCalendarItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const hourScrollContainerRef = useRef<HTMLDivElement>(null);
-  const [now, setNow] = useState<Date>(new Date());
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<ClientContentCalendarItem | null>(null);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, 10000);
-    return () => clearInterval(timer);
-  }, []);
+  const handleOpenAdd = () => {
+    setEditingItem(null);
+    setIsModalOpen(true);
+  };
 
-  const currentFormattedTime = useMemo(() => {
-    const hours = now.getHours();
-    const minutes = now.getMinutes();
-    const ampm = hours >= 12 ? 'pm' : 'am';
-    const displayHour = hours % 12 === 0 ? 12 : hours % 12;
-    const displayMinutes = String(minutes).padStart(2, '0');
-    return `${displayHour}:${displayMinutes}${ampm}`;
-  }, [now]);
+  const handleOpenEdit = (item: ClientContentCalendarItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setEditingItem(item);
+    setIsModalOpen(true);
+  };
 
-  const nowOffsetTop = useMemo(() => {
-    const hours = now.getHours();
-    const minutes = now.getMinutes();
-    return hours * 64 + Math.round((minutes / 60) * 64);
-  }, [now]);
-
-  const isSelectedDayToday = useMemo(() => {
-    return (
-      selectedDate.getDate() === now.getDate() &&
-      selectedDate.getMonth() === now.getMonth() &&
-      selectedDate.getFullYear() === now.getFullYear()
-    );
-  }, [selectedDate, now]);
-
-  useEffect(() => {
-    if (viewMode === 'day' && hourScrollContainerRef.current) {
-      const targetScroll = isSelectedDayToday ? Math.max(0, nowOffsetTop - 200) : 8 * 64;
-      hourScrollContainerRef.current.scrollTop = targetScroll;
+  const handleDeletePost = async (itemId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!confirm('Are you sure you want to remove this scheduled post?')) return;
+    if (onDeletePost) {
+      await onDeletePost(itemId);
     }
-  }, [viewMode, selectedDate, isSelectedDayToday, nowOffsetTop]);
+    setContentItems((prev) => prev.filter((i) => i.id !== itemId));
+    if (activeItem?.id === itemId) {
+      setActiveItem(null);
+    }
+  };
+
+  const handleSaveModal = async (data: Partial<ClientContentCalendarItem>) => {
+    if (editingItem && onEditPost) {
+      await onEditPost(data);
+      setContentItems((prev) =>
+        prev.map((i) => (i.id === editingItem.id ? ({ ...i, ...data } as ClientContentCalendarItem) : i))
+      );
+    } else if (onAddPost) {
+      await onAddPost(data);
+      const newItem: ClientContentCalendarItem = {
+        id: data.id || `cal-${Date.now()}`,
+        title: data.title || '',
+        platform: data.platform || 'YouTube',
+        contentType: data.contentType || 'YouTube Long-Form',
+        publishDate: data.publishDate || new Date().toISOString().slice(0, 10),
+        publishTime: data.publishTime || '18:00',
+        status: data.status || 'draft',
+        caption: data.caption || '',
+        hashtags: data.hashtags || [],
+        downloadUrl: data.downloadUrl || '',
+      };
+      setContentItems((prev) => [newItem, ...prev]);
+    }
+  };
 
   const handleCopyText = (key: string, text: string) => {
     if (navigator?.clipboard?.writeText) {
@@ -218,77 +238,13 @@ export default function ContentCalendarPageClient({
     '0'
   )}-${String(selectedDate.getDate()).padStart(2, '0')}`;
 
-  const selectedDayItems = useMemo(() => {
-    return filteredItems.filter((e) => e.publishDate === selectedDateString);
-  }, [filteredItems, selectedDateString]);
-
-  const getItemHour = (timeStr?: string) => {
-    if (!timeStr) return 18; // default to 6pm
-    const parts = timeStr.split(':');
-    const h = parseInt(parts[0], 10);
-    return isNaN(h) ? 18 : Math.min(23, Math.max(0, h));
-  };
-
-  const hoursOfDay = Array.from({ length: 24 }, (_, i) => i);
-
-  const formatHourLabel = (hour: number) => {
-    if (hour === 0) return '12am';
-    if (hour < 12) return `${hour}am`;
-    if (hour === 12) return '12pm';
-    return `${hour - 12}pm`;
-  };
-
   return (
     <div className="w-full h-full flex flex-col space-y-4">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-        {/* Month Steppers on the Left */}
+        {/* Month Steppers with Today / Back to Current Month on the Left */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <button
-              type="button"
-              onClick={() => {
-                if (viewMode === 'month') {
-                  setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-                } else {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() - 1);
-                  setSelectedDate(d);
-                  setCurrentDate(d);
-                }
-              }}
-              className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-l-xl"
-              title="Previous"
-            >
-              <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" />
-            </button>
-
-            <span className="px-3 text-xs font-bold font-mono text-[var(--text-primary)]">
-              {viewMode === 'month'
-                ? `${monthName} ${yearNumber}`
-                : selectedDate.toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' })}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (viewMode === 'month') {
-                  setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-                } else {
-                  const d = new Date(selectedDate);
-                  d.setDate(d.getDate() + 1);
-                  setSelectedDate(d);
-                  setCurrentDate(d);
-                }
-              }}
-              className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-r-xl"
-              title="Next"
-            >
-              <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Today Button */}
+          {/* Back to Month / Today button beside the left side of the month change button */}
           <button
             type="button"
             onClick={() => {
@@ -297,247 +253,141 @@ export default function ContentCalendarPageClient({
               setSelectedDate(d);
             }}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
+            title="Back to current month"
           >
             Today
           </button>
-        </div>
 
-        {/* Right Controls: View Mode */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {/* Month / Day Mode Toggle */}
-          <div className="flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <button
               type="button"
-              onClick={() => setViewMode('month')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'month'
-                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+              onClick={() => {
+                setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+              }}
+              className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-l-xl"
+              title="Previous Month"
             >
-              Month
+              <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" />
             </button>
+
+            <span className="px-3 text-xs font-bold font-mono text-[var(--text-primary)]">
+              {`${monthName} ${yearNumber}`}
+            </span>
+
             <button
               type="button"
-              onClick={() => setViewMode('day')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'day'
-                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+              onClick={() => {
+                setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+              }}
+              className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-r-xl"
+              title="Next Month"
             >
-              Day
+              <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" />
             </button>
           </div>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {canManage && (
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ml-1"
+            >
+              <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
+              <span>Schedule Post</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 2. Calendar Views Shell */}
+      {/* 2. Calendar Views Shell - Month Calendar Only */}
       <div className="flex-1 flex flex-col min-h-[580px] rounded-2xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-surface)] shadow-xs">
-        {/* ===================== VIEW 1: MONTH GRID ===================== */}
-        {viewMode === 'month' && (
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Week Headers */}
-            <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-              {weekDayHeaders.map((dayName, idx) => (
-                <div
-                  key={dayName}
-                  className={`py-2 px-3 text-center text-xs font-bold tracking-wide uppercase ${
-                    idx === 0 || idx === 6 ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {dayName}
-                </div>
-              ))}
-            </div>
-
-            {/* 6x7 Month Grid */}
-            <div className="flex-1 grid grid-cols-7 grid-rows-6 divide-x divide-y divide-[var(--border-subtle)]">
-              {monthDays.map((cell) => {
-                const dayItems = filteredItems.filter((e) => e.publishDate === cell.dateString);
-
-                return (
-                  <div
-                    key={cell.dateString}
-                    onClick={() => {
-                      setSelectedDate(cell.date);
-                      setCurrentDate(cell.date);
-                      setViewMode('day');
-                    }}
-                    className={`min-h-[92px] p-1.5 flex flex-col justify-between transition-colors cursor-pointer select-none relative group ${
-                      cell.isWeekend ? 'bg-[var(--bg-subtle)]/30' : 'bg-[var(--bg-surface)]'
-                    } ${
-                      cell.isSelected ? 'ring-1 ring-inset ring-[var(--color-primary)]' : ''
-                    } hover:bg-[var(--bg-surface-hover)]/70`}
-                    title="Click to view day upload details"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-semibold ${
-                          cell.isToday
-                            ? 'bg-[var(--color-primary)] text-white font-bold shadow-xs'
-                            : cell.isCurrentMonth
-                            ? 'text-[var(--text-primary)]'
-                            : 'text-[var(--text-muted)] opacity-40'
-                        }`}
-                      >
-                        {cell.date.getDate()}
-                      </span>
-
-                      {dayItems.length > 0 && (
-                        <span className="text-[10px] font-mono font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded">
-                          {dayItems.length} upload{dayItems.length > 1 ? 's' : ''}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Upload item pills */}
-                    <div className="flex-1 mt-1 space-y-1 overflow-hidden">
-                      {dayItems.slice(0, 2).map((item) => {
-                        const meta = getPlatformMeta(item.platform);
-                        return (
-                          <div
-                            key={item.id}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveItem(item);
-                            }}
-                            className="px-1.5 py-0.5 rounded text-[11px] font-medium truncate flex items-center gap-1.5 border transition-transform hover:scale-[1.02] cursor-pointer"
-                            style={{
-                              backgroundColor: meta.bg,
-                              borderColor: meta.border,
-                              color: meta.color,
-                            }}
-                          >
-                            <FontAwesomeIcon icon={meta.icon} className="w-2.5 h-2.5 shrink-0" />
-                            <span className="truncate">{item.title}</span>
-                          </div>
-                        );
-                      })}
-
-                      {dayItems.length > 2 && (
-                        <div className="text-[10px] font-bold text-[var(--color-primary)] px-1">
-                          +{dayItems.length - 2} more
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ===================== VIEW 2: DAY SCHEDULE ===================== */}
-        {viewMode === 'day' && (
-          <div className="flex-1 flex flex-col min-h-0 bg-[var(--bg-surface)]">
-            <div className="p-3.5 px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl font-extrabold text-[var(--color-primary)] leading-none">
-                    {selectedDate.getDate()}
-                  </span>
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-xs font-bold text-[var(--color-primary)]">
-                      {selectedDate.toDateString() === now.toDateString() ? 'Today' : ''}
-                    </span>
-                    <span className="text-sm font-bold text-[var(--text-primary)]">
-                      {selectedDate.toLocaleDateString('default', { weekday: 'long', month: 'long', year: 'numeric' })}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setViewMode('month')}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+        <div className="flex-1 flex flex-col min-h-0">
+          {/* Week Headers */}
+          <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+            {weekDayHeaders.map((dayName, idx) => (
+              <div
+                key={dayName}
+                className={`py-2 px-3 text-center text-xs font-bold tracking-wide uppercase ${
+                  idx === 0 || idx === 6 ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'
+                }`}
               >
-                Back to Month
-              </button>
-            </div>
+                {dayName}
+              </div>
+            ))}
+          </div>
 
-            {/* Hourly stream */}
-            <div ref={hourScrollContainerRef} className="flex-1 overflow-y-auto relative min-h-0">
-              {isSelectedDayToday && (
+          {/* 6x7 Month Grid */}
+          <div className="flex-1 grid grid-cols-7 grid-rows-6 divide-x divide-y divide-[var(--border-subtle)]">
+            {monthDays.map((cell) => {
+              const dayItems = filteredItems.filter((e) => e.publishDate === cell.dateString);
+
+              return (
                 <div
-                  className="absolute left-0 right-0 z-20 pointer-events-none flex items-center transition-all duration-300"
-                  style={{ top: `${nowOffsetTop}px` }}
+                  key={cell.dateString}
+                  className={`min-h-[92px] p-1.5 flex flex-col justify-between transition-colors select-none relative group ${
+                    cell.isWeekend ? 'bg-[var(--bg-subtle)]/30' : 'bg-[var(--bg-surface)]'
+                  } ${
+                    cell.isSelected ? 'ring-1 ring-inset ring-[var(--color-primary)]' : ''
+                  } hover:bg-[var(--bg-surface-hover)]/70`}
                 >
-                  <span className="w-16 pr-1.5 text-right text-[10px] font-mono font-bold text-rose-500 bg-[var(--bg-surface)] select-none">
-                    {currentFormattedTime}
-                  </span>
-                  <div className="flex-1 h-[2px] bg-rose-500 shadow-sm relative">
-                    <span className="absolute -left-1 -top-[3px] w-2 h-2 rounded-full bg-rose-500" />
-                  </div>
-                </div>
-              )}
-
-              <div className="relative">
-                {hoursOfDay.map((hour) => {
-                  const hourItems = selectedDayItems.filter((e) => getItemHour(e.publishTime) === hour);
-                  const isPastHour = isSelectedDayToday && (hour + 1) * 64 <= nowOffsetTop;
-
-                  return (
-                    <div
-                      key={hour}
-                      className={`flex h-16 border-b border-[var(--border-subtle)] transition-colors group ${
-                        isPastHour ? 'bg-[var(--bg-subtle)]/50' : 'hover:bg-[var(--bg-subtle)]/30'
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-semibold ${
+                        cell.isToday
+                          ? 'bg-[var(--color-primary)] text-white font-bold shadow-xs'
+                          : cell.isCurrentMonth
+                          ? 'text-[var(--text-primary)]'
+                          : 'text-[var(--text-muted)] opacity-40'
                       }`}
                     >
-                      <div
-                        className={`w-16 shrink-0 pr-3 pt-1 text-right text-[11px] font-mono border-r border-[var(--border-subtle)] select-none ${
-                          isPastHour ? 'text-[var(--text-muted)] opacity-50' : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {formatHourLabel(hour)}
+                      {cell.date.getDate()}
+                    </span>
+
+                    {dayItems.length > 0 && (
+                      <span className="text-[10px] font-mono font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded">
+                        {dayItems.length} upload{dayItems.length > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Upload item pills */}
+                  <div className="flex-1 mt-1 space-y-1 overflow-hidden">
+                    {dayItems.slice(0, 2).map((item) => {
+                      const meta = getPlatformMeta(item.platform);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveItem(item);
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[11px] font-medium truncate flex items-center gap-1.5 border transition-transform hover:scale-[1.02] cursor-pointer"
+                          style={{
+                            backgroundColor: meta.bg,
+                            borderColor: meta.border,
+                            color: meta.color,
+                          }}
+                        >
+                          <FontAwesomeIcon icon={meta.icon} className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{item.title}</span>
+                        </div>
+                      );
+                    })}
+
+                    {dayItems.length > 2 && (
+                      <div className="text-[10px] font-bold text-[var(--color-primary)] px-1">
+                        +{dayItems.length - 2} more
                       </div>
-
-                      <div className="flex-1 p-1 relative flex flex-col gap-1.5 justify-center">
-                        {hourItems.map((item) => {
-                          const meta = getPlatformMeta(item.platform);
-                          const status = getStatusBadge(item.status);
-
-                          return (
-                            <div
-                              key={item.id}
-                              onClick={() => setActiveItem(item)}
-                              className="w-full max-w-xl mx-2 p-2.5 rounded-xl border text-xs cursor-pointer shadow-xs hover:shadow-md transition-all flex items-start justify-between gap-3 bg-[var(--bg-surface)]"
-                              style={{
-                                borderLeftWidth: '4px',
-                                borderLeftColor: meta.color,
-                                borderColor: 'var(--border-subtle)',
-                              }}
-                            >
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <FontAwesomeIcon icon={meta.icon} style={{ color: meta.color }} className="w-3.5 h-3.5 shrink-0" />
-                                  <span className="font-bold text-xs text-[var(--text-primary)] truncate">
-                                    {item.title}
-                                  </span>
-                                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                                    {item.publishTime}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                                  {item.contentType} {item.project ? `• ${item.project}` : ''}
-                                </p>
-                              </div>
-
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${status.bg} ${status.text}`}>
-                                {status.label}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
       </div>
 
       {/* 3. Deliverable Inspection & Upload Modal */}
@@ -566,13 +416,42 @@ export default function ContentCalendarPageClient({
                   {activeItem.title}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveItem(null)}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer shrink-0"
-              >
-                <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {canManage && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const itemToEdit = activeItem;
+                        setActiveItem(null);
+                        handleOpenEdit(itemToEdit, e);
+                      }}
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                      title="Edit Post"
+                    >
+                      <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const idToDelete = activeItem.id;
+                        handleDeletePost(idToDelete, e);
+                      }}
+                      className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      title="Delete Post"
+                    >
+                      <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveItem(null)}
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Publishing Metadata Box */}
@@ -708,6 +587,15 @@ export default function ContentCalendarPageClient({
           </div>
         </div>
       )}
+
+      {/* Calendar Item Modal */}
+      <CalendarItemModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveModal}
+        initialItem={editingItem}
+        defaultDate={selectedDateString}
+      />
     </div>
   );
 }
