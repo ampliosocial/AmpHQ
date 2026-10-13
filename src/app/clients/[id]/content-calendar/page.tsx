@@ -42,6 +42,7 @@ export default async function ClientManagementContentCalendarPage({ params }: Pa
       initialContent={data.contentCalendar || []}
       companyName={data.companyName}
       clientId={id}
+      availableFiles={data.files || []}
       canManage={true}
       onAddPost={handleAddPost}
       onEditPost={handleEditPost}

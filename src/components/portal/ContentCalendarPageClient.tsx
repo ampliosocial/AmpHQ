@@ -16,6 +16,11 @@ import {
   faPlus,
   faPenToSquare,
   faTrash,
+  faCalendarDays,
+  faClock,
+  faGlobe,
+  faArrowLeft,
+  faGripVertical,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   faYoutube,
@@ -25,12 +30,14 @@ import {
   faXTwitter,
 } from '@fortawesome/free-brands-svg-icons';
 import CalendarItemModal from './CalendarItemModal';
+import ConfirmationModal from './ConfirmationModal';
 
 interface ContentCalendarPageClientProps {
   initialContent: ClientContentCalendarItem[];
   companyName?: string;
   clientId?: string;
   canManage?: boolean;
+  availableFiles?: import('@/types/portal').ClientFileItem[];
   onAddPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
   onEditPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
   onDeletePost?: (itemId: string) => Promise<void>;
@@ -39,6 +46,7 @@ interface ContentCalendarPageClientProps {
 export default function ContentCalendarPageClient({
   initialContent,
   canManage = false,
+  availableFiles = [],
   onAddPost,
   onEditPost,
   onDeletePost,
@@ -47,15 +55,108 @@ export default function ContentCalendarPageClient({
   const [contentItems, setContentItems] = useState<ClientContentCalendarItem[]>(initialContent);
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [viewMode, setViewMode] = useState<'month' | 'day'>('month');
+  const [modalDefaultTime, setModalDefaultTime] = useState<string>('12:00');
   const [activeItem, setActiveItem] = useState<ClientContentCalendarItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  // Drag and drop states
+  const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const [dragOverHour, setDragOverHour] = useState<number | null>(null);
+
+  const [now, setNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 30000); // refresh every 30s
+    return () => clearInterval(timer);
+  }, []);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ClientContentCalendarItem | null>(null);
+  const [postToDelete, setPostToDelete] = useState<string | null>(null);
+  const currentHourRef = useRef<HTMLDivElement | null>(null);
+  const dayTimelineRef = useRef<HTMLDivElement | null>(null);
 
-  const handleOpenAdd = () => {
+  // Auto-scroll to current time frame when entering day view
+  useEffect(() => {
+    if (viewMode === 'day') {
+      const isToday =
+        selectedDate.getFullYear() === now.getFullYear() &&
+        selectedDate.getMonth() === now.getMonth() &&
+        selectedDate.getDate() === now.getDate();
+
+      const timer = setTimeout(() => {
+        if (isToday && currentHourRef.current) {
+          currentHourRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (dayTimelineRef.current) {
+          // If viewing another day, scroll to 09:00 AM (business hours) rather than midnight 00:00
+          dayTimelineRef.current.scrollTo({ top: 9 * 76, behavior: 'smooth' });
+        }
+      }, 50);
+
+      return () => clearTimeout(timer);
+    }
+  }, [viewMode, selectedDate]);
+
+  // Handle Drag & Drop move
+  const handleItemDropOnDay = async (targetDateString: string) => {
+    if (!draggedItemId) return;
+    const item = contentItems.find((i) => i.id === draggedItemId);
+    if (!item || item.publishDate === targetDateString) {
+      setDraggedItemId(null);
+      setDragOverDate(null);
+      return;
+    }
+
+    const updated = { ...item, publishDate: targetDateString };
+    setContentItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
+    setDraggedItemId(null);
+    setDragOverDate(null);
+
+    if (onEditPost) {
+      await onEditPost(updated);
+    }
+  };
+
+  const handleItemDropOnHour = async (targetHour: number) => {
+    if (!draggedItemId) return;
+    const item = contentItems.find((i) => i.id === draggedItemId);
+    const targetHourStr = `${String(targetHour).padStart(2, '0')}:00`;
+    if (!item || item.publishTime === targetHourStr) {
+      setDraggedItemId(null);
+      setDragOverHour(null);
+      return;
+    }
+
+    const updated = { ...item, publishTime: targetHourStr };
+    setContentItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
+    setDraggedItemId(null);
+    setDragOverHour(null);
+
+    if (onEditPost) {
+      await onEditPost(updated);
+    }
+  };
+
+  const handleOpenAdd = (targetDate?: Date, targetTime?: string) => {
+    if (targetDate) {
+      setSelectedDate(targetDate);
+    }
+    if (targetTime) {
+      setModalDefaultTime(targetTime);
+    } else {
+      setModalDefaultTime('12:00');
+    }
     setEditingItem(null);
     setIsModalOpen(true);
+  };
+
+  const handleOpenDayView = (date: Date) => {
+    setSelectedDate(date);
+    setViewMode('day');
   };
 
   const handleOpenEdit = (item: ClientContentCalendarItem, e?: React.MouseEvent) => {
@@ -64,16 +165,22 @@ export default function ContentCalendarPageClient({
     setIsModalOpen(true);
   };
 
-  const handleDeletePost = async (itemId: string, e?: React.MouseEvent) => {
+  const handleDeletePost = (itemId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!confirm('Are you sure you want to remove this scheduled post?')) return;
+    setPostToDelete(itemId);
+  };
+
+  const confirmDeletePost = async () => {
+    if (!postToDelete) return;
+    const id = postToDelete;
     if (onDeletePost) {
-      await onDeletePost(itemId);
+      await onDeletePost(id);
     }
-    setContentItems((prev) => prev.filter((i) => i.id !== itemId));
-    if (activeItem?.id === itemId) {
+    setContentItems((prev) => prev.filter((i) => i.id !== id));
+    if (activeItem?.id === id) {
       setActiveItem(null);
     }
+    setPostToDelete(null);
   };
 
   const handleSaveModal = async (data: Partial<ClientContentCalendarItem>) => {
@@ -190,7 +297,10 @@ export default function ContentCalendarPageClient({
     const cells: {
       date: Date;
       isCurrentMonth: boolean;
+      isNextMonth: boolean;
+      isPrevMonth: boolean;
       isToday: boolean;
+      isPast: boolean;
       isSelected: boolean;
       isWeekend: boolean;
       dateString: string;
@@ -201,6 +311,8 @@ export default function ContentCalendarPageClient({
     for (let i = 0; i < 42; i++) {
       const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
       const isCurrentMonth = cellDate.getMonth() === month;
+      const isNextMonth = cellDate > new Date(year, month + 1, 0);
+      const isPrevMonth = cellDate < firstDayOfMonth;
       const isToday =
         cellDate.getDate() === todayDate.getDate() &&
         cellDate.getMonth() === todayDate.getMonth() &&
@@ -216,10 +328,17 @@ export default function ContentCalendarPageClient({
         cellDate.getDate()
       ).padStart(2, '0')}`;
 
+      const todayMidnight = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+      const cellMidnight = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+      const isPast = cellMidnight < todayMidnight;
+
       cells.push({
         date: cellDate,
         isCurrentMonth,
+        isNextMonth,
+        isPrevMonth,
         isToday,
+        isPast,
         isSelected,
         isWeekend,
         dateString,
@@ -242,144 +361,459 @@ export default function ContentCalendarPageClient({
     <div className="w-full h-full flex flex-col space-y-4">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-        {/* Month Steppers with Today / Back to Current Month on the Left */}
-        <div className="flex items-center gap-2">
-          {/* Back to Month / Today button beside the left side of the month change button */}
-          <button
-            type="button"
-            onClick={() => {
-              const d = new Date();
-              setCurrentDate(d);
-              setSelectedDate(d);
-            }}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
-            title="Back to current month"
-          >
-            Today
-          </button>
+        {/* Navigation Steppers & View Mode Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          {viewMode === 'day' ? (
+            <button
+              type="button"
+              onClick={() => setViewMode('month')}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
+              <span>Back to Month</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const d = new Date();
+                setCurrentDate(d);
+                setSelectedDate(d);
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
+              title="Back to current month"
+            >
+              Today
+            </button>
+          )}
 
           <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <button
               type="button"
               onClick={() => {
-                setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+                if (viewMode === 'day') {
+                  const prevDay = new Date(selectedDate);
+                  prevDay.setDate(prevDay.getDate() - 1);
+                  setSelectedDate(prevDay);
+                  setCurrentDate(new Date(prevDay.getFullYear(), prevDay.getMonth(), 1));
+                } else {
+                  setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+                }
               }}
               className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-l-xl"
-              title="Previous Month"
+              title={viewMode === 'day' ? 'Previous Day' : 'Previous Month'}
             >
               <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" />
             </button>
 
             <span className="px-3 text-xs font-bold font-mono text-[var(--text-primary)]">
-              {`${monthName} ${yearNumber}`}
+              {viewMode === 'day'
+                ? selectedDate.toLocaleDateString(undefined, {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : `${monthName} ${yearNumber}`}
             </span>
 
             <button
               type="button"
               onClick={() => {
-                setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+                if (viewMode === 'day') {
+                  const nextDay = new Date(selectedDate);
+                  nextDay.setDate(nextDay.getDate() + 1);
+                  setSelectedDate(nextDay);
+                  setCurrentDate(new Date(nextDay.getFullYear(), nextDay.getMonth(), 1));
+                } else {
+                  setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+                }
               }}
               className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-r-xl"
-              title="Next Month"
+              title={viewMode === 'day' ? 'Next Day' : 'Next Month'}
             >
               <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" />
             </button>
           </div>
         </div>
-
-        {/* Right Controls */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {canManage && (
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ml-1"
-            >
-              <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
-              <span>Schedule Post</span>
-            </button>
-          )}
-        </div>
       </div>
 
-      {/* 2. Calendar Views Shell - Month Calendar Only */}
-      <div className="flex-1 flex flex-col min-h-[580px] rounded-2xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-surface)] shadow-xs">
-        <div className="flex-1 flex flex-col min-h-0">
-          {/* Week Headers */}
-          <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-            {weekDayHeaders.map((dayName, idx) => (
-              <div
-                key={dayName}
-                className={`py-2 px-3 text-center text-xs font-bold tracking-wide uppercase ${
-                  idx === 0 || idx === 6 ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {dayName}
-              </div>
-            ))}
+      {/* 2. Calendar Views Shell */}
+      {viewMode === 'month' ? (
+        <div className="flex-1 flex flex-col min-h-[580px] rounded-2xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-surface)] shadow-xs">
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Week Headers */}
+            <div className="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+              {weekDayHeaders.map((dayName, idx) => (
+                <div
+                  key={dayName}
+                  className={`py-2 px-3 text-center text-xs font-bold tracking-wide uppercase ${
+                    idx === 0 || idx === 6 ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {dayName}
+                </div>
+              ))}
+            </div>
+
+            {/* 6x7 Month Grid */}
+            <div className="flex-1 grid grid-cols-7 grid-rows-6 divide-x divide-y divide-[var(--border-subtle)]">
+              {monthDays.map((cell) => {
+                const dayItems = filteredItems.filter((e) => e.publishDate === cell.dateString);
+
+                return (
+                  <div
+                    key={cell.dateString}
+                    onClick={() => {
+                      if (cell.isCurrentMonth) {
+                        handleOpenDayView(cell.date);
+                      } else {
+                        setSelectedDate(cell.date);
+                      }
+                    }}
+                    onDoubleClick={() => {
+                      if (canManage && cell.isCurrentMonth && !cell.isPast) {
+                        handleOpenAdd(cell.date);
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      if (canManage && cell.isCurrentMonth && !cell.isPast) {
+                        e.preventDefault();
+                        setDragOverDate(cell.dateString);
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverDate === cell.dateString) setDragOverDate(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (canManage && cell.isCurrentMonth && !cell.isPast) {
+                        handleItemDropOnDay(cell.dateString);
+                      }
+                    }}
+                    className={`min-h-[96px] p-2 flex flex-col justify-between transition-all select-none relative group ${
+                      cell.isCurrentMonth ? 'cursor-pointer' : 'cursor-default opacity-60'
+                    } ${
+                      dragOverDate === cell.dateString
+                        ? 'bg-[var(--color-primary)]/15 ring-2 ring-dashed ring-[var(--color-primary)]'
+                        : cell.isToday
+                        ? 'bg-[var(--color-primary)]/8 ring-2 ring-inset ring-[var(--color-primary)] font-semibold shadow-xs'
+                        : cell.isSelected
+                        ? 'bg-[var(--color-primary)]/5 ring-1 ring-inset ring-[var(--color-primary)]/80'
+                        : cell.isPast
+                        ? 'bg-[var(--bg-subtle)]/50 opacity-70'
+                        : cell.isWeekend
+                        ? 'bg-[var(--bg-subtle)]/35'
+                        : 'bg-[var(--bg-surface)]'
+                    } hover:bg-[var(--bg-surface-hover)]`}
+                    title={
+                      cell.isPast
+                        ? 'Past day (View only)'
+                        : cell.isNextMonth
+                        ? 'Go to the next month to add content plans'
+                        : cell.isPrevMonth
+                        ? 'Go to the previous month to add content plans'
+                        : 'Click to open 24-hour day timeline'
+                    }
+                  >
+                    {/* Floating Tooltip for Next / Prev Month Hover */}
+                    {!cell.isCurrentMonth && (
+                      <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity bg-neutral-900/95 text-white text-[10px] font-medium px-2.5 py-1 rounded-lg shadow-xl whitespace-nowrap border border-white/10">
+                        {cell.isNextMonth
+                          ? 'Go to the next month to add tasks'
+                          : 'Go to the previous month to add tasks'}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`w-6 h-6 rounded-md flex items-center justify-center text-xs transition-transform ${
+                            cell.isToday
+                              ? 'bg-[var(--color-primary)] text-white font-extrabold shadow-sm scale-105'
+                              : cell.isSelected
+                              ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] font-bold'
+                              : cell.isCurrentMonth
+                              ? 'text-[var(--text-primary)] font-medium group-hover:text-[var(--color-primary)]'
+                              : 'text-[var(--text-muted)] opacity-40 font-normal'
+                          }`}
+                        >
+                          {cell.date.getDate()}
+                        </span>
+
+                        {cell.isToday && (
+                          <span className="text-[10px] font-bold tracking-wider uppercase text-[var(--color-primary)] bg-[var(--color-primary)]/15 px-1.5 py-0.5 rounded-md leading-none shadow-2xs">
+                            Today
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {dayItems.length > 0 && (
+                          <span className="text-[10px] font-mono font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                            {dayItems.length} upload{dayItems.length > 1 ? 's' : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Upload item pills with dotted grip pattern */}
+                    <div className="flex-1 mt-1 space-y-1 overflow-hidden">
+                      {dayItems.slice(0, 2).map((item) => {
+                        const meta = getPlatformMeta(item.platform);
+                        const isDragging = draggedItemId === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            draggable={canManage}
+                            onDragStart={(e) => {
+                              if (!canManage) return;
+                              setDraggedItemId(item.id);
+                              e.dataTransfer.setData('text/plain', item.id);
+                              e.dataTransfer.effectAllowed = 'move';
+                            }}
+                            onDragEnd={() => {
+                              setDraggedItemId(null);
+                              setDragOverDate(null);
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveItem(item);
+                            }}
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-medium truncate flex items-center gap-1.5 border transition-all ${
+                              isDragging ? 'opacity-40 scale-95' : 'hover:scale-[1.02]'
+                            } ${canManage ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                            style={{
+                              backgroundColor: meta.bg,
+                              borderColor: meta.border,
+                              color: meta.color,
+                            }}
+                          >
+                            {/* Dotted pattern grip handle */}
+                            {canManage && (
+                              <FontAwesomeIcon
+                                icon={faGripVertical}
+                                className="w-2 h-2 opacity-50 shrink-0 hover:opacity-100"
+                              />
+                            )}
+                            <FontAwesomeIcon icon={meta.icon} className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">{item.title}</span>
+                          </div>
+                        );
+                      })}
+
+                      {dayItems.length > 2 && (
+                        <div className="text-[10px] font-bold text-[var(--color-primary)] px-1">
+                          +{dayItems.length - 2} more
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* 24-Hour Day Timeline Calendar View */
+        <div className="flex-1 flex flex-col min-h-[600px] rounded-2xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-surface)] shadow-xs">
+          {/* Day View Sub-Header */}
+          <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                {selectedDate.toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                24-Hour Schedule Timeline
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                {filteredItems.filter((e) => e.publishDate === selectedDateString).length} scheduled items
+              </span>
+            </div>
           </div>
 
-          {/* 6x7 Month Grid */}
-          <div className="flex-1 grid grid-cols-7 grid-rows-6 divide-x divide-y divide-[var(--border-subtle)]">
-            {monthDays.map((cell) => {
-              const dayItems = filteredItems.filter((e) => e.publishDate === cell.dateString);
+          {/* 24-Hour Scrollable Vertical Grid with Current Time Indicator & Past Greyed Out */}
+          <div
+            ref={dayTimelineRef}
+            className="flex-1 overflow-y-auto relative divide-y divide-[var(--border-subtle)]"
+          >
+            {Array.from({ length: 24 }).map((_, hour) => {
+              const hourStr = String(hour).padStart(2, '0');
+              const period = hour >= 12 ? 'PM' : 'AM';
+              const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+              const displayLabel = `${displayHour}:00 ${period}`;
+
+              // Check if this hour is in the past
+              const isSelectedDayToday =
+                selectedDate.getFullYear() === now.getFullYear() &&
+                selectedDate.getMonth() === now.getMonth() &&
+                selectedDate.getDate() === now.getDate();
+
+              const isPastDay =
+                selectedDate <
+                new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+              const isPastHour =
+                isPastDay || (isSelectedDayToday && hour < now.getHours());
+
+              const isCurrentHour =
+                isSelectedDayToday && hour === now.getHours();
+
+              // Items matching this date and hour
+              const hourItems = filteredItems.filter((item) => {
+                if (item.publishDate !== selectedDateString) return false;
+                const itemTime = item.publishTime || '12:00';
+                const itemHour = parseInt(itemTime.split(':')[0], 10);
+                return itemHour === hour;
+              });
+
+              const minuteProgressPercent = (now.getMinutes() / 60) * 100;
+              const formattedCurrentTime = now.toLocaleTimeString(undefined, {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+              });
 
               return (
                 <div
-                  key={cell.dateString}
-                  className={`min-h-[92px] p-1.5 flex flex-col justify-between transition-colors select-none relative group ${
-                    cell.isWeekend ? 'bg-[var(--bg-subtle)]/30' : 'bg-[var(--bg-surface)]'
-                  } ${
-                    cell.isSelected ? 'ring-1 ring-inset ring-[var(--color-primary)]' : ''
-                  } hover:bg-[var(--bg-surface-hover)]/70`}
+                  key={hour}
+                  ref={isCurrentHour ? currentHourRef : undefined}
+                  className={`group flex min-h-[76px] transition-colors relative ${
+                    isPastHour
+                      ? 'bg-[var(--bg-subtle)]/60 opacity-60 hover:opacity-85'
+                      : isCurrentHour
+                      ? 'bg-[var(--color-primary)]/4'
+                      : 'bg-[var(--bg-surface)]'
+                  } hover:bg-[var(--bg-surface-hover)]`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-semibold ${
-                        cell.isToday
-                          ? 'bg-[var(--color-primary)] text-white font-bold shadow-xs'
-                          : cell.isCurrentMonth
-                          ? 'text-[var(--text-primary)]'
-                          : 'text-[var(--text-muted)] opacity-40'
-                      }`}
+                  {/* Real-time Indicator Bar precisely inside Current Hour Slot */}
+                  {isCurrentHour && (
+                    <div
+                      className="absolute left-0 right-0 z-30 pointer-events-none flex items-center -translate-y-1/2"
+                      style={{ top: `${minuteProgressPercent}%` }}
                     >
-                      {cell.date.getDate()}
+                      {/* Left time badge */}
+                      <div className="w-24 shrink-0 flex justify-end pr-2">
+                        <span className="bg-rose-500 text-white text-[10px] font-bold font-mono px-1.5 py-0.5 rounded shadow-sm">
+                          {formattedCurrentTime}
+                        </span>
+                      </div>
+                      {/* Red line with dot */}
+                      <div className="flex-1 flex items-center relative">
+                        <div className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20 shadow-xs -ml-1 shrink-0" />
+                        <div className="flex-1 h-[2px] bg-rose-500 shadow-sm" />
+                      </div>
+                    </div>
+                  )}
+                  {/* Hour Gutter */}
+                  <div
+                    className={`w-24 shrink-0 p-3 border-r border-[var(--border-subtle)] flex flex-col justify-between ${
+                      isPastHour
+                        ? 'bg-[var(--bg-subtle)]/75 text-[var(--text-muted)]'
+                        : isCurrentHour
+                        ? 'bg-[var(--color-primary)]/8 text-[var(--color-primary)] font-bold'
+                        : 'bg-[var(--bg-subtle)]/40 text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="text-xs font-mono font-bold">
+                      {displayLabel}
                     </span>
-
-                    {dayItems.length > 0 && (
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded">
-                        {dayItems.length} upload{dayItems.length > 1 ? 's' : ''}
-                      </span>
-                    )}
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      {hourStr}:00
+                    </span>
                   </div>
 
-                  {/* Upload item pills */}
-                  <div className="flex-1 mt-1 space-y-1 overflow-hidden">
-                    {dayItems.slice(0, 2).map((item) => {
+                  {/* Hour Timeline Content Area with Drop Target */}
+                  <div
+                    onDragOver={(e) => {
+                      if (canManage && !isPastHour) {
+                        e.preventDefault();
+                        setDragOverHour(hour);
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverHour === hour) setDragOverHour(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (canManage && !isPastHour) {
+                        handleItemDropOnHour(hour);
+                      }
+                    }}
+                    onClick={() => {
+                      if (canManage && !isPastHour) {
+                        handleOpenAdd(selectedDate, `${hourStr}:00`);
+                      }
+                    }}
+                    className={`flex-1 p-3 flex flex-wrap items-center gap-2.5 relative transition-colors ${
+                      isPastHour ? 'cursor-default' : 'cursor-pointer'
+                    } ${
+                      dragOverHour === hour ? 'bg-[var(--color-primary)]/10 ring-2 ring-dashed ring-[var(--color-primary)] inset-0' : ''
+                    }`}
+                  >
+                    {hourItems.map((item) => {
                       const meta = getPlatformMeta(item.platform);
+                      const isDragging = draggedItemId === item.id;
                       return (
                         <div
                           key={item.id}
+                          draggable={canManage}
+                          onDragStart={(e) => {
+                            if (!canManage) return;
+                            setDraggedItemId(item.id);
+                            e.dataTransfer.setData('text/plain', item.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                          }}
+                          onDragEnd={() => {
+                            setDraggedItemId(null);
+                            setDragOverHour(null);
+                          }}
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveItem(item);
                           }}
-                          className="px-1.5 py-0.5 rounded text-[11px] font-medium truncate flex items-center gap-1.5 border transition-transform hover:scale-[1.02] cursor-pointer"
+                          className={`px-3 py-2 rounded-xl border flex items-center gap-2.5 transition-all shadow-xs max-w-md ${
+                            isDragging ? 'opacity-40 scale-95' : 'hover:scale-[1.01]'
+                          } ${canManage ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                            isPastHour ? 'saturate-75' : ''
+                          }`}
                           style={{
                             backgroundColor: meta.bg,
                             borderColor: meta.border,
                             color: meta.color,
                           }}
                         >
-                          <FontAwesomeIcon icon={meta.icon} className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{item.title}</span>
+                          {/* Dotted pattern grip handle */}
+                          {canManage && (
+                            <div className="flex items-center text-current opacity-40 hover:opacity-100 pr-0.5">
+                              <FontAwesomeIcon icon={faGripVertical} className="w-2.5 h-3.5" />
+                            </div>
+                          )}
+                          <FontAwesomeIcon icon={meta.icon} className="w-4 h-4 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="font-bold text-xs truncate">{item.title}</p>
+                            <div className="flex items-center gap-2 mt-0.5 text-[10px] opacity-80 font-mono">
+                              <span>{item.publishTime || `${hourStr}:00`}</span>
+                              <span>•</span>
+                              <span>{item.contentType || 'Content'}</span>
+                            </div>
+                          </div>
                         </div>
                       );
                     })}
 
-                    {dayItems.length > 2 && (
-                      <div className="text-[10px] font-bold text-[var(--color-primary)] px-1">
-                        +{dayItems.length - 2} more
+                    {canManage && !isPastHour && (
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-[var(--border-subtle)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 select-none transition-colors">
+                        <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5 text-[var(--color-primary)]" />
+                        <span className="font-medium text-xs">Add Task</span>
                       </div>
                     )}
                   </div>
@@ -388,7 +822,7 @@ export default function ContentCalendarPageClient({
             })}
           </div>
         </div>
-      </div>
+      )}
 
       {/* 3. Deliverable Inspection & Upload Modal */}
       {activeItem && (
@@ -407,9 +841,6 @@ export default function ContentCalendarPageClient({
                   >
                     <FontAwesomeIcon icon={getPlatformMeta(activeItem.platform).icon} className="w-2.5 h-2.5" />
                     {getPlatformMeta(activeItem.platform).label}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getStatusBadge(activeItem.status).bg} ${getStatusBadge(activeItem.status).text}`}>
-                    {getStatusBadge(activeItem.status).label}
                   </span>
                 </div>
                 <h3 className="font-extrabold text-base text-[var(--text-primary)]">
@@ -595,6 +1026,18 @@ export default function ContentCalendarPageClient({
         onSave={handleSaveModal}
         initialItem={editingItem}
         defaultDate={selectedDateString}
+        defaultTime={modalDefaultTime}
+        availableFiles={availableFiles}
+      />
+
+      {/* Custom Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={!!postToDelete}
+        title="Remove Scheduled Task"
+        message="Are you sure you want to remove this scheduled content task? This action cannot be undone."
+        confirmLabel="Remove"
+        onConfirm={confirmDeletePost}
+        onClose={() => setPostToDelete(null)}
       />
     </div>
   );

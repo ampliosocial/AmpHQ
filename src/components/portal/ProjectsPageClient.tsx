@@ -16,6 +16,7 @@ import {
   faCalendarDays,
   faTag,
 } from '@fortawesome/free-solid-svg-icons';
+import ConfirmationModal from './ConfirmationModal';
 
 interface ProjectsPageClientProps {
   initialProjects: ClientProject[];
@@ -82,7 +83,9 @@ export default function ProjectsPageClient({
     if (!inlineTitle.trim() || isSavingInline) return;
     try {
       setIsSavingInline(true);
-      const newProjectData: Partial<ClientProject> = {
+      const generatedId = `proj-${Date.now()}`;
+      const newProjectData: Partial<ClientProject> & { id: string } = {
+        id: generatedId,
         title: inlineTitle.trim(),
         type: inlineType,
         description: inlineDescription.trim(),
@@ -98,7 +101,7 @@ export default function ProjectsPageClient({
       }
 
       const created: ClientProject = {
-        id: `proj-${Date.now()}`,
+        id: generatedId,
         title: inlineTitle.trim(),
         type: inlineType,
         description: inlineDescription.trim(),
@@ -231,9 +234,16 @@ export default function ProjectsPageClient({
     }
   };
 
-  const handleDelete = async (projId: string, e?: React.MouseEvent) => {
+  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
+
+  const handleDelete = (projId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!confirm('Are you sure you want to delete this project?')) return;
+    setProjectToDelete(projId);
+  };
+
+  const confirmDeleteProject = async () => {
+    if (!projectToDelete) return;
+    const projId = projectToDelete;
     if (onDeleteProject) {
       await onDeleteProject(projId);
     }
@@ -244,6 +254,7 @@ export default function ProjectsPageClient({
     if (editingCardId === projId) {
       setEditingCardId(null);
     }
+    setProjectToDelete(null);
   };
 
   // Status mapping to Huly badges & colors
@@ -967,6 +978,15 @@ export default function ProjectsPageClient({
           </div>
         )}
       </div>
+
+      <ConfirmationModal
+        isOpen={!!projectToDelete}
+        title="Delete Deliverable Card"
+        message="Are you sure you want to delete this deliverable card? This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteProject}
+        onClose={() => setProjectToDelete(null)}
+      />
     </div>
   );
 }

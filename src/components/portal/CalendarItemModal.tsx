@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ClientContentCalendarItem } from '@/types/portal';
+import { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faCheck } from '@fortawesome/free-solid-svg-icons';
 
@@ -11,6 +11,8 @@ interface CalendarItemModalProps {
   onSave: (data: Partial<ClientContentCalendarItem>) => Promise<void>;
   initialItem?: ClientContentCalendarItem | null;
   defaultDate?: string;
+  defaultTime?: string;
+  availableFiles?: ClientFileItem[];
 }
 
 export default function CalendarItemModal({
@@ -19,56 +21,74 @@ export default function CalendarItemModal({
   onSave,
   initialItem,
   defaultDate,
+  defaultTime,
+  availableFiles = [],
 }: CalendarItemModalProps) {
   const [title, setTitle] = useState(initialItem?.title || '');
-  const [platform, setPlatform] = useState(initialItem?.platform || 'YouTube');
-  const [publishDate, setPublishDate] = useState(
-    initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10)
-  );
-  const [publishTime, setPublishTime] = useState(initialItem?.publishTime || '18:00');
-  const [status, setStatus] = useState<ClientContentCalendarItem['status']>(
-    initialItem?.status || 'draft'
-  );
-  const [caption, setCaption] = useState(initialItem?.caption || '');
-  const [hashtags, setHashtags] = useState(
-    initialItem?.hashtags ? initialItem.hashtags.join(' ') : ''
-  );
-  const [downloadUrl, setDownloadUrl] = useState(initialItem?.downloadUrl || '');
+  const [publishTime, setPublishTime] = useState(initialItem?.publishTime || defaultTime || '12:00');
+  const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
+  const [contentType, setContentType] = useState(initialItem?.contentType || 'Long Form');
+  const [selectedFileId, setSelectedFileId] = useState(initialItem?.fileId || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setTitle(initialItem?.title || '');
+      setPublishTime(initialItem?.publishTime || defaultTime || '12:00');
+      setPlatform(initialItem?.platform || 'youtube');
+      setContentType(initialItem?.contentType || 'Long Form');
+      setSelectedFileId(initialItem?.fileId || '');
+      setError('');
+    }
+  }, [isOpen, initialItem, defaultTime]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Post title is required');
+      setError('Title is required');
       return;
     }
 
     try {
       setIsSubmitting(true);
       setError('');
-      const tagList = hashtags
-        .split(/[,\s]+/)
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0)
-        .map((t) => (t.startsWith('#') ? t : `#${t}`));
+
+      const targetDate = initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10);
+      const targetTime = publishTime || '12:00';
+      const [tHours, tMinutes] = targetTime.split(':').map((n) => parseInt(n, 10));
+
+      const now = new Date();
+      const scheduledDateTime = new Date(`${targetDate}T${String(tHours).padStart(2, '0')}:${String(tMinutes).padStart(2, '0')}:00`);
+
+      // If creating a new item, ensure it's not in the past
+      if (!initialItem && scheduledDateTime < now) {
+        setError('Cannot schedule tasks for a past date or time.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const matchedFile = availableFiles.find((f) => f.id === selectedFileId);
 
       await onSave({
         id: initialItem?.id,
         title: title.trim(),
-        platform,
-        publishDate,
-        publishTime,
-        status,
-        caption: caption.trim(),
-        hashtags: tagList,
-        downloadUrl: downloadUrl.trim(),
+        publishDate: initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10),
+        publishTime: publishTime || '12:00',
+        fileId: matchedFile?.id || undefined,
+        fileName: matchedFile?.name || undefined,
+        fileSize: matchedFile?.size || undefined,
+        fileType: matchedFile?.fileType || undefined,
+        downloadUrl: matchedFile?.downloadUrl || matchedFile?.fileUrl || initialItem?.downloadUrl || undefined,
+        contentType: contentType || matchedFile?.category || 'Long Form',
+        platform: platform || 'youtube',
+        status: initialItem?.status || 'draft',
       });
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save calendar post');
+      setError(err instanceof Error ? err.message : 'Failed to save content item');
     } finally {
       setIsSubmitting(false);
     }
@@ -77,7 +97,7 @@ export default function CalendarItemModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="w-full max-w-lg rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-md rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -85,7 +105,7 @@ export default function CalendarItemModal({
       >
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
           <h3 className="text-base font-bold text-[var(--text-primary)]">
-            {initialItem ? 'Edit Scheduled Post' : 'Schedule New Content Post'}
+            {initialItem ? 'Edit Content Plan' : 'Schedule Content Plan'}
           </h3>
           <button
             type="button"
@@ -105,19 +125,34 @@ export default function CalendarItemModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-              Post Title *
+              Title *
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. 5 Editing Hacks for Viral Retention"
+              placeholder="e.g. Episode 12 - Deep Dive Breakdown"
               className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                Type
+              </label>
+              <select
+                value={contentType}
+                onChange={(e) => setContentType(e.target.value)}
+                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
+              >
+                <option value="Long Form">Long Form</option>
+                <option value="Short Form">Short Form</option>
+                <option value="Podcast">Podcast</option>
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Platform
@@ -125,97 +160,46 @@ export default function CalendarItemModal({
               <select
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
+                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
-                <option value="YouTube">YouTube</option>
-                <option value="Instagram">Instagram</option>
-                <option value="TikTok">TikTok</option>
-                <option value="LinkedIn">LinkedIn</option>
-                <option value="X">X / Twitter</option>
+                <option value="youtube">YouTube</option>
+                <option value="instagram">Instagram</option>
+                <option value="linkedin">LinkedIn</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Publishing Status
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as ClientContentCalendarItem['status'])}
-                className="w-full h-9 px-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
-              >
-                <option value="draft">Draft</option>
-                <option value="ready_to_upload">Ready to Upload</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="uploaded">Uploaded / Live</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Publish Date
-              </label>
-              <input
-                type="date"
-                required
-                value={publishDate}
-                onChange={(e) => setPublishDate(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Time (24h)
+                Time
               </label>
               <input
                 type="time"
                 value={publishTime}
                 onChange={(e) => setPublishTime(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-              Caption / Copy
+              Select Deliverable / File
             </label>
-            <textarea
-              rows={3}
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              placeholder="Write the full post description or caption..."
-              className="w-full p-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-              Hashtags (space or comma separated)
-            </label>
-            <input
-              type="text"
-              value={hashtags}
-              onChange={(e) => setHashtags(e.target.value)}
-              placeholder="#growth #editing #contentmarketing"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-              Asset Download / Cloud URL
-            </label>
-            <input
-              type="url"
-              value={downloadUrl}
-              onChange={(e) => setDownloadUrl(e.target.value)}
-              placeholder="https://drive.google.com/..."
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-            />
+            <select
+              value={selectedFileId}
+              onChange={(e) => setSelectedFileId(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
+            >
+              <option value="">-- Choose from Files & Deliverables --</option>
+              {availableFiles.map((file) => (
+                <option key={file.id} value={file.id}>
+                  {file.name} {file.category ? `(${file.category})` : ''}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              Links this scheduled item directly to the deliverable file in the Files page.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-subtle)]">
@@ -230,10 +214,10 @@ export default function CalendarItemModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
             >
               <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Saving...' : initialItem ? 'Update Post' : 'Schedule Post'}</span>
+              <span>{isSubmitting ? 'Saving...' : initialItem ? 'Update Post' : 'Add Content Plan'}</span>
             </button>
           </div>
         </form>

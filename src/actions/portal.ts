@@ -1,7 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { extractGuestMetadata } from '@/lib/metadataSerializer';
+import { extractGuestMetadata, injectGuestMetadata } from '@/lib/metadataSerializer';
 import {
   ClientProject,
   ClientReviewItem,
@@ -19,6 +19,7 @@ export interface ClientPortalContextData {
   clientName: string;
   clientEmail: string;
   clientProfile: ClientActiveProfile;
+  activeLeadId?: string;
   projects: ClientProject[];
   contentCalendar: ClientContentCalendarItem[];
   reviews: ClientReviewItem[];
@@ -136,16 +137,8 @@ interface DbMessage {
   is_read: boolean;
 }
 
-interface SupabaseQueryable {
-  from: (table: string) => {
-    select: (cols: string) => {
-      order?: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown[] | null }>;
-      eq: (col: string, val: unknown) => {
-        order: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown[] | null }>;
-      };
-    };
-  };
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SupabaseQueryable = any;
 
 export async function getClientPortalDataAction(targetGuestId?: string): Promise<ClientPortalContextData> {
   const supabase = await createClient();
@@ -296,7 +289,7 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
     deliverablesStatus,
   };
 
-  // 3. Fetch Real Projects from database
+  // 3. Fetch Real Projects from database (or guest metadata fallback)
   const projects: ClientProject[] = [];
   try {
     if (adminClient && activeLead?.id) {
@@ -307,7 +300,7 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
         .eq('client_id', activeLead.id)
         .order('created_at', { ascending: false });
 
-      if (dbProjects && Array.isArray(dbProjects)) {
+      if (dbProjects && Array.isArray(dbProjects) && dbProjects.length > 0) {
         (dbProjects as unknown as DbProject[]).forEach((p) => {
           projects.push({
             id: p.id,
@@ -325,10 +318,17 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
             deliverables: Array.isArray(p.deliverables) ? p.deliverables : [],
           });
         });
+      } else if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
+        projects.push(...leadMeta.client_projects);
       }
+    } else if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
+      projects.push(...leadMeta.client_projects);
     }
   } catch (err) {
-    console.warn('portal_projects query skipped or not yet migrated:', err);
+    console.warn('portal_projects query skipped or not yet migrated, checking lead metadata:', err);
+    if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
+      projects.push(...leadMeta.client_projects);
+    }
   }
 
 
@@ -553,6 +553,7 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
     clientName,
     clientEmail,
     clientProfile,
+    activeLeadId: activeLead?.id,
     projects,
     contentCalendar,
     reviews,
@@ -668,8 +669,9 @@ export async function saveClientProjectAction(
       });
 
       try {
+        let dbSaved = false;
         if (projectData.id && !projectData.id.startsWith('proj-')) {
-          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
+          const res = await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<{ error: unknown }> } } })
             .from('portal_projects')
             .update({
               title: newProject.title,
@@ -683,8 +685,9 @@ export async function saveClientProjectAction(
               updated_at: new Date().toISOString(),
             })
             .eq('id', projectData.id);
+          if (!res.error) dbSaved = true;
         } else {
-          await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<unknown> } })
+          const res = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<{ error: unknown }> } })
             .from('portal_projects')
             .insert({
               client_id: clientId,
@@ -697,9 +700,49 @@ export async function saveClientProjectAction(
               current_milestone: newProject.currentMilestone,
               description: newProject.description,
             });
+          if (!res.error) dbSaved = true;
+        }
+
+        // Always also persist in guest notes metadata for robust cross-reload persistence
+        if (clientId) {
+          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
+            .from('guests')
+            .select('notes')
+            .eq('id', clientId)
+            .maybeSingle();
+
+          if (guestRow) {
+            const meta = extractGuestMetadata(guestRow);
+            const existingList: ClientProject[] = Array.isArray(meta.client_projects) ? [...meta.client_projects] : [];
+            const existingIdx = existingList.findIndex((p) => p.id === newProject.id);
+            if (existingIdx >= 0) {
+              existingList[existingIdx] = newProject;
+            } else {
+              existingList.unshift(newProject);
+            }
+
+            const updatedNotes = injectGuestMetadata(
+              meta.cleanNotes,
+              meta.linkedin_status,
+              meta.linkedin_touches,
+              meta.pipeline_type,
+              meta.potential,
+              meta.raw_data,
+              meta.yt_classification,
+              meta.client_status,
+              meta.client_services,
+              meta.package_amount,
+              existingList
+            );
+
+            await (adminClient as unknown as SupabaseQueryable)
+              .from('guests')
+              .update({ notes: updatedNotes })
+              .eq('id', clientId);
+          }
         }
       } catch (err) {
-        console.warn('portal_projects save in database skipped/not migrated:', err);
+        console.warn('portal_projects save error, trying guest metadata fallback:', err);
       }
     }
 
@@ -729,8 +772,42 @@ export async function deleteClientProjectAction(projectId: string): Promise<{ su
           .from('portal_projects')
           .delete()
           .eq('id', projectId);
+
+        // Also clean up from guest notes metadata
+        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id, notes');
+
+        if (allGuests && Array.isArray(allGuests)) {
+          for (const g of allGuests) {
+            if (typeof g.notes === 'string' && g.notes.includes(projectId)) {
+              const meta = extractGuestMetadata(g);
+              if (Array.isArray(meta.client_projects)) {
+                const filtered = meta.client_projects.filter((p) => p.id !== projectId);
+                const updatedNotes = injectGuestMetadata(
+                  meta.cleanNotes,
+                  meta.linkedin_status,
+                  meta.linkedin_touches,
+                  meta.pipeline_type,
+                  meta.potential,
+                  meta.raw_data,
+                  meta.yt_classification,
+                  meta.client_status,
+                  meta.client_services,
+                  meta.package_amount,
+                  filtered
+                );
+                await (adminClient as unknown as SupabaseQueryable)
+                  .from('guests')
+                  .update({ notes: updatedNotes })
+                  .eq('id', g.id);
+                break;
+              }
+            }
+          }
+        }
       } catch (err) {
-        console.warn('portal_projects delete skipped/not migrated:', err);
+        console.warn('portal_projects delete error:', err);
       }
     }
     return { success: true };

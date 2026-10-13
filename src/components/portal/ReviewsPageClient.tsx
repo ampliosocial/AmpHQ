@@ -21,6 +21,7 @@ import {
 
 import { usePortalCounts } from '@/context/PortalCountsContext';
 import ReviewModal from './ReviewModal';
+import ConfirmationModal from './ConfirmationModal';
 
 interface ReviewsPageClientProps {
   initialReviews: ClientReviewItem[];
@@ -68,9 +69,16 @@ export default function ReviewsPageClient({
     setIsModalOpen(true);
   };
 
-  const handleDeleteCut = async (reviewId: string, e?: React.MouseEvent) => {
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
+
+  const handleDeleteCut = (reviewId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!confirm('Are you sure you want to remove this review cut?')) return;
+    setReviewToDelete(reviewId);
+  };
+
+  const confirmDeleteCut = async () => {
+    if (!reviewToDelete) return;
+    const reviewId = reviewToDelete;
     if (onDeleteReview) {
       await onDeleteReview(reviewId);
     }
@@ -81,6 +89,7 @@ export default function ReviewsPageClient({
     }
     setActionSuccess('Review cut removed.');
     setTimeout(() => setActionSuccess(''), 3000);
+    setReviewToDelete(null);
   };
 
   const handleSaveModal = async (data: Partial<ClientReviewItem>) => {
@@ -243,10 +252,7 @@ export default function ReviewsPageClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Cuts & Versions List */}
         <div className="lg:col-span-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Available Cuts & Variations
-            </h3>
+          <div className="flex items-center justify-end">
             {canManage && (
               <button
                 type="button"
@@ -254,7 +260,7 @@ export default function ReviewsPageClient({
                 className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
               >
                 <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
-                <span>Add Cut</span>
+                <span>Add New</span>
               </button>
             )}
           </div>
@@ -546,6 +552,15 @@ export default function ReviewsPageClient({
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveModal}
         initialReview={editingReview}
+      />
+
+      <ConfirmationModal
+        isOpen={!!reviewToDelete}
+        title="Remove Review Cut"
+        message="Are you sure you want to remove this review cut? This action cannot be undone."
+        confirmLabel="Remove"
+        onConfirm={confirmDeleteCut}
+        onClose={() => setReviewToDelete(null)}
       />
     </div>
   );

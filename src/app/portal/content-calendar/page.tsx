@@ -11,6 +11,7 @@ export default async function PortalContentCalendarPage() {
     <ContentCalendarPageClient
       initialContent={data.contentCalendar || []}
       companyName={data.companyName}
+      availableFiles={data.files || []}
     />
   );
 }
