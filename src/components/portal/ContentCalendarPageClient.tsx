@@ -37,7 +37,6 @@ export default function ContentCalendarPageClient({
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
-  const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [activeItem, setActiveItem] = useState<ClientContentCalendarItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -159,10 +158,7 @@ export default function ContentCalendarPageClient({
     }
   };
 
-  const filteredItems = useMemo(() => {
-    if (selectedPlatform === 'all') return contentItems;
-    return contentItems.filter((item) => item.platform.toLowerCase() === selectedPlatform.toLowerCase());
-  }, [contentItems, selectedPlatform]);
+  const filteredItems = contentItems;
 
   const monthDays = useMemo(() => {
     const year = currentDate.getFullYear();
@@ -306,23 +302,8 @@ export default function ContentCalendarPageClient({
           </button>
         </div>
 
-        {/* Right Controls: Filter & View Mode */}
+        {/* Right Controls: View Mode */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          {/* Platform Filter */}
-          <select
-            value={selectedPlatform}
-            onChange={(e) => setSelectedPlatform(e.target.value)}
-            className="text-xs px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
-          >
-            <option value="all">All Platforms</option>
-            <option value="youtube">YouTube</option>
-            <option value="instagram">Instagram</option>
-            <option value="tiktok">TikTok</option>
-            <option value="podcast">Podcasts</option>
-            <option value="linkedin">LinkedIn</option>
-            <option value="x">X / Twitter</option>
-          </select>
-
           {/* Month / Day Mode Toggle */}
           <div className="flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <button
