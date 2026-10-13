@@ -7,13 +7,11 @@ import { APP_CONFIG } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faHouse,
-  faFolderOpen,
   faCalendarDays,
   faCircleCheck,
   faBoxArchive,
-  faComments,
   faCreditCard,
-  faRocket,
+  faGift,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   BsChevronLeft,
@@ -31,12 +29,9 @@ interface ClientPortalSidebarProps {
   companyName: string;
   basePath?: string;
   navCounts?: {
-    projectsCount?: number;
     pendingReviewsCount?: number;
     upcomingDeadlinesCount?: number;
-    unreadMessagesCount?: number;
     pendingInvoicesCount?: number;
-    onboardingProgress?: string;
   };
 }
 
@@ -46,12 +41,6 @@ export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCount
     href: basePath,
     icon: faHouse,
     badge: undefined,
-  },
-  {
-    name: 'Track Projects',
-    href: `${basePath}/projects`,
-    icon: faFolderOpen,
-    badge: navCounts?.projectsCount !== undefined ? String(navCounts.projectsCount) : undefined,
   },
   {
     name: 'Content Calendar',
@@ -72,22 +61,16 @@ export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCount
     badge: undefined,
   },
   {
-    name: 'Communication',
-    href: `${basePath}/communication`,
-    icon: faComments,
-    badge: navCounts?.unreadMessagesCount ? String(navCounts.unreadMessagesCount) : undefined,
-  },
-  {
     name: 'Billing & Payments',
     href: `${basePath}/billing`,
     icon: faCreditCard,
     badge: navCounts?.pendingInvoicesCount ? 'Due' : undefined,
   },
   {
-    name: 'Onboarding',
-    href: `${basePath}/onboarding`,
-    icon: faRocket,
-    badge: navCounts?.onboardingProgress || 'In Progress',
+    name: 'Refer & Discounts',
+    href: `${basePath}/refer-and-discounts`,
+    icon: faGift,
+    badge: undefined,
   },
 ];
 

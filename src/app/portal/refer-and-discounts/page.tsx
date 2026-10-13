@@ -1,15 +1,14 @@
 import React from 'react';
 import { getClientPortalDataAction } from '@/actions/portal';
-import OnboardingPageClient from '@/components/portal/OnboardingPageClient';
+import ReferDiscountsPageClient from '@/components/portal/ReferDiscountsPageClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PortalOnboardingPage() {
+export default async function PortalReferDiscountsPage() {
   const data = await getClientPortalDataAction();
 
   return (
-    <OnboardingPageClient
-      initialSteps={data.onboardingSteps}
+    <ReferDiscountsPageClient
       companyName={data.companyName}
       clientProfile={data.clientProfile}
     />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { getClientPortalDataAction } from '@/actions/portal';
-import CommunicationPageClient from '@/components/portal/CommunicationPageClient';
+import ReferDiscountsPageClient from '@/components/portal/ReferDiscountsPageClient';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -9,7 +9,7 @@ interface PageProps {
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClientManagementCommunicationPage({ params }: PageProps) {
+export default async function ClientManagementReferDiscountsPage({ params }: PageProps) {
   const { id } = await params;
 
   if (!id) {
@@ -19,11 +19,9 @@ export default async function ClientManagementCommunicationPage({ params }: Page
   const data = await getClientPortalDataAction(id);
 
   return (
-    <CommunicationPageClient
-      initialThreads={data.threads}
-      initialMessages={data.messages}
+    <ReferDiscountsPageClient
       companyName={data.companyName}
-      clientName={data.clientName}
+      clientProfile={data.clientProfile}
     />
   );
 }

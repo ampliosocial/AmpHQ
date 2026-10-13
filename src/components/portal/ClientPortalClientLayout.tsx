@@ -92,13 +92,7 @@ function ClientPortalLayoutInner({
           />
 
           {/* Scrollable Operational Main Canvas */}
-          <main
-            className={`flex-1 w-full min-w-0 ${
-              pathname.includes('/communication')
-                ? 'overflow-hidden p-0 h-full flex flex-col'
-                : 'overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-6'
-            }`}
-          >
+          <main className="flex-1 w-full min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-5 md:p-6">
             {children}
           </main>
         </div>
