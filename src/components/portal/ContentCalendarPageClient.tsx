@@ -246,77 +246,8 @@ export default function ContentCalendarPageClient({
     <div className="w-full h-full flex flex-col space-y-4">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Content & Publishing Calendar
-            </h1>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-              Upload Schedule
-            </span>
-          </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Exact dates, times, titles, copy, and download assets for what you need to publish.
-          </p>
-        </div>
-
-        {/* Calendar Nav Controls */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {/* Platform Filter */}
-          <select
-            value={selectedPlatform}
-            onChange={(e) => setSelectedPlatform(e.target.value)}
-            className="text-xs px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
-          >
-            <option value="all">All Platforms</option>
-            <option value="youtube">YouTube</option>
-            <option value="instagram">Instagram</option>
-            <option value="tiktok">TikTok</option>
-            <option value="podcast">Podcasts</option>
-            <option value="linkedin">LinkedIn</option>
-            <option value="x">X / Twitter</option>
-          </select>
-
-          {/* Month / Day Mode Toggle */}
-          <div className="flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <button
-              type="button"
-              onClick={() => setViewMode('month')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'month'
-                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('day')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'day'
-                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Day
-            </button>
-          </div>
-
-          {/* Today Button */}
-          <button
-            type="button"
-            onClick={() => {
-              const d = new Date();
-              setCurrentDate(d);
-              setSelectedDate(d);
-            }}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            Today
-          </button>
-
-          {/* Month Steppers */}
+        {/* Month Steppers on the Left */}
+        <div className="flex items-center gap-2">
           <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <button
               type="button"
@@ -358,6 +289,63 @@ export default function ContentCalendarPageClient({
               title="Next"
             >
               <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" />
+            </button>
+          </div>
+
+          {/* Today Button */}
+          <button
+            type="button"
+            onClick={() => {
+              const d = new Date();
+              setCurrentDate(d);
+              setSelectedDate(d);
+            }}
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            Today
+          </button>
+        </div>
+
+        {/* Right Controls: Filter & View Mode */}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {/* Platform Filter */}
+          <select
+            value={selectedPlatform}
+            onChange={(e) => setSelectedPlatform(e.target.value)}
+            className="text-xs px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
+          >
+            <option value="all">All Platforms</option>
+            <option value="youtube">YouTube</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+            <option value="podcast">Podcasts</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="x">X / Twitter</option>
+          </select>
+
+          {/* Month / Day Mode Toggle */}
+          <div className="flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <button
+              type="button"
+              onClick={() => setViewMode('month')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'month'
+                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('day')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'day'
+                  ? 'bg-[var(--color-primary)] text-white shadow-2xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Day
             </button>
           </div>
         </div>
