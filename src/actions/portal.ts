@@ -345,6 +345,21 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
 
       if (dbReviews && Array.isArray(dbReviews)) {
         (dbReviews as unknown as DbReview[]).forEach((r) => {
+          let deliverableLinks: import('@/types/portal').ClientReviewDeliverableLink[] = [];
+          let feedbackNotes: import('@/types/portal').ClientReviewItem['feedbackNotes'] = [];
+
+          if (r.feedback_notes && typeof r.feedback_notes === 'object' && !Array.isArray(r.feedback_notes)) {
+            const rawObj = r.feedback_notes as { deliverableLinks?: import('@/types/portal').ClientReviewDeliverableLink[]; notes?: import('@/types/portal').ClientReviewItem['feedbackNotes'] };
+            if (Array.isArray(rawObj.deliverableLinks)) {
+              deliverableLinks = rawObj.deliverableLinks;
+            }
+            if (Array.isArray(rawObj.notes)) {
+              feedbackNotes = rawObj.notes;
+            }
+          } else if (Array.isArray(r.feedback_notes)) {
+            feedbackNotes = r.feedback_notes;
+          }
+
           reviews.push({
             id: r.id,
             title: r.title,
@@ -355,13 +370,24 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
             status: r.status || 'pending_review',
             thumbnailUrl: r.thumbnail_url || '',
             videoUrl: r.video_url || '',
-            feedbackNotes: Array.isArray(r.feedback_notes) ? r.feedback_notes : [],
+            deliverableLinks,
+            feedbackNotes,
           });
         });
       }
     }
   } catch (err) {
     console.warn('portal_reviews query skipped or not yet migrated:', err);
+  }
+
+  // Also include reviews stored in guest notes metadata (for instant fallback / custom leads)
+  if (leadMeta && (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews) {
+    const metaReviews = (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews || [];
+    metaReviews.forEach((mr) => {
+      if (!reviews.some((existing) => existing.id === mr.id)) {
+        reviews.push(mr);
+      }
+    });
   }
 
   // 6. Fetch Real Deliverable Files from database
@@ -938,14 +964,15 @@ export async function saveClientReviewAction(
     const reviewId = reviewData.id || `rev-${Date.now()}`;
     const newReview: ClientReviewItem = {
       id: reviewId,
-      title: reviewData.title || 'Untitled Review Cut',
+      title: reviewData.title || 'Untitled Review Item',
       version: reviewData.version || 'v1.0',
       project: reviewData.project || 'Production Cut',
       submittedDate: reviewData.submittedDate || new Date().toISOString().slice(0, 10),
-      duration: reviewData.duration || '03:45',
+      duration: reviewData.duration || '',
       status: reviewData.status || 'pending_review',
       videoUrl: reviewData.videoUrl || '',
       thumbnailUrl: reviewData.thumbnailUrl || '',
+      deliverableLinks: reviewData.deliverableLinks || [],
       feedbackNotes: reviewData.feedbackNotes || [],
     };
 
@@ -955,36 +982,100 @@ export async function saveClientReviewAction(
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
+      // 1. Try portal_reviews table
+      let dbSaved = false;
       try {
+        const payload: Record<string, unknown> = {
+          title: newReview.title,
+          version: newReview.version,
+          project_name: newReview.project,
+          status: newReview.status,
+          video_url: newReview.videoUrl,
+          thumbnail_url: newReview.thumbnailUrl,
+          duration: newReview.duration,
+          feedback_notes: newReview.deliverableLinks && newReview.deliverableLinks.length > 0
+            ? { deliverableLinks: newReview.deliverableLinks, notes: newReview.feedbackNotes }
+            : newReview.feedbackNotes,
+        };
+
         if (reviewData.id && !reviewData.id.startsWith('rev-')) {
-          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
+          const { error } = await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
-            .update({
-              title: newReview.title,
-              version: newReview.version,
-              project_name: newReview.project,
-              status: newReview.status,
-              video_url: newReview.videoUrl,
-              thumbnail_url: newReview.thumbnailUrl,
-              duration: newReview.duration,
-            })
+            .update(payload)
             .eq('id', reviewData.id);
+          if (!error) dbSaved = true;
         } else {
-          await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<unknown> } })
+          const { error } = await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
             .insert({
               client_id: clientId,
-              title: newReview.title,
-              version: newReview.version,
-              project_name: newReview.project,
-              status: newReview.status,
-              video_url: newReview.videoUrl,
-              thumbnail_url: newReview.thumbnailUrl,
-              duration: newReview.duration,
+              ...payload,
             });
+          if (!error) dbSaved = true;
         }
       } catch (err) {
         console.warn('portal_reviews save skipped/not migrated:', err);
+      }
+
+      // 2. Fallback to guest notes metadata so it ALWAYS persists across reloads
+      try {
+        let guestTargetId = clientId;
+        if (!guestTargetId) {
+          const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
+            .from('guests')
+            .select('id')
+            .limit(1)
+            .maybeSingle();
+          if (firstGuest && (firstGuest as { id: string }).id) {
+            guestTargetId = (firstGuest as { id: string }).id;
+          }
+        }
+
+        if (guestTargetId) {
+          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
+            .from('guests')
+            .select('notes')
+            .eq('id', guestTargetId)
+            .maybeSingle();
+
+          if (guestRow) {
+            const rawNotes = (guestRow as { notes?: string }).notes || '';
+            let metaObj: Record<string, unknown> = {};
+            let cleanNotes = rawNotes;
+
+            if (rawNotes.includes('<!--__GR_META__:')) {
+              const startIdx = rawNotes.indexOf('<!--__GR_META__:');
+              const endIdx = rawNotes.indexOf('-->', startIdx);
+              if (startIdx !== -1 && endIdx !== -1) {
+                try {
+                  metaObj = JSON.parse(rawNotes.substring(startIdx + 16, endIdx));
+                  cleanNotes = (rawNotes.substring(0, startIdx) + rawNotes.substring(endIdx + 3)).replace(/^\n+/, '');
+                } catch {}
+              }
+            }
+
+            const existingReviews: ClientReviewItem[] = Array.isArray(metaObj.client_reviews)
+              ? [...(metaObj.client_reviews as ClientReviewItem[])]
+              : [];
+
+            const existingIdx = existingReviews.findIndex((r) => r.id === newReview.id);
+            if (existingIdx >= 0) {
+              existingReviews[existingIdx] = newReview;
+            } else {
+              existingReviews.unshift(newReview);
+            }
+
+            metaObj.client_reviews = existingReviews;
+            const updatedNotes = `<!--__GR_META__:${JSON.stringify(metaObj)}-->\n${cleanNotes}`;
+
+            await (adminClient as unknown as SupabaseQueryable)
+              .from('guests')
+              .update({ notes: updatedNotes })
+              .eq('id', guestTargetId);
+          }
+        }
+      } catch (err) {
+        console.warn('guest metadata reviews fallback error:', err);
       }
     }
 
