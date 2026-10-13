@@ -78,6 +78,12 @@ export interface ClientContentCalendarItem {
   instructions?: string;
 }
 
+export interface ClientReviewDeliverableLink {
+  id: string;
+  type: 'podcast' | 'long_form' | 'short_form' | 'thumbnail' | string;
+  url: string;
+}
+
 export interface ClientReviewItem {
   id: string;
   title: string;
@@ -89,6 +95,7 @@ export interface ClientReviewItem {
   videoUrl?: string;
   duration?: string;
   status: 'pending_review' | 'changes_requested' | 'approved';
+  deliverableLinks?: ClientReviewDeliverableLink[];
   feedbackNotes?: {
     id: string;
     timestamp?: string;

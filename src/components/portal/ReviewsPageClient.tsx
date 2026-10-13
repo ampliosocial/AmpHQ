@@ -17,6 +17,10 @@ import {
   faTrash,
   faXmark,
   faPenToSquare,
+  faImage,
+  faMicrophone,
+  faFilm,
+  faExternalLink,
 } from '@fortawesome/free-solid-svg-icons';
 
 import { usePortalCounts } from '@/context/PortalCountsContext';
@@ -39,6 +43,63 @@ interface CommentRow {
   text: string;
 }
 
+// Helper to extract Google Drive file ID and convert to preview/direct embed URL
+export function getDriveEmbedInfo(url?: string): {
+  embedUrl: string;
+  isDrive: boolean;
+  isEmbeddable: boolean;
+  directDownloadUrl?: string;
+} {
+  if (!url || typeof url !== 'string') {
+    return { embedUrl: '', isDrive: false, isEmbeddable: false };
+  }
+  const cleanUrl = url.trim();
+
+  // Match Google Drive file ID:
+  // e.g. https://drive.google.com/file/d/FILE_ID/view?usp=sharing
+  // e.g. https://drive.google.com/open?id=FILE_ID
+  // e.g. https://drive.google.com/uc?id=FILE_ID
+  const driveIdMatch =
+    cleanUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    cleanUrl.match(/id=([a-zA-Z0-9_-]+)/);
+
+  if (driveIdMatch && driveIdMatch[1]) {
+    const fileId = driveIdMatch[1];
+    return {
+      embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      isDrive: true,
+      isEmbeddable: true,
+      directDownloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+    };
+  }
+
+  // Check if standard YouTube / Vimeo link
+  const ytMatch = cleanUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+  if (ytMatch && ytMatch[1]) {
+    return {
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}`,
+      isDrive: false,
+      isEmbeddable: true,
+    };
+  }
+
+  const vimeoMatch = cleanUrl.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/);
+  if (vimeoMatch && vimeoMatch[1]) {
+    return {
+      embedUrl: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+      isDrive: false,
+      isEmbeddable: true,
+    };
+  }
+
+  // Regular direct video/image URL or fallback
+  return {
+    embedUrl: cleanUrl,
+    isDrive: false,
+    isEmbeddable: true,
+  };
+}
+
 export default function ReviewsPageClient({
   initialReviews,
   companyName,
@@ -49,6 +110,7 @@ export default function ReviewsPageClient({
 }: ReviewsPageClientProps) {
   const [reviews, setReviews] = useState<ClientReviewItem[]>(initialReviews);
   const [selectedReviewId, setSelectedReviewId] = useState<string>(reviews[0]?.id || '');
+  const [activeLinkIndex, setActiveLinkIndex] = useState<number>(0);
   const [commentRows, setCommentRows] = useState<CommentRow[]>([
     { id: '1', timestamp: '', text: '' },
   ]);
@@ -86,6 +148,7 @@ export default function ReviewsPageClient({
     if (selectedReviewId === reviewId) {
       const remaining = reviews.filter((r) => r.id !== reviewId);
       setSelectedReviewId(remaining[0]?.id || '');
+      setActiveLinkIndex(0);
     }
     setActionSuccess('Review cut removed.');
     setTimeout(() => setActionSuccess(''), 3000);
@@ -107,14 +170,16 @@ export default function ReviewsPageClient({
         version: data.version || 'v1.0',
         project: data.project || 'Active Project',
         submittedDate: data.submittedDate || new Date().toISOString().slice(0, 10),
-        duration: data.duration || '03:45',
+        duration: data.duration || '',
         status: data.status || 'pending_review',
         videoUrl: data.videoUrl || '',
         thumbnailUrl: data.thumbnailUrl || '',
+        deliverableLinks: data.deliverableLinks || [],
         feedbackNotes: [],
       };
       setReviews((prev) => [newReview, ...prev]);
       setSelectedReviewId(newReview.id);
+      setActiveLinkIndex(0);
       setActionSuccess('New review cut added.');
     }
     setTimeout(() => setActionSuccess(''), 3000);
@@ -275,7 +340,10 @@ export default function ReviewsPageClient({
               return (
                 <div
                   key={rev.id}
-                  onClick={() => setSelectedReviewId(rev.id)}
+                  onClick={() => {
+                    setSelectedReviewId(rev.id);
+                    setActiveLinkIndex(0);
+                  }}
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
                       ? 'border-[var(--color-primary)] bg-[var(--bg-surface)] ring-2 ring-[var(--color-primary)]/15 shadow-sm'
@@ -283,8 +351,8 @@ export default function ReviewsPageClient({
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                      {rev.version}
+                    <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                      {rev.project}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span
@@ -308,7 +376,7 @@ export default function ReviewsPageClient({
                             type="button"
                             onClick={(e) => handleOpenEdit(rev, e)}
                             className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
-                            title="Edit Cut"
+                            title="Edit Item"
                           >
                             <FontAwesomeIcon icon={faPenToSquare} className="w-2.5 h-2.5" />
                           </button>
@@ -316,7 +384,7 @@ export default function ReviewsPageClient({
                             type="button"
                             onClick={(e) => handleDeleteCut(rev.id, e)}
                             className="p-1 rounded text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
-                            title="Delete Cut"
+                            title="Delete Item"
                           >
                             <FontAwesomeIcon icon={faTrash} className="w-2.5 h-2.5" />
                           </button>
@@ -328,12 +396,8 @@ export default function ReviewsPageClient({
                   <h4 className="font-bold text-xs text-[var(--text-primary)] leading-snug">
                     {rev.title}
                   </h4>
-                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                    {rev.project}
-                  </p>
 
-                  <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)]">
-                    <span>Duration: {rev.duration || 'Static Concept'}</span>
+                  <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)]">
                     <span>Submitted: {rev.submittedDate}</span>
                   </div>
                 </div>
@@ -348,48 +412,183 @@ export default function ReviewsPageClient({
             Select a deliverable cut from the list or wait for your editors to upload a new version.
           </div>
         )}
-        {activeReview && (
-          <div className="lg:col-span-8 space-y-5">
-            {/* Video / Media Player Frame */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-black overflow-hidden shadow-lg relative group aspect-video flex items-center justify-center">
-              {activeReview.videoUrl ? (
-                <video
-                  src={activeReview.videoUrl}
-                  controls
-                  className="w-full h-full object-contain"
-                />
-              ) : activeReview.thumbnailUrl ? (
-                <div className="w-full h-full relative flex items-center justify-center bg-black/95">
-                  <Image
-                    src={activeReview.thumbnailUrl}
-                    alt={activeReview.title}
-                    width={800}
-                    height={450}
-                    unoptimized
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="text-white text-center p-6 space-y-2">
-                  <FontAwesomeIcon icon={faVideo} className="w-10 h-10 text-[var(--color-primary)] mx-auto mb-1" />
-                  <p className="text-xs font-semibold">{activeReview.title}</p>
-                  <p className="text-[11px] text-white/50">{activeReview.project || 'Video Cut'}</p>
-                </div>
-              )}
-            </div>
+        {activeReview && (() => {
+          // Collect all deliverable items
+          const deliverableItems = (activeReview.deliverableLinks && activeReview.deliverableLinks.length > 0)
+            ? activeReview.deliverableLinks
+            : [
+                ...(activeReview.videoUrl ? [{ id: 'v-1', type: 'video', url: activeReview.videoUrl }] : []),
+                ...(activeReview.thumbnailUrl ? [{ id: 't-1', type: 'thumbnail', url: activeReview.thumbnailUrl }] : []),
+              ];
 
-            {/* Action Bar (Toggle Approval vs Add Comment) */}
-            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-              <div>
-                <h4 className="font-bold text-sm text-[var(--text-primary)]">
-                  {activeReview.title} ({activeReview.version})
-                </h4>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Reviewing project: <span className="text-[var(--text-secondary)]">{activeReview.project}</span>
-                </p>
+          const currentItem = deliverableItems[activeLinkIndex] || deliverableItems[0];
+          const embedInfo = currentItem ? getDriveEmbedInfo(currentItem.url) : { embedUrl: '', isDrive: false, isEmbeddable: false };
+
+          const formatTypeName = (type: string) => {
+            switch (type) {
+              case 'podcast': return 'Podcast';
+              case 'long_form': return 'Long Form';
+              case 'short_form': return 'Short Form';
+              case 'thumbnail': return 'Thumbnail';
+              default: return type.charAt(0).toUpperCase() + type.slice(1);
+            }
+          };
+
+          const getTypeIcon = (type: string) => {
+            switch (type) {
+              case 'podcast': return faMicrophone;
+              case 'long_form': return faFilm;
+              case 'short_form': return faVideo;
+              case 'thumbnail': return faImage;
+              default: return faVideo;
+            }
+          };
+
+          return (
+            <div className="lg:col-span-8 space-y-4">
+              {/* Main Media Preview Frame */}
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-black overflow-hidden shadow-lg relative group aspect-video flex items-center justify-center">
+                {embedInfo.embedUrl ? (
+                  embedInfo.isDrive ? (
+                    // Google Drive Embedded Preview Frame
+                    <iframe
+                      src={embedInfo.embedUrl}
+                      className="w-full h-full border-0"
+                      allow="autoplay; encrypted-media; fullscreen"
+                      allowFullScreen
+                      title={activeReview.title}
+                    />
+                  ) : currentItem?.type === 'thumbnail' || embedInfo.embedUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)($|\?)/i) ? (
+                    // Image / Thumbnail Cut
+                    <div className="w-full h-full relative flex items-center justify-center bg-black/95">
+                      <Image
+                        src={embedInfo.embedUrl}
+                        alt={activeReview.title}
+                        width={960}
+                        height={540}
+                        unoptimized
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                  ) : embedInfo.embedUrl.includes('youtube') || embedInfo.embedUrl.includes('vimeo') ? (
+                    // YouTube / Vimeo embed
+                    <iframe
+                      src={embedInfo.embedUrl}
+                      className="w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      title={activeReview.title}
+                    />
+                  ) : (
+                    // Direct HTML5 Video Stream
+                    <video
+                      src={embedInfo.embedUrl}
+                      controls
+                      className="w-full h-full object-contain"
+                    />
+                  )
+                ) : (
+                  <div className="text-white text-center p-6 space-y-2">
+                    <FontAwesomeIcon icon={faVideo} className="w-10 h-10 text-[var(--color-primary)] mx-auto mb-1" />
+                    <p className="text-xs font-semibold">{activeReview.title}</p>
+                    <p className="text-[11px] text-white/50">No preview URL provided</p>
+                  </div>
+                )}
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Sub-deliverable Selector (Small Frames Below Preview) */}
+              {deliverableItems.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                      Deliverable Items ({deliverableItems.length})
+                    </span>
+                    {currentItem?.url && (
+                      <a
+                        href={currentItem.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-[var(--color-primary)] hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <span>Open Original Link</span>
+                        <FontAwesomeIcon icon={faExternalLink} className="w-2.5 h-2.5" />
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5 overflow-x-auto pb-1 pt-0.5">
+                    {deliverableItems.map((item, idx) => {
+                      const isItemActive = idx === activeLinkIndex;
+                      const itemEmbed = getDriveEmbedInfo(item.url);
+                      const isThumb = item.type === 'thumbnail';
+
+                      return (
+                        <button
+                          key={item.id || idx}
+                          type="button"
+                          onClick={() => setActiveLinkIndex(idx)}
+                          className={`relative flex-none w-36 h-20 rounded-xl overflow-hidden border-2 transition-all p-2 flex flex-col justify-between text-left cursor-pointer ${
+                            isItemActive
+                              ? 'border-[var(--color-primary)] bg-[var(--bg-surface)] ring-2 ring-[var(--color-primary)]/20 shadow-sm'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-app)] hover:border-[var(--color-primary)]/40 hover:bg-[var(--bg-surface)]'
+                          }`}
+                        >
+                          {/* Mini Thumbnail Background if image */}
+                          {isThumb && itemEmbed.embedUrl && !itemEmbed.isDrive && (
+                            <div className="absolute inset-0 opacity-20 pointer-events-none">
+                              <Image
+                                src={itemEmbed.embedUrl}
+                                alt="thumb"
+                                fill
+                                unoptimized
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between w-full relative z-10">
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                                isItemActive
+                                  ? 'bg-[var(--color-primary)] text-white'
+                                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                              }`}
+                            >
+                              {formatTypeName(item.type)}
+                            </span>
+                            <FontAwesomeIcon
+                              icon={getTypeIcon(item.type)}
+                              className={`w-3 h-3 ${isItemActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-muted)]'}`}
+                            />
+                          </div>
+
+                          <div className="w-full relative z-10">
+                            <p className="text-[10px] font-bold text-[var(--text-primary)] truncate">
+                              Item #{idx + 1}
+                            </p>
+                            <p className="text-[9px] text-[var(--text-muted)] truncate">
+                              {item.url ? (itemEmbed.isDrive ? 'Drive File' : 'External Link') : 'No link'}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Action Bar (Toggle Approval vs Add Comment) */}
+              <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div>
+                  <h4 className="font-bold text-sm text-[var(--text-primary)]">
+                    {activeReview.title}
+                  </h4>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Viewing: <span className="text-[var(--text-secondary)] font-medium">{formatTypeName(currentItem?.type || activeReview.project)}</span>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
                 {/* Add Comment / Close Note Button */}
                 <button
                   type="button"
@@ -543,7 +742,8 @@ export default function ReviewsPageClient({
               </div>
             </div>
           </div>
-        )}
+        );
+      })()}
       </div>
 
       {/* Review Modal */}
