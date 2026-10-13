@@ -184,38 +184,6 @@ export default function ReviewsPageClient({
     }
     setTimeout(() => setActionSuccess(''), 3000);
   };
-  // Resilient localStorage caching per company so items never vanish on reload
-  const storageKey = `amphq_portal_reviews_${(companyName || 'client').toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-
-  // On mount: merge any client-cached reviews if server hasn't caught up
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem(storageKey);
-      if (cached) {
-        const parsed = JSON.parse(cached) as ClientReviewItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setReviews((prev) => {
-            const merged = [...prev];
-            parsed.forEach((p) => {
-              if (!merged.some((m) => m.id === p.id)) {
-                merged.push(p);
-              }
-            });
-            return merged;
-          });
-        }
-      }
-    } catch {}
-  }, [storageKey]);
-
-  // Persist current state to cache
-  useEffect(() => {
-    try {
-      if (reviews.length > 0) {
-        localStorage.setItem(storageKey, JSON.stringify(reviews));
-      }
-    } catch {}
-  }, [reviews, storageKey]);
 
   const activeReview = reviews.find((r) => r.id === selectedReviewId) || reviews[0];
   const [showCommentBox, setShowCommentBox] = useState(false);
