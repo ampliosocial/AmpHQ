@@ -32,7 +32,7 @@ export const LeadSetSchema = z.object({
   id: z.string().optional(),
   set_name: z.string().min(1, 'Set name is required'),
   creator_name: z.string().optional(),
-  pipeline_type: z.enum(['lead', 'yt_sorting']).optional(),
+  pipeline_type: z.enum(['lead', 'yt_sorting', 'client_lead']).optional(),
 });
 
 export type LeadSetFormValues = z.input<typeof LeadSetSchema>;

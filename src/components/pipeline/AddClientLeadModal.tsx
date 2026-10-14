@@ -89,6 +89,7 @@ export default function AddClientLeadModal({
         short_form: Number(data.short_form) || 0,
         thumbnails: Number(data.thumbnails) || 0,
       },
+      pipeline_type: 'client_lead',
       status: 'converted', // Internal sync state for converted CRM guests
     };
 

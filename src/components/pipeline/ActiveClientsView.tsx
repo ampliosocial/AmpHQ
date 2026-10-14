@@ -91,7 +91,7 @@ export default function ActiveClientsView({
     initialSets,
     currentUserRole,
     isEditorPipeline: false,
-    pipelineType: 'lead',
+    pipelineType: 'client_lead',
     currentUserName,
     currentUserId,
     initialSetId,

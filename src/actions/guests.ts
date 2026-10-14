@@ -12,7 +12,7 @@ import { extractGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSeri
  */
 export async function getPipelineInitialDataAction(
   preloadedProfile?: Profile | null,
-  pipelineType: 'lead' | 'yt_sorting' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
 ): Promise<{
   guests: Guest[];
   sets: LeadSet[];
@@ -82,11 +82,15 @@ export async function getPipelineInitialDataAction(
   const rawGuests = (guestsRes.data || []) as Record<string, unknown>[];
   const allGuests: Guest[] = rawGuests.map((g) => {
     const meta = extractGuestMetadata(g);
+    const itemPipelineType = meta.pipeline_type || 'lead';
+    // Only default client_status to 'active' for client_lead records, not for general outreach leads
+    const fallbackClientStatus = itemPipelineType === 'client_lead' ? 'active' : undefined;
+
     return {
       ...(g as unknown as Guest),
-      pipeline_type: meta.pipeline_type,
+      pipeline_type: itemPipelineType,
       potential: meta.potential,
-      client_status: meta.client_status || (g.client_status as string) || 'active',
+      client_status: meta.client_status || (g.client_status as string) || fallbackClientStatus,
       client_services: meta.client_services || (g.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }),
       package_amount: meta.package_amount || (g.package_amount as string) || '',
       yt_classification: meta.yt_classification,

@@ -104,7 +104,7 @@ export function normalizeCompanyName(company?: string): string {
 export function detectDuplicateLeads(
   incomingLeads: Partial<Guest>[],
   existingLeads: Guest[],
-  pipelineType: 'yt_sorting' | 'lead' = 'lead'
+  pipelineType: 'yt_sorting' | 'lead' | 'client_lead' = 'lead'
 ): DuplicateDetectionResult {
   const isYt = pipelineType === 'yt_sorting';
 

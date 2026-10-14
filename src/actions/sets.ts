@@ -28,7 +28,7 @@ export async function touchLeadSetUpdated(supabase: SupabaseClient, agencyId: st
 /**
  * Fetch all Lead Sets for the agency
  */
-export async function getLeadSetsAction(pipelineType: 'lead' | 'yt_sorting' = 'lead'): Promise<LeadSet[]> {
+export async function getLeadSetsAction(pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'): Promise<LeadSet[]> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -78,7 +78,7 @@ export async function createLeadSetAction(
   setName: string,
   creatorNameInput?: string,
   providedNextNumber?: number,
-  pipelineType: 'lead' | 'yt_sorting' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
 ): Promise<{ success: boolean; data?: LeadSet; error?: string }> {
   const t0 = Date.now();
   const supabase = await createClient();

@@ -12,7 +12,7 @@ export default async function ActiveClientsPage({ searchParams }: PageProps) {
   const resolvedParams = (await searchParams) || {};
   const requestedSetId = typeof resolvedParams.set === 'string' ? resolvedParams.set : undefined;
 
-  const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'lead');
+  const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'client_lead');
 
   const userRole = profile?.role || 'agency_owner';
   const currentUserName = profile?.full_name?.trim() || '';

@@ -29,7 +29,7 @@ export interface UsePipelineOptions {
   initialSets?: LeadSet[];
   currentUserRole?: UserRole;
   isEditorPipeline?: boolean;
-  pipelineType?: 'lead' | 'yt_sorting';
+  pipelineType?: 'lead' | 'yt_sorting' | 'client_lead';
   currentUserName?: string;
   currentUserId?: string;
   initialSetId?: string;
@@ -53,7 +53,9 @@ export function usePipelineData({
     ? 'amphq_editor_selected_set_id'
     : pipelineType === 'yt_sorting'
       ? 'amphq_yt_sorting_selected_set_id'
-      : 'amphq_selected_set_id';
+      : pipelineType === 'client_lead'
+        ? 'amphq_client_selected_set_id'
+        : 'amphq_selected_set_id';
 
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
   const [prevInitialGuests, setPrevInitialGuests] = useState<Guest[]>(initialGuests);

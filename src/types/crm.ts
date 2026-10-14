@@ -30,7 +30,7 @@ export interface LeadSet {
   created_at: string;
   updated_at: string;
   lead_count?: number;
-  pipeline_type?: 'lead' | 'yt_sorting' | string;
+  pipeline_type?: 'lead' | 'yt_sorting' | 'client_lead' | string;
   allowed_user_ids?: string[];
 }
 
@@ -59,7 +59,7 @@ export interface Guest {
   notes: string;
   assigned_to?: string | null;
   assigned_name?: string | null;
-  pipeline_type?: 'lead' | 'yt_sorting' | string;
+  pipeline_type?: 'lead' | 'yt_sorting' | 'client_lead' | string;
   potential?: 'unmapped' | 'good' | 'special_case' | 'bad' | string;
   client_status?: 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned' | string;
   client_services?: {

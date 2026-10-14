@@ -80,13 +80,13 @@ export function parseCsvText(text: string): string[][] {
 }
 
 export interface ParseLeadFileOptions {
-  pipelineType?: 'lead' | 'yt_sorting';
+  pipelineType?: 'lead' | 'yt_sorting' | 'client_lead';
   isPocImport?: boolean;
 }
 
 export async function parseLeadFile(
   file: File,
-  pipelineTypeOrOptions: 'lead' | 'yt_sorting' | ParseLeadFileOptions = 'lead'
+  pipelineTypeOrOptions: 'lead' | 'yt_sorting' | 'client_lead' | ParseLeadFileOptions = 'lead'
 ): Promise<ParsedImportResult> {
   const options: ParseLeadFileOptions =
     typeof pipelineTypeOrOptions === 'string'

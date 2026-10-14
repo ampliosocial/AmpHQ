@@ -78,7 +78,7 @@ export default function ClientLeadsView({
     initialSets,
     currentUserRole,
     isEditorPipeline: false,
-    pipelineType: 'lead',
+    pipelineType: 'client_lead',
     currentUserName,
     currentUserId,
     initialSetId,

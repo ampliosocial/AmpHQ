@@ -10,7 +10,7 @@ import { touchLeadSetUpdated } from './sets';
 /**
  * Fetch all guests for the active user's agency
  */
-export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lead'): Promise<Guest[]> {
+export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'): Promise<Guest[]> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -45,11 +45,14 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lea
 
   const allGuests: Guest[] = ((data || []) as Record<string, unknown>[]).map((g) => {
     const meta = extractGuestMetadata(g);
+    const itemPipelineType = meta.pipeline_type || 'lead';
+    const fallbackClientStatus = itemPipelineType === 'client_lead' ? 'active' : undefined;
+
     return {
       ...(g as unknown as Guest),
-      pipeline_type: meta.pipeline_type,
+      pipeline_type: itemPipelineType,
       potential: meta.potential,
-      client_status: meta.client_status || (g.client_status as string) || 'active',
+      client_status: meta.client_status || (g.client_status as string) || fallbackClientStatus,
       client_services: meta.client_services || (g.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }),
       package_amount: meta.package_amount || (g.package_amount as string) || '',
       yt_classification: meta.yt_classification,
@@ -69,7 +72,7 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lea
  */
 export async function createGuestAction(
   guestData: Partial<Guest>,
-  pipelineType: 'lead' | 'yt_sorting' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
 ): Promise<{ success: boolean; data?: Guest; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -608,7 +611,7 @@ export async function bulkUpdateGuestsAction(
 export async function bulkImportGuestsAction(
   guestsList: Partial<Guest>[],
   setInfo?: { setId?: string; setName?: string; setNumber?: number },
-  pipelineType: 'lead' | 'yt_sorting' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
 ): Promise<{ success: boolean; count?: number; data?: Guest[]; updatedSetTime?: string; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -628,6 +631,7 @@ export async function bulkImportGuestsAction(
   const rows = guestsList.map((g, idx) => {
     const rawNotes = g.notes || '';
     const itemPipelineType = g.pipeline_type || targetPipelineType;
+    const itemClientStatus = itemPipelineType === 'client_lead' ? (g.client_status || 'active') : g.client_status;
     const serializedNotes = injectGuestMetadata(
       rawNotes,
       g.linkedin_status || 'new',
@@ -635,7 +639,10 @@ export async function bulkImportGuestsAction(
       itemPipelineType,
       g.potential || 'unmapped',
       g.raw_data,
-      g.yt_classification
+      g.yt_classification,
+      itemClientStatus,
+      g.client_services,
+      g.package_amount
     );
     const baseTime = Date.now();
     return {
@@ -691,6 +698,8 @@ export async function bulkImportGuestsAction(
 
   revalidatePath('/pipeline');
   revalidatePath('/yt-sorting');
+  revalidatePath('/clients/leads');
+  revalidatePath('/clients/users');
   revalidatePath('/dashboard');
   return {
     success: true,
