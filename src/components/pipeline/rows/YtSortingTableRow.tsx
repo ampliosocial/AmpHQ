@@ -149,9 +149,17 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Sub Count */}
-      <td className="py-2 px-1 sm:px-2 text-center whitespace-nowrap">
+      <td className="py-2 px-1 sm:px-2 text-left whitespace-nowrap">
         {(() => {
-          const subs = guest.yt_classification?.subscribers ?? (guest.raw_data?.['company_linkedin_followers'] ? undefined : undefined);
+          let subs = guest.yt_classification?.subscribers;
+          if (subs === undefined || subs === null) {
+            const rawSub = guest.raw_data?.['Sub Count'] ?? guest.raw_data?.['sub count'] ?? guest.raw_data?.['Subscribers'];
+            if (rawSub) {
+              const cleaned = String(rawSub).replace(/,/g, '').trim();
+              const parsed = parseFloat(cleaned);
+              if (!isNaN(parsed)) subs = parsed;
+            }
+          }
           if (subs !== undefined && subs !== null) {
             return (
               <span

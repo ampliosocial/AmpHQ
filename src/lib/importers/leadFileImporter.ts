@@ -155,7 +155,10 @@ export async function parseLeadFile(
       val.includes('creator') ||
       val.includes('channel') ||
       val.includes('role') ||
-      val.includes('title')
+      val.includes('title') ||
+      val.includes('designation') ||
+      val.includes('position') ||
+      val.includes('job')
     );
   });
 
@@ -254,14 +257,24 @@ export async function parseLeadFile(
     role: headerRow.findIndex(
       (h) =>
         h === 'lead_job_title' ||
+        h === 'lead job title' ||
+        h === 'lead_title' ||
+        h === 'lead title' ||
+        h === 'lead_job' ||
         h === 'job_title' ||
         h === 'job title' ||
         h === 'role' ||
         h === 'designation' ||
+        h === 'lead_designation' ||
+        h === 'lead designation' ||
         h === 'position' ||
         h === 'title' ||
         (h.includes('job') && h.includes('title')) ||
-        (h.includes('lead') && h.includes('title'))
+        (h.includes('lead') && (h.includes('title') || h.includes('job') || h.includes('designation') || h.includes('role'))) ||
+        h.includes('designation') ||
+        h.includes('position') ||
+        h.includes('job_title') ||
+        h.includes('role')
     ),
     episode: headerRow.findIndex((h) => h.includes('episode title') || h.includes('episode name') || h === 'episode'),
     episode_link: headerRow.findIndex((h) => h.includes('episode link') || h.includes('episode url')),

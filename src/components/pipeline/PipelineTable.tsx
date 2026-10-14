@@ -7,6 +7,8 @@ import { CompanyTableRow, CompanyGroup } from './rows/CompanyTableRow';
 import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSort, faSortUp, faSortDown } from '@fortawesome/free-solid-svg-icons';
 
 interface PipelineTableProps {
   isYtSorting: boolean;
@@ -39,6 +41,9 @@ interface PipelineTableProps {
   onSwitchSubTab?: (subTab: 'company' | 'people') => void;
   onSelectCompanyGroup?: (companyKey: string, leadIds: string[]) => void;
   onViewCompanyPeople?: (companyName: string) => void;
+  // Sub Count sorting
+  subCountSort?: 'original' | 'asc' | 'desc';
+  onToggleSubCountSort?: () => void;
 }
 
 export default function PipelineTable({
@@ -70,6 +75,8 @@ export default function PipelineTable({
   onSwitchSubTab,
   onSelectCompanyGroup,
   onViewCompanyPeople,
+  subCountSort = 'original',
+  onToggleSubCountSort,
 }: PipelineTableProps) {
   // Base offset for row numbers based on current page
   const pageOffset = (currentPage - 1) * pageSize;
@@ -245,7 +252,28 @@ export default function PipelineTable({
                 <>
                   <th className="font-caps-medium-12 min-w-[140px] sm:w-[18%]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 w-[95px] min-w-[95px] text-center" style={{ color: 'var(--text-secondary)' }}>Sub Count</th>
+                  <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="flex items-center gap-1.5">
+                      <span>Sub Count</span>
+                      {onToggleSubCountSort && (
+                        <button
+                          type="button"
+                          onClick={onToggleSubCountSort}
+                          className="w-5 h-5 rounded-md hover:bg-[var(--bg-surface-hover)] active:scale-95 transition-all cursor-pointer flex items-center justify-center"
+                          style={{
+                            backgroundColor: subCountSort !== 'original' ? 'var(--color-primary-transparent, rgba(99, 102, 241, 0.12))' : 'transparent',
+                            color: subCountSort !== 'original' ? 'var(--color-primary)' : 'var(--text-muted)',
+                          }}
+                          title={`Sort by Subscribers: ${subCountSort === 'original' ? 'Original' : subCountSort === 'asc' ? 'Ascending (lowest first)' : 'Descending (highest first)'} (Click to change)`}
+                        >
+                          <FontAwesomeIcon
+                            icon={subCountSort === 'asc' ? faSortUp : subCountSort === 'desc' ? faSortDown : faSort}
+                            className="w-3 h-3"
+                          />
+                        </button>
+                      )}
+                    </div>
+                  </th>
                   <th className="font-caps-medium-12 w-[95px] min-w-[95px] text-center" style={{ color: 'var(--text-secondary)' }}>Total Videos</th>
                   <th className="font-caps-medium-12 w-[135px] min-w-[135px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
                   <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>

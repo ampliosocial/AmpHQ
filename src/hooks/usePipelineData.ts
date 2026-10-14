@@ -196,9 +196,19 @@ export function usePipelineData({
   const [icpFilter, setIcpFilter] = useState('all');
   const [potentialFilter, setPotentialFilter] = useState('all');
   const [tierFilter, setTierFilter] = useState('all');
+  const [subCountSort, setSubCountSort] = useState<'original' | 'asc' | 'desc'>('original');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
+
+  const handleToggleSubCountSort = useCallback(() => {
+    setSubCountSort((prev) => {
+      if (prev === 'original') return 'asc';
+      if (prev === 'asc') return 'desc';
+      return 'original';
+    });
+    setCurrentPage(1);
+  }, []);
 
   const handleSelectSet = useCallback((newSetId: string) => {
     startTransition(() => {
@@ -354,7 +364,7 @@ export function usePipelineData({
   }, [guests, isEditorView]);
 
   const filteredGuests = useMemo(() => {
-    return baseVisibleGuests.filter((guest) => {
+    const filtered = baseVisibleGuests.filter((guest: Guest) => {
       if (selectedSetId !== 'all') {
         if (selectedSetId === 'unassigned') {
           if (guest.set_id) return false;
@@ -401,11 +411,38 @@ export function usePipelineData({
       }
       return true;
     });
-  }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, tierFilter, isYtSorting, searchQuery]);
+
+    if (isYtSorting && subCountSort !== 'original') {
+      const getSubs = (g: Guest): number => {
+        let subs = g.yt_classification?.subscribers;
+        if (subs === undefined || subs === null) {
+          const rawSub = g.raw_data?.['Sub Count'] ?? g.raw_data?.['sub count'] ?? g.raw_data?.['Subscribers'];
+          if (rawSub) {
+            const cleaned = String(rawSub).replace(/,/g, '').trim();
+            const parsed = parseFloat(cleaned);
+            if (!isNaN(parsed)) subs = parsed;
+          }
+        }
+        return subs ?? -1;
+      };
+
+      return [...filtered].sort((a, b) => {
+        const subA = getSubs(a);
+        const subB = getSubs(b);
+        if (subCountSort === 'asc') {
+          return subA - subB;
+        } else {
+          return subB - subA;
+        }
+      });
+    }
+
+    return filtered;
+  }, [baseVisibleGuests, selectedSetId, activeTab, statusFilter, icpFilter, potentialFilter, tierFilter, isYtSorting, searchQuery, subCountSort]);
 
   // Reset current page when filters change
-  const [filterSignature, setFilterSignature] = useState(() => `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}`);
-  const currentFilterSignature = `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}`;
+  const [filterSignature, setFilterSignature] = useState(() => `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}|${subCountSort}`);
+  const currentFilterSignature = `${selectedSetId}|${activeTab}|${statusFilter}|${icpFilter}|${potentialFilter}|${tierFilter}|${searchQuery}|${subCountSort}`;
   if (currentFilterSignature !== filterSignature) {
     setFilterSignature(currentFilterSignature);
     setCurrentPage(1);
@@ -674,6 +711,41 @@ export function usePipelineData({
         `"${targetGuest.name || 'This lead'}" cannot be deleted because its client edit status is currently ${targetGuest.status}.`,
         'warning'
       );
+      return;
+    }
+
+    // Safety guard: If deleting an individual POC (person) record and this record is the ONLY
+    // entry remaining for this company in this set, do NOT delete the company!
+    // Instead, convert the record to a pure company master record by clearing person-specific fields.
+    const coKey = targetGuest?.company?.trim() ? targetGuest.company.trim().toLowerCase() : '';
+    const isPersonRecord = Boolean(
+      targetGuest?.name &&
+      targetGuest?.company &&
+      targetGuest.name.trim().toLowerCase() !== targetGuest.company.trim().toLowerCase()
+    );
+
+    const sameCompanyRecords = coKey
+      ? guests.filter((g) => (g.company || '').trim().toLowerCase() === coKey && g.id !== guestId)
+      : [];
+
+    if (isPersonRecord && sameCompanyRecords.length === 0 && targetGuest?.company) {
+      // Revert this record into a pure company master record
+      const cleanedCompanyLead: Partial<Guest> = {
+        name: targetGuest.company,
+        email: '',
+        role: '',
+        linkedin: '',
+      };
+
+      setGuests((prev) =>
+        prev.map((g) => (g.id === guestId ? { ...g, ...cleanedCompanyLead } : g))
+      );
+      setSelectedIds((prev) => prev.filter((id) => id !== guestId));
+
+      startTransition(async () => {
+        await updateGuestAction(guestId, cleanedCompanyLead);
+        showToast(`Removed POC "${targetGuest.name}". Company "${targetGuest.company}" was preserved.`, 'info');
+      });
       return;
     }
 
@@ -1255,6 +1327,9 @@ export function usePipelineData({
     setPotentialFilter,
     tierFilter,
     setTierFilter,
+    subCountSort,
+    setSubCountSort,
+    handleToggleSubCountSort,
     selectedIds,
     setSelectedIds,
     currentPage,

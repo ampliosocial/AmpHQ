@@ -91,6 +91,8 @@ export default function YtSortingView({
     handleExportExcel,
     handleExportCSV,
     metrics,
+    subCountSort,
+    handleToggleSubCountSort,
     canManageLeads,
     canEditLead,
     isReadOnlyEditorTable,
@@ -511,6 +513,8 @@ export default function YtSortingView({
         totalSetCount={metrics.total}
         currentPage={currentPage}
         pageSize={pageSize}
+        subCountSort={subCountSort}
+        onToggleSubCountSort={handleToggleSubCountSort}
       />
 
       {/* Add Lead Modal */}
