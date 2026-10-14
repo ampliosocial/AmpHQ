@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { usePipelineData } from '@/hooks/usePipelineData';
 import { createLeadSetAction } from '@/actions/sets';
-import { bulkUpdateGuestsAction } from '@/actions/leads';
+import { bulkImportGuestsAction } from '@/actions/leads';
 import dynamic from 'next/dynamic';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
@@ -301,13 +301,13 @@ export default function YtSortingView({
   };
 
   const handleOpenMoveToLeads = () => {
-    // If rows are selected, move those selected rows. Otherwise, move all rows matching the current view/tab.
+    // If rows are selected, copy those selected rows. Otherwise, copy all rows matching the current view/tab.
     const targetLeads = selectedIds.length > 0
       ? guests.filter((g) => selectedIds.includes(g.id))
       : filteredGuests;
 
     if (targetLeads.length === 0) {
-      showToast('No leads available in the current view to move.', 'info');
+      showToast('No leads available in the current view to copy.', 'info');
       return;
     }
 
@@ -324,14 +324,14 @@ export default function YtSortingView({
       : filteredGuests;
 
     if (targetLeads.length === 0) {
-      showToast('No leads selected or found to move.', 'info');
+      showToast('No leads selected or found to copy.', 'info');
       setIsMoveToLeadsModalOpen(false);
       return;
     }
 
     setLoadingOperation({
       type: 'create_set',
-      message: 'Moving leads to Lead Pipeline...',
+      message: 'Copying leads to Lead Pipeline...',
     });
     try {
       // 1. Create a new set in the Lead Pipeline (pipelineType: 'lead')
@@ -347,32 +347,57 @@ export default function YtSortingView({
       }
 
       const newSet = setRes.data;
-      const targetIds = targetLeads.map((g) => g.id);
 
-      // 2. Bulk update these leads: move pipeline_type to 'lead' and assign them to the new Set
-      const updateRes = await bulkUpdateGuestsAction(targetIds, {
+      // 2. Prepare cloned leads for the Lead Pipeline
+      // Strip out existing ID and attach to new Set while preserving qualification & details
+      const clonedLeads: Partial<Guest>[] = targetLeads.map((g) => ({
+        name: g.name,
+        company: g.company,
+        website: g.website,
+        youtube: g.youtube,
+        linkedin: g.linkedin,
+        email: g.email,
+        episode: g.episode,
+        episode_link: g.episode_link,
+        confidence: g.confidence,
+        icp_tier: g.icp_tier,
+        outreach_channel: g.outreach_channel,
+        role: g.role,
+        status: 'new',
+        touches: [],
+        notes: g.notes,
         pipeline_type: 'lead',
-        set_id: newSet.id,
-        set_name: newSet.set_name,
-        set_number: newSet.set_number,
-      });
+        potential: g.potential,
+        yt_classification: g.yt_classification,
+        raw_data: g.raw_data,
+      }));
 
-      if (!updateRes.success) {
-        throw new Error(updateRes.error || 'Failed to move leads to Lead Pipeline');
+      // 3. Bulk insert newly cloned leads into the Lead Pipeline
+      const importRes = await bulkImportGuestsAction(
+        clonedLeads,
+        {
+          setId: newSet.id,
+          setName: newSet.set_name,
+          setNumber: newSet.set_number,
+        },
+        'lead'
+      );
+
+      if (!importRes.success) {
+        throw new Error(importRes.error || 'Failed to copy leads to Lead Pipeline');
       }
 
-      // 3. Remove moved leads from current YT sorting local state & clear selection
-      setGuests((prev) => prev.filter((g) => !targetIds.includes(g.id)));
+      // 4. Keep YT sorting leads intact in local state, simply clear row selection
       handleClearSelection();
       setIsMoveToLeadsModalOpen(false);
 
-      showToast(`Successfully moved ${targetIds.length} lead${targetIds.length === 1 ? '' : 's'} to "${newSet.set_name}" in Lead Pipeline!`, 'success');
+      showToast(`Successfully copied ${targetLeads.length} lead${targetLeads.length === 1 ? '' : 's'} to "${newSet.set_name}" in Lead Pipeline!`, 'success');
 
-      // 4. Redirect to Lead Pipeline page with the new set selected
+      // 5. Redirect to Lead Pipeline page with the new set selected
       router.push(`/pipeline?set=${newSet.id}`);
     } catch (err: unknown) {
-      console.error('Error moving leads to Lead Pipeline:', err);
-      showAlert('Move Failed', (err as Error)?.message || 'Could not move leads to Lead Pipeline.');
+      console.error('Error copying leads to Lead Pipeline:', err);
+      showAlert('Copy Failed', (err as Error)?.message || 'Could not copy leads to Lead Pipeline.');
     } finally {
       setLoadingOperation(null);
     }
@@ -524,19 +549,19 @@ export default function YtSortingView({
         onSubmit={handleCreateSet}
       />
 
-      {/* Move to Leads - New Set Modal */}
+      {/* Copy to Leads - New Set Modal */}
       <CreateSetModal
         isOpen={isMoveToLeadsModalOpen}
         nextSetNumber={nextSetNumber}
         creatorName={currentUserName}
-        title="Move to Lead Pipeline"
-        subtitle={`Create a new Set for ${
+        title="Copy to Lead Pipeline"
+        subtitle={`Create a new Set with a copy of ${
           selectedIds.length > 0
             ? `${selectedIds.length} selected lead${selectedIds.length === 1 ? '' : 's'}`
             : `${filteredGuests.length} lead${filteredGuests.length === 1 ? '' : 's'} from current view`
         }`}
         hideFileUpload={true}
-        submitLabel="Move to Leads"
+        submitLabel="Copy to Leads"
         onClose={() => setIsMoveToLeadsModalOpen(false)}
         onSubmit={handleConfirmMoveToLeads}
       />

@@ -337,7 +337,7 @@ export default function PipelineFilterBar({
           )}
         </div>
 
-        {/* Move to Leads Button (Shown on YT Sorting page beside search bar) */}
+        {/* Copy to Leads Button (Shown on YT Sorting page beside search bar) */}
         {isYtSorting && onMoveToLeads && canManageLeads && (
           <button
             type="button"
@@ -348,10 +348,10 @@ export default function PipelineFilterBar({
               color: 'var(--color-button-text)',
               borderColor: 'var(--color-primary)',
             }}
-            title="Move selected rows or all rows from this view to Lead Pipeline in a new Set"
+            title="Copy selected rows or all rows from this view to Lead Pipeline in a new Set"
           >
             <FontAwesomeIcon icon={faArrowRightToBracket} className="w-2.5 h-2.5" />
-            <span>Move to Leads</span>
+            <span>Copy to Leads</span>
           </button>
         )}
 
