@@ -11,6 +11,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     thumbnails?: number;
   };
   client_projects?: import('@/types/portal').ClientProject[];
+  client_reviews?: import('@/types/portal').ClientReviewItem[];
   package_amount?: string;
   yt_classification?: import('@/types/crm').YtClassificationResult;
   raw_data?: Record<string, string>;
@@ -23,6 +24,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   let client_status = typeof row.client_status === 'string' ? (row.client_status as 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned') : undefined;
   let client_services = row.client_services && typeof row.client_services === 'object' ? (row.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }) : undefined;
   let client_projects = Array.isArray(row.client_projects) ? (row.client_projects as import('@/types/portal').ClientProject[]) : undefined;
+  let client_reviews = Array.isArray(row.client_reviews) ? (row.client_reviews as import('@/types/portal').ClientReviewItem[]) : undefined;
   let package_amount = typeof row.package_amount === 'string' ? row.package_amount : undefined;
   let yt_classification = row.yt_classification && typeof row.yt_classification === 'object'
     ? (row.yt_classification as import('@/types/crm').YtClassificationResult)
@@ -58,6 +60,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
         if (Array.isArray(meta.client_projects) && !row.client_projects) {
           client_projects = meta.client_projects;
         }
+        if (Array.isArray(meta.client_reviews) && !row.client_reviews) {
+          client_reviews = meta.client_reviews;
+        }
         if (meta.package_amount && !row.package_amount) {
           package_amount = String(meta.package_amount);
         }
@@ -82,6 +87,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     client_status,
     client_services,
     client_projects,
+    client_reviews,
     package_amount,
     yt_classification,
     raw_data,
@@ -100,7 +106,8 @@ export function injectGuestMetadata(
   currentClientStatus?: string,
   currentClientServices?: { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number },
   currentPackageAmount?: string,
-  currentClientProjects?: import('@/types/portal').ClientProject[]
+  currentClientProjects?: import('@/types/portal').ClientProject[],
+  currentClientReviews?: import('@/types/portal').ClientReviewItem[]
 ): string {
   let baseNotes = notes || '';
   let meta: {
@@ -111,6 +118,7 @@ export function injectGuestMetadata(
     client_status?: string;
     client_services?: { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number };
     client_projects?: import('@/types/portal').ClientProject[];
+    client_reviews?: import('@/types/portal').ClientReviewItem[];
     package_amount?: string;
     yt_classification?: import('@/types/crm').YtClassificationResult;
     raw_data?: Record<string, string>;
@@ -148,6 +156,9 @@ export function injectGuestMetadata(
   }
   if (currentClientProjects !== undefined) {
     meta.client_projects = currentClientProjects;
+  }
+  if (currentClientReviews !== undefined) {
+    meta.client_reviews = currentClientReviews;
   }
   if (currentPackageAmount !== undefined) {
     meta.package_amount = currentPackageAmount;

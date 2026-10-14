@@ -8,6 +8,10 @@ interface CreateSetModalProps {
   isOpen: boolean;
   nextSetNumber: number;
   creatorName?: string;
+  title?: string;
+  subtitle?: string;
+  hideFileUpload?: boolean;
+  submitLabel?: string;
   onClose: () => void;
   onSubmit: (setName: string, creatorName?: string, file?: File) => Promise<void>;
 }
@@ -16,6 +20,10 @@ export default function CreateSetModal({
   isOpen,
   nextSetNumber,
   creatorName,
+  title = 'Create New Lead Set',
+  subtitle = 'Group your prospect imports and batch campaigns',
+  hideFileUpload = false,
+  submitLabel,
   onClose,
   onSubmit,
 }: CreateSetModalProps) {
@@ -87,10 +95,10 @@ export default function CreateSetModal({
             </div>
             <div>
               <h2 className="heading-bold-16" style={{ color: 'var(--text-primary)' }}>
-                Create New Lead Set
+                {title}
               </h2>
               <p className="font-regular-12" style={{ color: 'var(--text-muted)' }}>
-                Group your prospect imports and batch campaigns
+                {subtitle}
               </p>
             </div>
           </div>
@@ -141,62 +149,64 @@ export default function CreateSetModal({
           </div>
 
           {/* Import Leads into this Set */}
-          <div>
-            <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Import Leads (Optional CSV or Excel .xlsx)
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-              onChange={handleFileChange}
-              className="hidden"
-              id="set-modal-file-upload"
-            />
-            {!selectedFile ? (
-              <label
-                htmlFor="set-modal-file-upload"
-                className="flex items-center justify-center gap-2 w-full p-2.5 border border-dashed rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-all hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)]/20"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-app)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <FontAwesomeIcon icon={faUpload} className="w-3 h-3 text-[var(--color-primary)]" />
-                <span>Choose a CSV or Excel (.xlsx) file to import</span>
+          {!hideFileUpload && (
+            <div>
+              <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                Import Leads (Optional CSV or Excel .xlsx)
               </label>
-            ) : (
-              <div
-                className="flex items-center justify-between p-2 px-3 border rounded-[var(--radius-md)] text-xs"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                }}
-              >
-                <div className="flex items-center gap-2 truncate min-w-0">
-                  <FontAwesomeIcon
-                    icon={isExcel ? faFileExcel : faFileCsv}
-                    className={`w-3.5 h-3.5 flex-shrink-0 ${isExcel ? 'text-emerald-500' : 'text-sky-500'}`}
-                  />
-                  <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
-                    {selectedFile.name}
-                  </span>
-                  <span className="text-[10px] text-[var(--text-muted)] flex-shrink-0">
-                    ({(selectedFile.size / 1024).toFixed(1)} KB)
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveFile}
-                  className="p-1 text-[var(--text-muted)] hover:text-red-500 rounded cursor-pointer"
-                  title="Remove file"
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                onChange={handleFileChange}
+                className="hidden"
+                id="set-modal-file-upload"
+              />
+              {!selectedFile ? (
+                <label
+                  htmlFor="set-modal-file-upload"
+                  className="flex items-center justify-center gap-2 w-full p-2.5 border border-dashed rounded-[var(--radius-md)] text-xs font-medium cursor-pointer transition-all hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)]/20"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-app)',
+                    color: 'var(--text-secondary)',
+                  }}
                 >
-                  <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+                  <FontAwesomeIcon icon={faUpload} className="w-3 h-3 text-[var(--color-primary)]" />
+                  <span>Choose a CSV or Excel (.xlsx) file to import</span>
+                </label>
+              ) : (
+                <div
+                  className="flex items-center justify-between p-2 px-3 border rounded-[var(--radius-md)] text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-app)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex items-center gap-2 truncate min-w-0">
+                    <FontAwesomeIcon
+                      icon={isExcel ? faFileExcel : faFileCsv}
+                      className={`w-3.5 h-3.5 flex-shrink-0 ${isExcel ? 'text-emerald-500' : 'text-sky-500'}`}
+                    />
+                    <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {selectedFile.name}
+                    </span>
+                    <span className="text-[10px] text-[var(--text-muted)] flex-shrink-0">
+                      ({(selectedFile.size / 1024).toFixed(1)} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveFile}
+                    className="p-1 text-[var(--text-muted)] hover:text-red-500 rounded cursor-pointer"
+                    title="Remove file"
+                  >
+                    <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div
             className="p-3 border rounded-[var(--radius-md)] text-[11px] space-y-2"
@@ -236,7 +246,15 @@ export default function CreateSetModal({
               className="huly-btn size-sm btn-primary flex items-center gap-1.5 px-4 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all disabled:opacity-50"
             >
               <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
-              <span>{loading ? 'Creating...' : selectedFile ? 'Create & Import' : 'Create Set'}</span>
+              <span>
+                {loading
+                  ? 'Saving...'
+                  : submitLabel
+                  ? submitLabel
+                  : selectedFile
+                  ? 'Create & Import'
+                  : 'Create Set'}
+              </span>
             </button>
           </div>
         </form>

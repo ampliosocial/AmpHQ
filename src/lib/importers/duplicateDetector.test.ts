@@ -120,5 +120,44 @@ describe('duplicateDetector', () => {
       expect(result.nonDuplicateLeads.length).toBe(1);
       expect(result.nonDuplicateLeads[0].email).toBe('alice@other.com');
     });
+
+    it('allows multiple people belonging to the same company in lead mode', () => {
+      // Existing company in the set
+      const existingCompanyLeads: Guest[] = [
+        {
+          id: 'comp-1',
+          name: 'Sage Network',
+          company: 'Sage Network',
+          website: 'https://lockstep.io',
+          youtube: 'https://www.youtube.com/c/SageUSA',
+          status: 'new',
+          agency_id: 'agency-1',
+          touches: [],
+        } as unknown as Guest,
+      ];
+
+      // Incoming Shortlisted people associated with Sage Network
+      const incomingPeople = [
+        {
+          name: 'Anna Mkrtchyan',
+          company: 'Sage Network',
+          role: 'CFO',
+          linkedin: 'https://www.linkedin.com/in/anna-mkrtchyan-ab856a28',
+        },
+        {
+          name: 'Randy Hill',
+          company: 'Sage Network',
+          role: 'Managing Partner and CEO',
+          email: 'rh@sage.com',
+          linkedin: 'https://www.linkedin.com/in/randy-hill-361b509',
+        },
+      ];
+
+      const result = detectDuplicateLeads(incomingPeople, existingCompanyLeads, 'lead');
+      expect(result.hasDuplicates).toBe(false);
+      expect(result.nonDuplicateLeads.length).toBe(2);
+      expect(result.duplicateLeads.length).toBe(0);
+    });
   });
 });
+

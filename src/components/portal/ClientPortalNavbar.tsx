@@ -67,7 +67,7 @@ export default function ClientPortalNavbar({
   const getPageTitle = () => {
     if (customTitle) return customTitle;
     if (pathname === '/portal' || pathname.match(/\/clients\/[^/]+$/)) return 'Client Overview';
-    if (pathname.includes('/content-calendar')) return 'Content & Publishing Calendar';
+    if (pathname.includes('/content-calendar')) return 'Content Calendar';
     if (pathname.includes('/reviews')) return 'Reviews & Approvals';
     if (pathname.includes('/files')) return 'Files & Deliverables Hub';
     if (pathname.includes('/billing')) return 'Billing & Invoices';

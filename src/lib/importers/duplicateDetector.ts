@@ -164,15 +164,28 @@ export function detectDuplicateLeads(
         matchedReason = `Company "${lead.company}" already exists (${seenCompanies.get(normCo)})`;
       }
     } else {
-      // In Lead / Outreach mode, priority is Email, LinkedIn, Website, and Company
+      // In Lead / Outreach mode:
+      // A company can have multiple people.
+      // A person is duplicate if their Email or personal LinkedIn profile already exists.
+      // A company-only entry (no person email and name matches company name or role is empty)
+      // is duplicate if the company already exists.
+      const isPersonRow = Boolean(
+        lead.email ||
+        (lead.role && lead.role.trim().length > 0) ||
+        (lead.name && lead.company && lead.name.trim().toLowerCase() !== lead.company.trim().toLowerCase())
+      );
+
       if (normEm && seenEmails.has(normEm)) {
         matchedReason = `Email (${normEm}) already in system (${seenEmails.get(normEm)})`;
       } else if (normLi && seenLinkedins.has(normLi)) {
-        matchedReason = `LinkedIn already exists (${seenLinkedins.get(normLi)})`;
-      } else if (normWs && seenWebsites.has(normWs)) {
-        matchedReason = `Website (${normWs}) already exists (${seenWebsites.get(normWs)})`;
-      } else if (normCo && seenCompanies.has(normCo)) {
-        matchedReason = `Company "${lead.company}" already exists (${seenCompanies.get(normCo)})`;
+        matchedReason = `LinkedIn profile already exists (${seenLinkedins.get(normLi)})`;
+      } else if (!isPersonRow) {
+        // Pure company entry (e.g. from company-level file)
+        if (normWs && seenWebsites.has(normWs)) {
+          matchedReason = `Website (${normWs}) already exists (${seenWebsites.get(normWs)})`;
+        } else if (normCo && seenCompanies.has(normCo)) {
+          matchedReason = `Company "${lead.company}" already exists (${seenCompanies.get(normCo)})`;
+        }
       }
     }
 

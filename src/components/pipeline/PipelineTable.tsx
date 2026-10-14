@@ -30,6 +30,7 @@ interface PipelineTableProps {
   onEditLinks: (guest: Guest) => void;
   totalFilteredCount: number;
   totalSetCount: number;
+  allGuests?: Guest[];
   // Pagination
   currentPage?: number;
   pageSize?: number;
@@ -62,6 +63,7 @@ export default function PipelineTable({
   onEditLinks,
   totalFilteredCount,
   totalSetCount,
+  allGuests,
   currentPage = 1,
   pageSize = 20,
   subTab = 'company',
@@ -79,6 +81,17 @@ export default function PipelineTable({
   const companyGroups: CompanyGroup[] = React.useMemo(() => {
     if (!canGroupCompanies || subTab !== 'company') return [];
 
+    const pool = allGuests || paginatedGuests;
+    const allPeopleByCompany = new Map<string, Guest[]>();
+    pool.forEach((g) => {
+      const coKey = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : '';
+      if (coKey) {
+        const list = allPeopleByCompany.get(coKey) || [];
+        list.push(g);
+        allPeopleByCompany.set(coKey, list);
+      }
+    });
+
     const map = new Map<string, Guest[]>();
     paginatedGuests.forEach((g) => {
       const key = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : `solo_${g.id}`;
@@ -88,20 +101,85 @@ export default function PipelineTable({
     });
 
     const groups: CompanyGroup[] = [];
-    map.forEach((peopleList, key) => {
-      const primaryLead = peopleList[0];
-      const companyName = primaryLead.company?.trim() || primaryLead.name || '—';
-      const industry =
-        primaryLead.raw_data?.industry ||
-        primaryLead.raw_data?.Industry ||
-        primaryLead.raw_data?.['Industry / Niche'] ||
-        primaryLead.raw_data?.Niche ||
-        primaryLead.raw_data?.niche ||
-        '—';
-      const website = primaryLead.website || peopleList.find((p) => p.website)?.website || '';
-      const youtube = primaryLead.youtube || peopleList.find((p) => p.youtube)?.youtube || '';
-      const linkedin = primaryLead.linkedin || peopleList.find((p) => p.linkedin)?.linkedin || '';
-      const pocName = primaryLead.name || peopleList.find((p) => p.name)?.name || '—';
+    map.forEach((companyRecords, key) => {
+      // Associated people include records in this group plus any people in pool with same company
+      const poolPeople = allPeopleByCompany.get(key) || [];
+      const peopleListMap = new Map<string, Guest>();
+      companyRecords.forEach((r) => peopleListMap.set(r.id, r));
+      poolPeople.forEach((r) => peopleListMap.set(r.id, r));
+      const peopleList = Array.from(peopleListMap.values());
+
+      // Find the primary company record (has company info, raw_data, website, or empty name)
+      const companyLead =
+        companyRecords.find(
+          (p) =>
+            (p.raw_data && ('company_name' in p.raw_data || 'company_industry' in p.raw_data)) ||
+            (p.company && (!p.name || p.name.trim().toLowerCase() === p.company.trim().toLowerCase()))
+        ) ||
+        companyRecords.find((p) => p.youtube || p.website || p.raw_data?.company_industry || p.raw_data?.industry) ||
+        companyRecords[0];
+
+      const primaryLead = companyLead || companyRecords[0];
+      const companyName = primaryLead.company?.trim() || companyRecords.find((p) => p.company?.trim())?.company?.trim() || '—';
+
+      // Find industry from raw_data of company lead or any record in the group
+      let industry = '—';
+      for (const p of peopleList) {
+        const ind =
+          p.raw_data?.company_industry ||
+          p.raw_data?.industry ||
+          p.raw_data?.Industry ||
+          p.raw_data?.['Industry / Niche'] ||
+          p.raw_data?.Niche ||
+          p.raw_data?.niche;
+        if (ind && ind.trim() && ind !== '—') {
+          industry = ind.trim();
+          break;
+        }
+      }
+
+      // Collect website: prefer company record, then any person record
+      const website =
+        primaryLead.website ||
+        peopleList.find((p) => p.website)?.website ||
+        primaryLead.raw_data?.company_website ||
+        peopleList.find((p) => p.raw_data?.company_website)?.raw_data?.company_website ||
+        '';
+
+      // Collect YouTube: prefer company record, then any person record
+      const youtube =
+        primaryLead.youtube ||
+        peopleList.find((p) => p.youtube)?.youtube ||
+        primaryLead.raw_data?.['YT Link'] ||
+        primaryLead.raw_data?.['yt link'] ||
+        peopleList.find((p) => p.raw_data?.['YT Link'])?.raw_data?.['YT Link'] ||
+        '';
+
+      // Collect LinkedIn: company LinkedIn if available in raw_data, otherwise company lead's LinkedIn, then any
+      const linkedin =
+        primaryLead.raw_data?.company_linkedin ||
+        peopleList.find((p) => p.raw_data?.company_linkedin)?.raw_data?.company_linkedin ||
+        primaryLead.linkedin ||
+        peopleList.find((p) => p.linkedin)?.linkedin ||
+        '';
+
+      // POC name: find an actual individual person associated with this company (where person name != company name)
+      const personLead = peopleList.find(
+        (p) =>
+          Boolean(p.name?.trim()) &&
+          Boolean(companyName?.trim()) &&
+          p.name.trim().toLowerCase() !== companyName.trim().toLowerCase() &&
+          Boolean(p.role?.trim())
+      ) || peopleList.find(
+        (p) =>
+          Boolean(p.name?.trim()) &&
+          Boolean(companyName?.trim()) &&
+          p.name.trim().toLowerCase() !== companyName.trim().toLowerCase()
+      );
+
+      const pocName = personLead?.name?.trim() || '';
+
+      // Notes: prefer company notes, or notes from any person
       const notes = primaryLead.notes || peopleList.find((p) => p.notes)?.notes || '';
 
       groups.push({

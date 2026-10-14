@@ -644,13 +644,64 @@ export async function updateReviewStatusAction(reviewId: string, status: ClientR
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
+      // 1. Update in portal_reviews if it's a valid UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reviewId);
+      if (isUuid) {
+        try {
+          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
+            .from('portal_reviews')
+            .update({ status })
+            .eq('id', reviewId);
+        } catch (e) {
+          console.warn('portal_reviews update in database skipped or not yet migrated:', e);
+        }
+      }
+
+      // 2. Also sync status in guests notes metadata across any guests storing this review
       try {
-        await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-          .from('portal_reviews')
-          .update({ status })
-          .eq('id', reviewId);
-      } catch (e) {
-        console.warn('portal_reviews update in database skipped or not yet migrated:', e);
+        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id, notes');
+
+        if (allGuests && Array.isArray(allGuests)) {
+          for (const g of allGuests) {
+            if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
+              const meta = extractGuestMetadata(g);
+              if (Array.isArray(meta.client_reviews)) {
+                let updated = false;
+                const newReviews = meta.client_reviews.map((r) => {
+                  if (r.id === reviewId) {
+                    updated = true;
+                    return { ...r, status };
+                  }
+                  return r;
+                });
+                if (updated) {
+                  const updatedNotes = injectGuestMetadata(
+                    meta.cleanNotes,
+                    meta.linkedin_status,
+                    meta.linkedin_touches,
+                    meta.pipeline_type,
+                    meta.potential,
+                    meta.raw_data,
+                    meta.yt_classification,
+                    meta.client_status,
+                    meta.client_services,
+                    meta.package_amount,
+                    meta.client_projects,
+                    newReviews
+                  );
+                  await (adminClient as unknown as SupabaseQueryable)
+                    .from('guests')
+                    .update({ notes: updatedNotes })
+                    .eq('id', g.id);
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('guest notes review status sync skipped:', err);
       }
     }
     return { success: true };
@@ -979,6 +1030,25 @@ export async function saveClientReviewAction(
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
+      // Resolve valid target guest
+      let resolvedGuestId: string | null = null;
+      const isValidUuid = (val: string) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+      if (clientId && isValidUuid(clientId)) {
+        resolvedGuestId = clientId;
+      } else {
+        // Fallback: look up first guest or matching client
+        const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id')
+          .limit(1)
+          .maybeSingle();
+        if (firstGuest && (firstGuest as { id: string }).id) {
+          resolvedGuestId = (firstGuest as { id: string }).id;
+        }
+      }
+
       // 1. Try portal_reviews table
       try {
         const payload: Record<string, unknown> = {
@@ -994,16 +1064,16 @@ export async function saveClientReviewAction(
             : newReview.feedbackNotes,
         };
 
-        if (reviewData.id && !reviewData.id.startsWith('rev-')) {
+        if (reviewData.id && isValidUuid(reviewData.id)) {
           await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
             .update(payload)
             .eq('id', reviewData.id);
-        } else {
+        } else if (resolvedGuestId) {
           await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
             .insert({
-              client_id: clientId,
+              client_id: resolvedGuestId,
               ...payload,
             });
         }
@@ -1013,43 +1083,17 @@ export async function saveClientReviewAction(
 
       // 2. Fallback to guest notes metadata so it ALWAYS persists across reloads
       try {
-        let guestTargetId = clientId;
-        if (!guestTargetId) {
-          const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
-            .from('guests')
-            .select('id')
-            .limit(1)
-            .maybeSingle();
-          if (firstGuest && (firstGuest as { id: string }).id) {
-            guestTargetId = (firstGuest as { id: string }).id;
-          }
-        }
-
-        if (guestTargetId) {
+        if (resolvedGuestId) {
           const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
             .from('guests')
-            .select('notes')
-            .eq('id', guestTargetId)
+            .select('*')
+            .eq('id', resolvedGuestId)
             .maybeSingle();
 
           if (guestRow) {
-            const rawNotes = (guestRow as { notes?: string }).notes || '';
-            let metaObj: Record<string, unknown> = {};
-            let cleanNotes = rawNotes;
-
-            if (rawNotes.includes('<!--__GR_META__:')) {
-              const startIdx = rawNotes.indexOf('<!--__GR_META__:');
-              const endIdx = rawNotes.indexOf('-->', startIdx);
-              if (startIdx !== -1 && endIdx !== -1) {
-                try {
-                  metaObj = JSON.parse(rawNotes.substring(startIdx + 16, endIdx));
-                  cleanNotes = (rawNotes.substring(0, startIdx) + rawNotes.substring(endIdx + 3)).replace(/^\n+/, '');
-                } catch {}
-              }
-            }
-
-            const existingReviews: ClientReviewItem[] = Array.isArray(metaObj.client_reviews)
-              ? [...(metaObj.client_reviews as ClientReviewItem[])]
+            const meta = extractGuestMetadata(guestRow);
+            const existingReviews: ClientReviewItem[] = Array.isArray(meta.client_reviews)
+              ? [...meta.client_reviews]
               : [];
 
             const existingIdx = existingReviews.findIndex((r) => r.id === newReview.id);
@@ -1059,13 +1103,25 @@ export async function saveClientReviewAction(
               existingReviews.unshift(newReview);
             }
 
-            metaObj.client_reviews = existingReviews;
-            const updatedNotes = `<!--__GR_META__:${JSON.stringify(metaObj)}-->\n${cleanNotes}`;
+            const updatedNotes = injectGuestMetadata(
+              meta.cleanNotes,
+              meta.linkedin_status,
+              meta.linkedin_touches,
+              meta.pipeline_type,
+              meta.potential,
+              meta.raw_data,
+              meta.yt_classification,
+              meta.client_status,
+              meta.client_services,
+              meta.package_amount,
+              meta.client_projects,
+              existingReviews
+            );
 
             await (adminClient as unknown as SupabaseQueryable)
               .from('guests')
               .update({ notes: updatedNotes })
-              .eq('id', guestTargetId);
+              .eq('id', resolvedGuestId);
           }
         }
       } catch (err) {
@@ -1094,13 +1150,56 @@ export async function deleteClientReviewAction(reviewId: string): Promise<{ succ
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
+      // 1. Delete from portal_reviews table if UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reviewId);
+      if (isUuid) {
+        try {
+          await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
+            .from('portal_reviews')
+            .delete()
+            .eq('id', reviewId);
+        } catch (err) {
+          console.warn('portal_reviews delete skipped/not migrated:', err);
+        }
+      }
+
+      // 2. Delete from guests metadata notes
       try {
-        await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-          .from('portal_reviews')
-          .delete()
-          .eq('id', reviewId);
+        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id, notes');
+
+        if (allGuests && Array.isArray(allGuests)) {
+          for (const g of allGuests) {
+            if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
+              const meta = extractGuestMetadata(g);
+              if (Array.isArray(meta.client_reviews)) {
+                const filtered = meta.client_reviews.filter((r) => r.id !== reviewId);
+                const updatedNotes = injectGuestMetadata(
+                  meta.cleanNotes,
+                  meta.linkedin_status,
+                  meta.linkedin_touches,
+                  meta.pipeline_type,
+                  meta.potential,
+                  meta.raw_data,
+                  meta.yt_classification,
+                  meta.client_status,
+                  meta.client_services,
+                  meta.package_amount,
+                  meta.client_projects,
+                  filtered
+                );
+                await (adminClient as unknown as SupabaseQueryable)
+                  .from('guests')
+                  .update({ notes: updatedNotes })
+                  .eq('id', g.id);
+                break;
+              }
+            }
+          }
+        }
       } catch (err) {
-        console.warn('portal_reviews delete skipped/not migrated:', err);
+        console.warn('portal_reviews delete metadata fallback error:', err);
       }
     }
     return { success: true };
@@ -1109,4 +1208,5 @@ export async function deleteClientReviewAction(reviewId: string): Promise<{ succ
     return { success: false, error: 'Failed to delete review item' };
   }
 }
+
 

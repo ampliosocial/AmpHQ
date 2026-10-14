@@ -197,8 +197,8 @@ export function ActiveClientsTableRow({
           title="View contacts for this company in People tab"
         >
           <FontAwesomeIcon icon={faAddressCard} className="w-3 h-3 text-[var(--color-primary)] flex-none" />
-          <span className="font-semibold truncate max-w-[110px]">{pocName || '1 Contact'}</span>
-          {peopleCount > 1 && (
+          <span className="font-semibold truncate max-w-[110px]">{pocName || 'No Contact'}</span>
+          {peopleCount > 1 && pocName && (
             <span className="text-[10px] px-1 py-0.2 rounded font-bold bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
               +{peopleCount - 1}
             </span>

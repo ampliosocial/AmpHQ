@@ -233,32 +233,52 @@ export function ClientLeadsTableRow({
 
           {/* POC */}
           <td className="py-2 px-1 sm:px-2 min-w-[120px]">
-            <div
-              className="font-medium-12 leading-tight truncate"
-              style={{
-                color: 'var(--text-secondary)',
-                maxWidth: 'clamp(90px, 10vw, 140px)',
-              }}
-              title={guest.name || '—'}
-            >
-              {guest.name || '—'}
-            </div>
+            {(() => {
+              const isPerson = Boolean(
+                guest.name &&
+                guest.name.trim() &&
+                (!guest.company || guest.name.trim().toLowerCase() !== guest.company.trim().toLowerCase())
+              );
+              const displayName = isPerson ? guest.name.trim() : '—';
+              return (
+                <div
+                  className="font-medium-12 leading-tight truncate"
+                  style={{
+                    color: 'var(--text-secondary)',
+                    maxWidth: 'clamp(90px, 10vw, 140px)',
+                  }}
+                  title={displayName}
+                >
+                  {displayName}
+                </div>
+              );
+            })()}
           </td>
         </>
       ) : (
         <>
           {/* POC */}
           <td className="py-2 px-1 sm:px-2 min-w-[120px]">
-            <div
-              className="font-medium-12 leading-tight truncate"
-              style={{
-                color: 'var(--text-secondary)',
-                maxWidth: 'clamp(90px, 10vw, 140px)',
-              }}
-              title={guest.name || '—'}
-            >
-              {guest.name || '—'}
-            </div>
+            {(() => {
+              const isPerson = Boolean(
+                guest.name &&
+                guest.name.trim() &&
+                (!guest.company || guest.name.trim().toLowerCase() !== guest.company.trim().toLowerCase())
+              );
+              const displayName = isPerson ? guest.name.trim() : '—';
+              return (
+                <div
+                  className="font-medium-12 leading-tight truncate"
+                  style={{
+                    color: 'var(--text-secondary)',
+                    maxWidth: 'clamp(90px, 10vw, 140px)',
+                  }}
+                  title={displayName}
+                >
+                  {displayName}
+                </div>
+              );
+            })()}
           </td>
 
           {/* Email */}

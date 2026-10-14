@@ -1,6 +1,7 @@
 import { Guest, LeadSet } from '@/types/crm';
 import {
   POTENTIAL_OPTIONS,
+  CLASSIFICATION_SELECT_OPTIONS,
   LEAD_STATUSES,
   EDITOR_LEAD_STATUSES,
   PIPELINE_TABS,
@@ -40,13 +41,15 @@ export function buildPipelineExportData({
   activeTab,
   currentUserName,
 }: BuildPipelineExportOptions): PipelineExportResult {
-  const candidateGuestsForHeaders = exportTargets.length > 0 ? exportTargets : allGuests;
-  const hasAnyRawData = candidateGuestsForHeaders.some((g) => g.raw_data && Object.keys(g.raw_data).length > 0);
+  const hasAnyRawData =
+    exportTargets.some((g) => g.raw_data && Object.keys(g.raw_data).length > 0) ||
+    allGuests.some((g) => g.raw_data && Object.keys(g.raw_data).length > 0);
 
-  // Collect all original headers from imported files (preserving exact order)
+  // Collect all original headers from imported files (preserving exact order from exportTargets first)
   const rawHeaders: string[] = [];
   if (hasAnyRawData) {
-    allGuests.forEach((g) => {
+    const orderedGuests = [...exportTargets, ...allGuests];
+    orderedGuests.forEach((g) => {
       if (g.raw_data) {
         Object.keys(g.raw_data).forEach((k) => {
           if (!rawHeaders.includes(k)) {
@@ -63,12 +66,18 @@ export function buildPipelineExportData({
 
   // 1. YouTube Sorting Pipeline Export
   if (isYtSorting) {
-    // Determine new calculated columns to append at the end
-    const newYtColumns = ['AI Tier', 'AI Verdict', 'Podcast Score', 'Classification Reasons', 'Potential'];
+    // Specific columns requested to append at the end:
+    // - Sub Count
+    // - Total Vid
+    // - Classification
+    // - Potential
+    // - Notes
+    const newYtColumns = ['Sub Count', 'Total Vid', 'Classification', 'Potential', 'Notes'];
 
-    // Filter out duplicate column names from rawHeaders if they already match
+    // Filter out duplicate column names from rawHeaders if they already match the appended columns
+    const appendedColNamesLower = new Set(newYtColumns.map((c) => c.toLowerCase()));
     const existingRawWithoutCalculated = rawHeaders.filter(
-      (h) => !['potential', 'ai tier', 'tier', 'ai verdict', 'verdict', 'podcast score', 'score', 'classification reasons', 'reasons'].includes(h.toLowerCase().trim())
+      (h) => !appendedColNamesLower.has(h.toLowerCase().trim())
     );
 
     const ytHeaders = hasAnyRawData
@@ -81,21 +90,42 @@ export function buildPipelineExportData({
       const ytClass = g.yt_classification;
 
       return ytHeaders.map((colHeader) => {
-        // Appended CRM Columns
-        if (colHeader === 'Potential' || colHeader.toLowerCase() === 'potential') {
+        // Appended Columns:
+        if (colHeader === 'Sub Count') {
+          if (ytClass?.subscribers !== undefined && ytClass?.subscribers !== null) {
+            return ytClass.subscribers;
+          }
+          return '';
+        }
+
+        if (colHeader === 'Total Vid') {
+          const longCount = ytClass?.longVideoCount ?? ytClass?.longCount;
+          const shortCount = ytClass?.shortVideoCount ?? ytClass?.shortCount;
+          const totalVids = ytClass?.videoCount ?? ytClass?.totalVideos;
+
+          if (longCount !== undefined || shortCount !== undefined) {
+            const l = longCount ?? 0;
+            const s = shortCount ?? 0;
+            return `${l}L • ${s}S`;
+          }
+          if (totalVids !== undefined && totalVids !== null && totalVids > 0) {
+            return totalVids;
+          }
+          return '';
+        }
+
+        if (colHeader === 'Classification') {
+          if (!ytClass?.tier) return 'Unclassified';
+          const classOption = CLASSIFICATION_SELECT_OPTIONS.find((c) => c.value === ytClass.tier);
+          return classOption?.label || `Tier ${ytClass.tier}`;
+        }
+
+        if (colHeader === 'Potential') {
           return potLabel;
         }
-        if (colHeader === 'AI Tier') {
-          return ytClass?.tier ? `Tier ${ytClass.tier}` : ytClass ? 'Other' : 'Unclassified';
-        }
-        if (colHeader === 'AI Verdict') {
-          return ytClass?.verdict || '';
-        }
-        if (colHeader === 'Podcast Score') {
-          return ytClass?.score !== undefined ? ytClass.score : '';
-        }
-        if (colHeader === 'Classification Reasons') {
-          return ytClass?.reasons || '';
+
+        if (colHeader === 'Notes') {
+          return g.notes || '';
         }
 
         // Original imported raw_data columns

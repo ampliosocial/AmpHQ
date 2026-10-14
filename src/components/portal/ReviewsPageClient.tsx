@@ -32,9 +32,9 @@ interface ReviewsPageClientProps {
   companyName: string;
   clientId?: string;
   canManage?: boolean;
-  onAddReview?: (review: Partial<ClientReviewItem>) => Promise<void>;
-  onEditReview?: (review: Partial<ClientReviewItem>) => Promise<void>;
-  onDeleteReview?: (reviewId: string) => Promise<void>;
+  onAddReview?: (review: Partial<ClientReviewItem>) => Promise<{ success: boolean; review?: ClientReviewItem; error?: string } | void>;
+  onEditReview?: (review: Partial<ClientReviewItem>) => Promise<{ success: boolean; review?: ClientReviewItem; error?: string } | void>;
+  onDeleteReview?: (reviewId: string) => Promise<{ success: boolean; error?: string } | void>;
 }
 
 interface CommentRow {
@@ -105,6 +105,7 @@ export function getDriveEmbedInfo(url?: string): {
 export default function ReviewsPageClient({
   initialReviews,
   companyName,
+  clientId,
   canManage = false,
   onAddReview,
   onEditReview,
@@ -160,27 +161,33 @@ export default function ReviewsPageClient({
 
   const handleSaveModal = async (data: Partial<ClientReviewItem>) => {
     if (editingReview && onEditReview) {
-      await onEditReview(data);
+      const res = await onEditReview(data);
+      const updatedReview = (res && typeof res === 'object' && res.review)
+        ? res.review
+        : ({ ...editingReview, ...data } as ClientReviewItem);
+
       setReviews((prev) =>
-        prev.map((r) => (r.id === editingReview.id ? ({ ...r, ...data } as ClientReviewItem) : r))
+        prev.map((r) => (r.id === editingReview.id ? updatedReview : r))
       );
       setActionSuccess('Review cut updated.');
     } else if (onAddReview) {
-      await onAddReview(data);
-      const newReview: ClientReviewItem = {
-        id: data.id || `rev-${Date.now()}`,
-        title: data.title || '',
-        version: data.version || 'v1.0',
-        project: data.project || 'Active Project',
-        submittedDate: data.submittedDate || new Date().toISOString().slice(0, 10),
-        duration: data.duration || '',
-        status: data.status || 'pending_review',
-        videoUrl: data.videoUrl || '',
-        thumbnailUrl: data.thumbnailUrl || '',
-        deliverableLinks: data.deliverableLinks || [],
-        feedbackNotes: [],
-      };
-      setReviews((prev) => [newReview, ...prev]);
+      const res = await onAddReview(data);
+      const newReview: ClientReviewItem = (res && typeof res === 'object' && res.review)
+        ? res.review
+        : {
+            id: data.id || `rev-${Date.now()}`,
+            title: data.title || '',
+            version: data.version || 'v1.0',
+            project: data.project || 'Active Project',
+            submittedDate: data.submittedDate || new Date().toISOString().slice(0, 10),
+            duration: data.duration || '',
+            status: data.status || 'pending_review',
+            videoUrl: data.videoUrl || '',
+            thumbnailUrl: data.thumbnailUrl || '',
+            deliverableLinks: data.deliverableLinks || [],
+            feedbackNotes: [],
+          };
+      setReviews((prev) => [newReview, ...prev.filter((r) => r.id !== newReview.id)]);
       setSelectedReviewId(newReview.id);
       setActiveLinkIndex(0);
       setActionSuccess('New review cut added.');
@@ -244,9 +251,11 @@ export default function ReviewsPageClient({
     );
   };
 
-  const handleAddComment = (id: string) => {
+  const handleAddComment = async (id: string) => {
     const validRows = commentRows.filter((r) => r.text.trim().length > 0);
     if (validRows.length === 0) return;
+
+    let targetUpdatedReview: ClientReviewItem | null = null;
 
     setReviews((prev) =>
       prev.map((item) => {
@@ -261,15 +270,35 @@ export default function ReviewsPageClient({
               createdAt: 'Just now',
             })),
           ];
-          return {
+          const updated = {
             ...item,
             feedbackNotes: newNotes,
           };
+          targetUpdatedReview = updated;
+          return updated;
         }
         return item;
       })
     );
     setCommentIdSeed((prev) => prev + 1);
+
+    // Persist to server
+    if (targetUpdatedReview) {
+      if (onEditReview) {
+        try {
+          await onEditReview(targetUpdatedReview);
+        } catch (err) {
+          console.warn('Failed to persist review comment to server:', err);
+        }
+      } else {
+        try {
+          const { saveClientReviewAction } = await import('@/actions/portal');
+          await saveClientReviewAction(clientId || '', targetUpdatedReview);
+        } catch (err) {
+          console.warn('Direct comment persist failed:', err);
+        }
+      }
+    }
 
     setCommentRows([{ id: '1', timestamp: '', text: '' }]);
     setShowCommentBox(false);

@@ -92,6 +92,7 @@ export async function getPipelineInitialDataAction(
       yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
+      raw_data: meta.raw_data,
       notes: meta.cleanNotes,
       touches: Array.isArray(g.touches) ? (g.touches as string[]) : [],
     };

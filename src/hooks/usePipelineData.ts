@@ -981,6 +981,73 @@ export function usePipelineData({
     }
   };
 
+  const importPOCsFromFile = async (
+    file: File,
+    overrideSetInfo?: { setId: string; setName: string; setNumber?: number | null }
+  ) => {
+    setLoadingOperation({
+      type: 'import',
+      message: `Reading and parsing POCs from ${file.name}...`,
+    });
+
+    try {
+      const { parseLeadFile } = await import('@/lib/importers/leadFileImporter');
+      const { leads: parsedLeads } = await parseLeadFile(file, {
+        pipelineType,
+        isPocImport: true,
+      });
+
+      if (parsedLeads.length === 0) {
+        showAlert('Import Warning', 'No valid POCs found in the selected file.');
+        return;
+      }
+
+      const activeSet = sets.find((s) => s.id === selectedSetId);
+      const setInfo = overrideSetInfo
+        ? { ...overrideSetInfo, setNumber: overrideSetInfo.setNumber ?? undefined }
+        : activeSet
+          ? { setId: activeSet.id, setName: activeSet.set_name, setNumber: activeSet.set_number ?? undefined }
+          : undefined;
+
+      // Duplicate detection
+      const { hasDuplicates, duplicateLeads, nonDuplicateLeads } = detectDuplicateLeads(
+        parsedLeads,
+        guests,
+        pipelineType
+      );
+
+      if (hasDuplicates) {
+        setLoadingOperation(null);
+        setDuplicateModalConfig({
+          isOpen: true,
+          duplicates: duplicateLeads,
+          totalLeadsCount: parsedLeads.length,
+          onConfirmYes: () => {
+            executeImport(parsedLeads, setInfo);
+            showToast(`Imported all ${parsedLeads.length} POCs (including ${duplicateLeads.length} duplicate${duplicateLeads.length === 1 ? '' : 's'}).`, 'info');
+          },
+          onConfirmNo: () => {
+            if (nonDuplicateLeads.length === 0) {
+              showToast('All rows in the file were duplicates and have been skipped.', 'info');
+            } else {
+              executeImport(nonDuplicateLeads, setInfo);
+              showToast(`Skipped ${duplicateLeads.length} duplicate(s). Imported ${nonDuplicateLeads.length} unique POC(s).`, 'success');
+            }
+          },
+          onCancel: () => {
+            setLoadingOperation(null);
+          },
+        });
+        return;
+      }
+
+      await executeImport(parsedLeads, setInfo);
+    } catch (err: unknown) {
+      showAlert('Import Error', (err as Error)?.message || 'Failed to parse file.');
+      setLoadingOperation(null);
+    }
+  };
+
   const handleCreateSet = async (setName: string, creatorName?: string, file?: File) => {
     setLoadingOperation({
       type: 'create_set',
@@ -1219,6 +1286,7 @@ export function usePipelineData({
     isAllFilteredSelected,
     isSomeFilteredSelected,
     importLeadsFromFile,
+    importPOCsFromFile,
     handleExportExcel,
     handleExportCSV,
     metrics,

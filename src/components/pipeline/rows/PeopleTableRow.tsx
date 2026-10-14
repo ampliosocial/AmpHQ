@@ -95,17 +95,27 @@ function PeopleTableRowComponent({
         </div>
       </td>
 
-      {/* 2. Name */}
+      {/* 2. Name (Strictly for actual people; company name is never considered a person name) */}
       <td className="py-2 px-1 sm:px-2">
-        <div
-          className="font-medium-12 text-[var(--text-primary)] leading-tight truncate"
-          style={{
-            maxWidth: 'clamp(100px, 12vw, 150px)',
-          }}
-          title={guest.name}
-        >
-          {guest.name || '—'}
-        </div>
+        {(() => {
+          const isPersonName = Boolean(
+            guest.name &&
+            guest.name.trim() &&
+            (!guest.company || guest.name.trim().toLowerCase() !== guest.company.trim().toLowerCase())
+          );
+          const displayName = isPersonName ? guest.name.trim() : '—';
+          return (
+            <div
+              className="font-medium-12 text-[var(--text-primary)] leading-tight truncate"
+              style={{
+                maxWidth: 'clamp(100px, 12vw, 150px)',
+              }}
+              title={displayName}
+            >
+              {displayName}
+            </div>
+          );
+        })()}
       </td>
 
       {/* 3. Designation */}

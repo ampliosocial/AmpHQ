@@ -359,27 +359,40 @@ function CompanyTableRowComponent({
       {/* 8. Action (POC button + Edit button + Delete button) */}
       <td className="py-2 px-1 sm:px-2 text-right w-[80px] min-w-[80px]">
         <div className="flex items-center justify-end gap-1">
-          {/* POC Button */}
-          <button
-            type="button"
-            onClick={() => onViewCompanyPeople && onViewCompanyPeople(companyName)}
-            className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer relative group"
-            title={`View people for ${companyName} (${people.length} person/people)`}
-          >
-            <FontAwesomeIcon icon={faAddressCard} className="w-3.5 h-3.5" />
-            {people.length > 1 && (
-              <span
-                className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center border"
-                style={{
-                  backgroundColor: 'var(--color-primary)',
-                  borderColor: 'var(--color-button-text)',
-                  color: 'var(--color-button-text)',
-                }}
+          {/* POC Button (Only rendered when actual individual people are linked to this company) */}
+          {(() => {
+            const coLower = (companyName || '').trim().toLowerCase();
+            const actualPeopleCount = people.filter((p) => {
+              const pName = (p.name || '').trim().toLowerCase();
+              const pCo = (p.company || '').trim().toLowerCase();
+              // A POC MUST have a real person name that is not empty and not equal to the company name
+              const hasDistinctPersonName = Boolean(pName && pName !== coLower && (!pCo || pName !== pCo));
+              return hasDistinctPersonName;
+            }).length;
+
+            if (actualPeopleCount === 0) return null;
+
+            return (
+              <button
+                type="button"
+                onClick={() => onViewCompanyPeople && onViewCompanyPeople(companyName)}
+                className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer relative group"
+                title={`View people for ${companyName} (${actualPeopleCount} person/people)`}
               >
-                {people.length}
-              </span>
-            )}
-          </button>
+                <FontAwesomeIcon icon={faAddressCard} className="w-3.5 h-3.5" />
+                <span
+                  className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center border"
+                  style={{
+                    backgroundColor: 'var(--color-primary)',
+                    borderColor: 'var(--color-button-text)',
+                    color: 'var(--color-button-text)',
+                  }}
+                >
+                  {actualPeopleCount}
+                </span>
+              </button>
+            );
+          })()}
 
           {/* Edit Button */}
           {canManageLeads && onEditLead && (

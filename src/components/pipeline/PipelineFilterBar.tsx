@@ -8,6 +8,8 @@ import {
   faMagnifyingGlass,
   faChevronLeft,
   faChevronRight,
+  faUserPlus,
+  faArrowRightToBracket,
 } from '@fortawesome/free-solid-svg-icons';
 import { Guest } from '@/types/crm';
 
@@ -38,6 +40,11 @@ interface PipelineFilterBarProps {
   onSubTabChange?: (subTab: 'company' | 'people') => void;
   companyCount?: number;
   peopleCount?: number;
+  focusedCompany?: string;
+  onClearFocusedCompany?: () => void;
+  onImportPOCs?: (file: File) => void;
+  onMoveToLeads?: () => void;
+  canManageLeads?: boolean;
 }
 
 export default function PipelineFilterBar({
@@ -66,8 +73,22 @@ export default function PipelineFilterBar({
   onSubTabChange,
   companyCount,
   peopleCount,
+  focusedCompany,
+  onClearFocusedCompany,
+  onImportPOCs,
+  onMoveToLeads,
+  canManageLeads = true,
 }: PipelineFilterBarProps) {
   const showSubTabs = !isYtSorting;
+  const pocFileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handlePocFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && onImportPOCs) {
+      onImportPOCs(file);
+    }
+    e.target.value = '';
+  };
 
   return (
     <div
@@ -289,7 +310,7 @@ export default function PipelineFilterBar({
           style={{
             backgroundColor: 'var(--bg-app)',
             borderColor: 'var(--border-subtle)',
-            width: 'clamp(120px, 10vw, 160px)',
+            width: 'clamp(120px, 12vw, 180px)',
           }}
         >
           <FontAwesomeIcon
@@ -302,9 +323,64 @@ export default function PipelineFilterBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search leads..."
-            className="bg-transparent text-[11px] focus:outline-none w-full text-[var(--text-primary)]"
+            className="bg-transparent text-[11px] focus:outline-none w-full text-[var(--text-primary)] min-w-0"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors ml-1 p-0.5 cursor-pointer flex-none"
+              title="Clear search"
+            >
+              ✕
+            </button>
+          )}
         </div>
+
+        {/* Move to Leads Button (Shown on YT Sorting page beside search bar) */}
+        {isYtSorting && onMoveToLeads && canManageLeads && (
+          <button
+            type="button"
+            onClick={onMoveToLeads}
+            className="h-7 px-2.5 flex items-center gap-1.5 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-colors flex-shrink-0 cursor-pointer shadow-xs border"
+            style={{
+              backgroundColor: 'var(--color-primary)',
+              color: 'var(--color-button-text)',
+              borderColor: 'var(--color-primary)',
+            }}
+            title="Move selected rows or all rows from this view to Lead Pipeline in a new Set"
+          >
+            <FontAwesomeIcon icon={faArrowRightToBracket} className="w-2.5 h-2.5" />
+            <span>Move to Leads</span>
+          </button>
+        )}
+
+        {/* Add POCs Button (Only shown in outreach/lead pipelines when handler provided) */}
+        {showSubTabs && onImportPOCs && canManageLeads && (
+          <>
+            <input
+              type="file"
+              ref={pocFileInputRef}
+              onChange={handlePocFileSelected}
+              accept=".csv,.xlsx,.xls"
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => pocFileInputRef.current?.click()}
+              className="h-7 px-2.5 flex items-center gap-1.5 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-colors flex-shrink-0 cursor-pointer shadow-xs border"
+              style={{
+                backgroundColor: 'var(--color-primary)',
+                color: 'var(--color-button-text)',
+                borderColor: 'var(--color-primary)',
+              }}
+              title="Import POCs/People for companies in this set"
+            >
+              <FontAwesomeIcon icon={faUserPlus} className="w-2.5 h-2.5" />
+              <span>Add POCs</span>
+            </button>
+          </>
+        )}
 
         {/* Potential Select for YT Sorting */}
         {isYtSorting && (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { LEAD_STATUSES } from '@/lib/constants';
 import { usePipelineData } from '@/hooks/usePipelineData';
@@ -91,6 +91,7 @@ export default function LeadPipelineView({
     isAllFilteredSelected,
     isSomeFilteredSelected,
     importLeadsFromFile,
+    importPOCsFromFile,
     handleExportExcel,
     handleExportCSV,
     metrics,
@@ -113,19 +114,33 @@ export default function LeadPipelineView({
 
   // Sub-tab view state: 'company' | 'people'
   const [subTab, setSubTab] = useState<'company' | 'people'>('company');
+  // Dedicated company filter for POC drill-down (does not pollute search bar)
+  const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
+
+  // Helper to determine if a guest record is an actual individual person (POC)
+  // A person record MUST have a real person name that is not empty and not equal to the company name
+  const isPersonLead = useCallback((g: Guest) => {
+    const coLower = (g.company || '').trim().toLowerCase();
+    const nameLower = (g.name || '').trim().toLowerCase();
+    return Boolean(nameLower && nameLower !== coLower);
+  }, []);
 
   // Compute distinct company counts and people count within filtered scope
   const { distinctCompanyCount, peopleCount } = useMemo(() => {
     const companies = new Set<string>();
+    let personTotal = 0;
     filteredGuests.forEach((g) => {
       const key = g.company?.trim() ? g.company.trim().toLowerCase() : `solo_${g.id}`;
       companies.add(key);
+      if (isPersonLead(g)) {
+        personTotal += 1;
+      }
     });
     return {
       distinctCompanyCount: companies.size,
-      peopleCount: filteredGuests.length,
+      peopleCount: personTotal,
     };
-  }, [filteredGuests]);
+  }, [filteredGuests, isPersonLead]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
@@ -208,13 +223,44 @@ export default function LeadPipelineView({
     }
   };
 
-  // Handle clicking POC button on a company: switch to People tab & filter by company name
+  // Handle switching sub-tabs: clicking People tab directly shows all people (clears company focus)
+  const handleSubTabChange = (newSubTab: 'company' | 'people') => {
+    if (newSubTab === 'people') {
+      setFocusedCompany(null);
+    }
+    setSubTab(newSubTab);
+  };
+
+  // Handle clicking POC button on a company: switch to People tab showing ONLY that company's people (no search bar text)
   const handleViewCompanyPeople = (companyName: string) => {
     if (companyName && companyName !== '—') {
-      setSearchQuery(companyName);
+      setFocusedCompany(companyName);
+    } else {
+      setFocusedCompany(null);
     }
     setSubTab('people');
   };
+
+  // Compute guests to display based on active subTab and optional focusedCompany
+  const displayedGuests = useMemo(() => {
+    if (subTab === 'people') {
+      // People tab should ONLY display actual individual people, never pure company records
+      const allPeople = filteredGuests.filter(isPersonLead);
+      if (focusedCompany) {
+        const matchCo = focusedCompany.trim().toLowerCase();
+        return allPeople.filter((g) => {
+          const co = (g.company || '').trim().toLowerCase();
+          return co === matchCo;
+        });
+      }
+      return allPeople;
+    }
+
+    // Company tab: strictly show company records (exclude imported POC people records so company table and its rows NEVER change!)
+    const companyLeads = filteredGuests.filter((g) => !isPersonLead(g));
+    const startIndex = (currentPage - 1) * pageSize;
+    return companyLeads.slice(startIndex, startIndex + pageSize);
+  }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
 
   return (
     <div className="space-y-4 w-full min-w-0 relative">
@@ -289,9 +335,13 @@ export default function LeadPipelineView({
         onPrevPage={() => setCurrentPage((p) => Math.max(1, p - 1))}
         onNextPage={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
         subTab={subTab}
-        onSubTabChange={setSubTab}
+        onSubTabChange={handleSubTabChange}
         companyCount={distinctCompanyCount}
         peopleCount={peopleCount}
+        focusedCompany={focusedCompany || undefined}
+        onClearFocusedCompany={() => setFocusedCompany(null)}
+        onImportPOCs={(file) => importPOCsFromFile(file)}
+        canManageLeads={canManageLeads}
       />
 
       {/* Interactive Table */}
@@ -301,7 +351,8 @@ export default function LeadPipelineView({
         isReadOnlyEditorTable={isReadOnlyEditorTable}
         canManageLeads={canManageLeads}
         canEditLead={canEditLead}
-        paginatedGuests={paginatedGuests}
+        paginatedGuests={displayedGuests}
+        allGuests={filteredGuests}
         selectedIds={selectedIds}
         isAllFilteredSelected={isAllFilteredSelected}
         isSomeFilteredSelected={isSomeFilteredSelected}
@@ -314,12 +365,12 @@ export default function LeadPipelineView({
         onEditNotes={setEditingNotesLead}
         onEditLinks={setEditingLinksLead}
         onEditLead={setEditingLead}
-        totalFilteredCount={paginatedGuests.length}
+        totalFilteredCount={displayedGuests.length}
         totalSetCount={metrics.total}
         currentPage={currentPage}
         pageSize={pageSize}
         subTab={subTab}
-        onSwitchSubTab={setSubTab}
+        onSwitchSubTab={handleSubTabChange}
         onSelectCompanyGroup={handleSelectCompanyGroup}
         onViewCompanyPeople={handleViewCompanyPeople}
       />

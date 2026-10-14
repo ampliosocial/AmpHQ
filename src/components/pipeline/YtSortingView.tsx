@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { usePipelineData } from '@/hooks/usePipelineData';
+import { createLeadSetAction } from '@/actions/sets';
+import { bulkUpdateGuestsAction } from '@/actions/leads';
 import dynamic from 'next/dynamic';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
@@ -39,6 +42,7 @@ export default function YtSortingView({
   currentUserId,
   initialSetId,
 }: YtSortingViewProps) {
+  const router = useRouter();
   const {
     guests,
     setGuests,
@@ -58,11 +62,14 @@ export default function YtSortingView({
     setCurrentPage,
     totalPages,
     pageSize,
+    filteredGuests,
     paginatedGuests,
     nextSetNumber,
     loadingOperation,
+    setLoadingOperation,
     toast,
     dismissToast,
+    showToast,
     confirmModalConfig,
     setConfirmModalConfig,
     duplicateModalConfig,
@@ -100,6 +107,7 @@ export default function YtSortingView({
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCreateSetModalOpen, setIsCreateSetModalOpen] = useState(false);
+  const [isMoveToLeadsModalOpen, setIsMoveToLeadsModalOpen] = useState(false);
   const [isSetDetailsModalOpen, setIsSetDetailsModalOpen] = useState(false);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
   const [editingLead, setEditingLead] = useState<Guest | null>(null);
@@ -292,6 +300,84 @@ export default function YtSortingView({
     setIsClassifying(false);
   };
 
+  const handleOpenMoveToLeads = () => {
+    // If rows are selected, move those selected rows. Otherwise, move all rows matching the current view/tab.
+    const targetLeads = selectedIds.length > 0
+      ? guests.filter((g) => selectedIds.includes(g.id))
+      : filteredGuests;
+
+    if (targetLeads.length === 0) {
+      showToast('No leads available in the current view to move.', 'info');
+      return;
+    }
+
+    setIsMoveToLeadsModalOpen(true);
+  };
+
+  const handleConfirmMoveToLeads = async (
+    setName: string,
+    creatorNameInput?: string,
+    _file?: File
+  ) => {
+    const targetLeads = selectedIds.length > 0
+      ? guests.filter((g) => selectedIds.includes(g.id))
+      : filteredGuests;
+
+    if (targetLeads.length === 0) {
+      showToast('No leads selected or found to move.', 'info');
+      setIsMoveToLeadsModalOpen(false);
+      return;
+    }
+
+    setLoadingOperation({
+      type: 'create_set',
+      message: 'Moving leads to Lead Pipeline...',
+    });
+    try {
+      // 1. Create a new set in the Lead Pipeline (pipelineType: 'lead')
+      const setRes = await createLeadSetAction(
+        setName.trim(),
+        creatorNameInput || currentUserName,
+        undefined,
+        'lead'
+      );
+
+      if (!setRes.success || !setRes.data) {
+        throw new Error(setRes.error || 'Failed to create new Set in Lead Pipeline');
+      }
+
+      const newSet = setRes.data;
+      const targetIds = targetLeads.map((g) => g.id);
+
+      // 2. Bulk update these leads: move pipeline_type to 'lead' and assign them to the new Set
+      const updateRes = await bulkUpdateGuestsAction(targetIds, {
+        pipeline_type: 'lead',
+        set_id: newSet.id,
+        set_name: newSet.set_name,
+        set_number: newSet.set_number,
+      });
+
+      if (!updateRes.success) {
+        throw new Error(updateRes.error || 'Failed to move leads to Lead Pipeline');
+      }
+
+      // 3. Remove moved leads from current YT sorting local state & clear selection
+      setGuests((prev) => prev.filter((g) => !targetIds.includes(g.id)));
+      handleClearSelection();
+      setIsMoveToLeadsModalOpen(false);
+
+      showToast(`Successfully moved ${targetIds.length} lead${targetIds.length === 1 ? '' : 's'} to "${newSet.set_name}" in Lead Pipeline!`, 'success');
+
+      // 4. Redirect to Lead Pipeline page with the new set selected
+      router.push(`/pipeline?set=${newSet.id}`);
+    } catch (err: unknown) {
+      console.error('Error moving leads to Lead Pipeline:', err);
+      showAlert('Move Failed', (err as Error)?.message || 'Could not move leads to Lead Pipeline.');
+    } finally {
+      setLoadingOperation(null);
+    }
+  };
+
   return (
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
@@ -373,6 +459,7 @@ export default function YtSortingView({
         totalPages={totalPages}
         onPrevPage={() => setCurrentPage((p) => Math.max(1, p - 1))}
         onNextPage={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+        onMoveToLeads={handleOpenMoveToLeads}
       />
 
       {/* Table: Shows ONLY Company, Socials, Potential, Notes, Actions */}
@@ -435,6 +522,23 @@ export default function YtSortingView({
         creatorName={currentUserName}
         onClose={() => setIsCreateSetModalOpen(false)}
         onSubmit={handleCreateSet}
+      />
+
+      {/* Move to Leads - New Set Modal */}
+      <CreateSetModal
+        isOpen={isMoveToLeadsModalOpen}
+        nextSetNumber={nextSetNumber}
+        creatorName={currentUserName}
+        title="Move to Lead Pipeline"
+        subtitle={`Create a new Set for ${
+          selectedIds.length > 0
+            ? `${selectedIds.length} selected lead${selectedIds.length === 1 ? '' : 's'}`
+            : `${filteredGuests.length} lead${filteredGuests.length === 1 ? '' : 's'} from current view`
+        }`}
+        hideFileUpload={true}
+        submitLabel="Move to Leads"
+        onClose={() => setIsMoveToLeadsModalOpen(false)}
+        onSubmit={handleConfirmMoveToLeads}
       />
 
       {/* Set Details Modal */}

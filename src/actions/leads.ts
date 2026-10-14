@@ -55,6 +55,7 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' = 'lea
       yt_classification: meta.yt_classification,
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
+      raw_data: meta.raw_data,
       notes: meta.cleanNotes,
       touches: Array.isArray(g.touches) ? (g.touches as string[]) : [],
     };
@@ -642,7 +643,7 @@ export async function bulkImportGuestsAction(
       set_id: setInfo?.setId || g.set_id || null,
       set_name: setInfo?.setName || g.set_name || '',
       set_number: setInfo?.setNumber ?? g.set_number ?? null,
-      name: g.name || 'Unnamed Guest',
+      name: g.name ? String(g.name).trim() : '',
       company: g.company || '',
       website: g.website || '',
       youtube: g.youtube || '',
