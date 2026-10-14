@@ -218,7 +218,7 @@ export async function fetchChannelData(
     pageToken = plRes.nextPageToken;
   }
 
-  let rawVideos: RawVideoItem[] = [];
+  const rawVideos: RawVideoItem[] = [];
   if (allVideoIds.length > 0) {
     interface VideosResponse {
       items?: Array<{

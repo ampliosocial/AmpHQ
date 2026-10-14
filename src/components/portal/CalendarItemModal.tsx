@@ -15,15 +15,14 @@ interface CalendarItemModalProps {
   availableFiles?: ClientFileItem[];
 }
 
-export default function CalendarItemModal({
-  isOpen,
+function CalendarItemForm({
   onClose,
   onSave,
   initialItem,
   defaultDate,
   defaultTime,
   availableFiles = [],
-}: CalendarItemModalProps) {
+}: Omit<CalendarItemModalProps, 'isOpen'>) {
   const [title, setTitle] = useState(initialItem?.title || '');
   const [publishTime, setPublishTime] = useState(initialItem?.publishTime || defaultTime || '12:00');
   const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
@@ -31,19 +30,6 @@ export default function CalendarItemModal({
   const [selectedFileId, setSelectedFileId] = useState(initialItem?.fileId || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setTitle(initialItem?.title || '');
-      setPublishTime(initialItem?.publishTime || defaultTime || '12:00');
-      setPlatform(initialItem?.platform || 'youtube');
-      setContentType(initialItem?.contentType || 'Long Form');
-      setSelectedFileId(initialItem?.fileId || '');
-      setError('');
-    }
-  }, [isOpen, initialItem, defaultTime]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,3 +211,11 @@ export default function CalendarItemModal({
     </div>
   );
 }
+
+export default function CalendarItemModal(props: CalendarItemModalProps) {
+  if (!props.isOpen) return null;
+  // Key forces fresh component instance whenever opened or switching item/defaultDate, resetting state purely without useEffect setState
+  const formKey = `${props.initialItem?.id || 'new'}-${props.defaultDate || ''}-${props.defaultTime || ''}`;
+  return <CalendarItemForm key={formKey} {...props} />;
+}
+

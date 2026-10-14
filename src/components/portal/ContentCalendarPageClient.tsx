@@ -16,9 +16,6 @@ import {
   faPlus,
   faPenToSquare,
   faTrash,
-  faCalendarDays,
-  faClock,
-  faGlobe,
   faArrowLeft,
   faGripVertical,
 } from '@fortawesome/free-solid-svg-icons';
@@ -99,7 +96,7 @@ export default function ContentCalendarPageClient({
 
       return () => clearTimeout(timer);
     }
-  }, [viewMode, selectedDate]);
+  }, [viewMode, selectedDate, now]);
 
   // Handle Drag & Drop move
   const handleItemDropOnDay = async (targetDateString: string) => {
@@ -831,7 +828,7 @@ export default function ContentCalendarPageClient({
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
                   <span
                     className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
                     style={{
@@ -842,6 +839,14 @@ export default function ContentCalendarPageClient({
                     <FontAwesomeIcon icon={getPlatformMeta(activeItem.platform).icon} className="w-2.5 h-2.5" />
                     {getPlatformMeta(activeItem.platform).label}
                   </span>
+                  {(() => {
+                    const statusMeta = getStatusBadge(activeItem.status);
+                    return (
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${statusMeta.bg} ${statusMeta.text}`}>
+                        {statusMeta.label}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <h3 className="font-extrabold text-base text-[var(--text-primary)]">
                   {activeItem.title}

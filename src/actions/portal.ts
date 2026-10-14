@@ -695,9 +695,8 @@ export async function saveClientProjectAction(
       });
 
       try {
-        let dbSaved = false;
         if (projectData.id && !projectData.id.startsWith('proj-')) {
-          const res = await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<{ error: unknown }> } } })
+          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<{ error: unknown }> } } })
             .from('portal_projects')
             .update({
               title: newProject.title,
@@ -711,9 +710,8 @@ export async function saveClientProjectAction(
               updated_at: new Date().toISOString(),
             })
             .eq('id', projectData.id);
-          if (!res.error) dbSaved = true;
         } else {
-          const res = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<{ error: unknown }> } })
+          await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<{ error: unknown }> } })
             .from('portal_projects')
             .insert({
               client_id: clientId,
@@ -726,7 +724,6 @@ export async function saveClientProjectAction(
               current_milestone: newProject.currentMilestone,
               description: newProject.description,
             });
-          if (!res.error) dbSaved = true;
         }
 
         // Always also persist in guest notes metadata for robust cross-reload persistence
@@ -983,7 +980,6 @@ export async function saveClientReviewAction(
       });
 
       // 1. Try portal_reviews table
-      let dbSaved = false;
       try {
         const payload: Record<string, unknown> = {
           title: newReview.title,
@@ -999,19 +995,17 @@ export async function saveClientReviewAction(
         };
 
         if (reviewData.id && !reviewData.id.startsWith('rev-')) {
-          const { error } = await (adminClient as unknown as SupabaseQueryable)
+          await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
             .update(payload)
             .eq('id', reviewData.id);
-          if (!error) dbSaved = true;
         } else {
-          const { error } = await (adminClient as unknown as SupabaseQueryable)
+          await (adminClient as unknown as SupabaseQueryable)
             .from('portal_reviews')
             .insert({
               client_id: clientId,
               ...payload,
             });
-          if (!error) dbSaved = true;
         }
       } catch (err) {
         console.warn('portal_reviews save skipped/not migrated:', err);

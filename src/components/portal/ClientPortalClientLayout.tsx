@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import ClientPortalSidebar from '@/components/portal/ClientPortalSidebar';
 import ClientPortalNavbar from '@/components/portal/ClientPortalNavbar';
 import { PortalCountsProvider, usePortalCounts, PortalNavCounts } from '@/context/PortalCountsContext';
@@ -28,7 +27,6 @@ function ClientPortalLayoutInner({
 }: Omit<ClientPortalClientLayoutProps, 'navCounts'>) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pathname = usePathname();
   const { navCounts } = usePortalCounts();
 
   // Auto-close mobile drawer on window resize to desktop

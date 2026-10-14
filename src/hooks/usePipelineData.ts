@@ -413,7 +413,7 @@ export function usePipelineData({
   const paginatedGuests = useMemo(() => {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     return filteredGuests.slice(startIndex, startIndex + PAGE_SIZE);
-  }, [filteredGuests, currentPage]);
+  }, [filteredGuests, currentPage, PAGE_SIZE]);
 
   const nextSetNumber = useMemo(() => {
     if (sets.length === 0) return 1;

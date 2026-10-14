@@ -6,7 +6,6 @@ import {
   faGift,
   faEnvelope,
   faHandshake,
-  faCircleCheck,
   faCopy,
   faCheck,
   faArrowRight,

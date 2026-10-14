@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { createPortal } from 'react-dom';
 import { ClientReviewItem } from '@/types/portal';
@@ -122,7 +122,7 @@ export default function ReviewsPageClient({
   const [editingReview, setEditingReview] = useState<ClientReviewItem | null>(null);
   const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
   const [showCommentBox, setShowCommentBox] = useState(false);
-  const commentIdCounter = React.useRef(100);
+  const [commentIdSeed, setCommentIdSeed] = useState(100);
 
   const handleOpenAdd = () => {
     setEditingReview(null);
@@ -227,10 +227,10 @@ export default function ReviewsPageClient({
   };
 
   const handleAddMoreCommentRow = () => {
-    commentIdCounter.current += 1;
+    setCommentIdSeed((prev) => prev + 1);
     setCommentRows((prev) => [
       ...prev,
-      { id: String(commentIdCounter.current), timestamp: '', text: '' },
+      { id: String(Date.now() + Math.random()), timestamp: '', text: '' },
     ]);
   };
 
@@ -248,15 +248,13 @@ export default function ReviewsPageClient({
     const validRows = commentRows.filter((r) => r.text.trim().length > 0);
     if (validRows.length === 0) return;
 
-    commentIdCounter.current += 1;
-    const baseId = `fb-${commentIdCounter.current}`;
     setReviews((prev) =>
       prev.map((item) => {
         if (item.id === id) {
           const newNotes = [
             ...(item.feedbackNotes || []),
             ...validRows.map((r, idx) => ({
-              id: `${baseId}-${idx}`,
+              id: `fb-${id}-${commentIdSeed}-${idx}`,
               timestamp: r.timestamp.trim() || undefined,
               author: companyName,
               text: r.text.trim(),
@@ -271,11 +269,19 @@ export default function ReviewsPageClient({
         return item;
       })
     );
+    setCommentIdSeed((prev) => prev + 1);
 
     setCommentRows([{ id: '1', timestamp: '', text: '' }]);
     setShowCommentBox(false);
     setActionSuccess(`${validRows.length} comment${validRows.length > 1 ? 's' : ''} added to cut.`);
     setTimeout(() => setActionSuccess(''), 4000);
+  };
+
+  const handleCommentKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, targetReviewId: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddComment(targetReviewId);
+    }
   };
 
   return (
@@ -659,9 +665,7 @@ export default function ReviewsPageClient({
                         onChange={(e) => handleCommentRowChange(row.id, 'text', e.target.value)}
                         placeholder={index === 0 ? "Describe revision (e.g., trim guest pause, boost volume)..." : `Additional point #${index + 1}...`}
                         className="flex-1 w-full px-3 py-2 text-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleAddComment(activeReview.id);
-                        }}
+                        onKeyDown={(e) => handleCommentKeyDown(e, activeReview.id)}
                       />
                       {commentRows.length > 1 && (
                         <button
