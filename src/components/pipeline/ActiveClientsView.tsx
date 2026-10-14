@@ -15,7 +15,6 @@ import {
   faUserCheck,
 } from '@fortawesome/free-solid-svg-icons';
 
-const AddClientLeadModal = dynamic(() => import('@/components/pipeline/AddClientLeadModal'), { ssr: false });
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
 const ClientUserCredentialsModal = dynamic(() => import('@/components/pipeline/ClientUserCredentialsModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
@@ -97,7 +96,6 @@ export default function ActiveClientsView({
     initialSetId,
   });
 
-  const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [editingLead, setEditingLead] = React.useState<Guest | null>(null);
   const [credentialsLead, setCredentialsLead] = React.useState<Guest | null>(null);
 
@@ -118,7 +116,7 @@ export default function ActiveClientsView({
         </div>
       )}
 
-      {/* Action Toolbar without Set creation/dropdown for Client category */}
+      {/* Action Toolbar without Set creation/dropdown or Add Lead for Active Users view */}
       <PipelineToolbar
         selectedIds={selectedIds}
         totalLeadsCount={guests.length}
@@ -128,6 +126,7 @@ export default function ActiveClientsView({
         canDeleteSet={false}
         showSets={false}
         showBulkImport={false}
+        showAddLead={false}
         onSelectSet={handleSelectSet}
         onBulkDelete={handleBulkDelete}
         onClearSelection={handleClearSelection}
@@ -136,7 +135,7 @@ export default function ActiveClientsView({
         onDeleteSet={() => {}}
         onExportExcel={() => handleExportExcel(activeSetName)}
         onExportCSV={() => handleExportCSV(activeSetName)}
-        onAddSingleLead={() => setIsAddModalOpen(true)}
+        onAddSingleLead={() => {}}
         onBulkImportFile={(e) => {
           const file = e.target.files?.[0];
           if (file) {
@@ -361,15 +360,6 @@ export default function ActiveClientsView({
           </table>
         </div>
       </div>
-
-      {/* Add Client Lead Modal */}
-      <AddClientLeadModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSubmit={async (clientData) => {
-          await handleAddLead(clientData);
-        }}
-      />
 
       {/* Edit Client Lead Modal */}
       <EditClientLeadModal

@@ -25,6 +25,7 @@ interface PipelineToolbarProps {
   isYtSorting?: boolean;
   showSets?: boolean;
   showBulkImport?: boolean;
+  showAddLead?: boolean;
   onSelectSet: (setId: string) => void;
   onBulkDelete: () => void;
   onClearSelection: () => void;
@@ -47,6 +48,7 @@ export default function PipelineToolbar({
   isYtSorting = false,
   showSets = true,
   showBulkImport = true,
+  showAddLead = true,
   onSelectSet,
   onBulkDelete,
   onClearSelection,
@@ -236,7 +238,7 @@ export default function PipelineToolbar({
         )}
 
         {/* Add Lead — Secondary Split Dropdown */}
-        {canManageLeads && (
+        {canManageLeads && showAddLead && (
           <div ref={addLeadDropdownRef} className="relative">
             <input
               ref={bulkImportInputRef}
