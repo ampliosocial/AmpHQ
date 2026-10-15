@@ -68,11 +68,6 @@ export default function PipelineToolbar({
   const bulkImportInputRef = useRef<HTMLInputElement>(null);
 
   const setDropdownOptions = useMemo(() => {
-    const list: DropdownOption[] = [
-      { value: 'all', label: 'All Leads' },
-      { value: 'unassigned', label: 'Unassigned Leads' },
-    ];
-
     const sortedSets = [...sets].sort((a, b) => {
       if (b.set_number && a.set_number && b.set_number !== a.set_number) {
         return b.set_number - a.set_number;
@@ -83,14 +78,11 @@ export default function PipelineToolbar({
       return 0;
     });
 
-    sortedSets.forEach((s) => {
-      list.push({
-        value: s.id,
-        label: s.set_name || `Set #${s.set_number}`,
-      });
-    });
-
-    return list;
+    // Only show recent 5 sets in the toolbar dropdown
+    return sortedSets.slice(0, 5).map((s) => ({
+      value: s.id,
+      label: s.set_name || `Set #${s.set_number}`,
+    }));
   }, [sets]);
 
   useEffect(() => {
@@ -162,9 +154,9 @@ export default function PipelineToolbar({
             <CustomDropdown
               value={selectedSetId}
               options={setDropdownOptions}
-              placeholder="All Leads"
+              placeholder="Recent Sets"
               onChange={(val) => onSelectSet(val)}
-              width="clamp(130px, 11vw, 170px)"
+              width="clamp(140px, 12vw, 190px)"
               size="md"
             />
 

@@ -182,11 +182,7 @@ export function usePipelineData({
     if (typeof window === 'undefined') return;
     try {
       let resolvedName = '';
-      if (selectedSetId === 'all') {
-        resolvedName = 'All Leads';
-      } else if (selectedSetId === 'unassigned') {
-        resolvedName = 'Unassigned Leads';
-      } else if (selectedSet) {
+      if (selectedSet) {
         resolvedName = selectedSet.set_name || `Set #${selectedSet.set_number}`;
       }
       const nameKey = `${storageKey}_name`;
