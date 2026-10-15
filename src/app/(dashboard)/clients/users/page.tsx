@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
 import ActiveClientsView from '@/components/pipeline/ActiveClientsView';
+
+export const metadata: Metadata = {
+  title: 'Active Clients',
+};
 
 export const dynamic = 'force-dynamic';
 

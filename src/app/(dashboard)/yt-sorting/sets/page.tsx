@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
 import SetLibraryView from '@/components/pipeline/SetLibraryView';
+
+export const metadata: Metadata = {
+  title: 'YT Set Library',
+};
 
 export const dynamic = 'force-dynamic';
 

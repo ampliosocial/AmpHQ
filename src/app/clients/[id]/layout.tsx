@@ -3,7 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 import { getClientPortalDataAction } from '@/actions/portal';
+import type { Metadata } from 'next';
 import ClientPortalClientLayout from '@/components/portal/ClientPortalClientLayout';
+
+export const metadata: Metadata = {
+  title: 'Client Workspace',
+};
 
 interface LayoutProps {
   children: React.ReactNode;

@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
 import YtSortingView from '@/components/pipeline/YtSortingView';
+
+export const metadata: Metadata = {
+  title: 'YT Sorting Pipeline',
+};
 
 export const dynamic = 'force-dynamic';
 

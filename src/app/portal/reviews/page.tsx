@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { revalidatePath } from 'next/cache';
 import {
   getClientPortalDataAction,
@@ -5,6 +6,10 @@ import {
   deleteClientReviewAction,
 } from '@/actions/portal';
 import ReviewsPageClient from '@/components/portal/ReviewsPageClient';
+
+export const metadata: Metadata = {
+  title: 'Reviews & Approvals',
+};
 
 export const dynamic = 'force-dynamic';
 

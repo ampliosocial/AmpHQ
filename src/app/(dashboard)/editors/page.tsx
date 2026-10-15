@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
 import EditorsPipelineView from '@/components/pipeline/EditorsPipelineView';
+
+export const metadata: Metadata = {
+  title: 'Editor Pipeline',
+};
 
 export const dynamic = 'force-dynamic';
 

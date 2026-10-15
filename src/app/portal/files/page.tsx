@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getClientPortalDataAction } from '@/actions/portal';
 import FilesPageClient from '@/components/portal/FilesPageClient';
+
+export const metadata: Metadata = {
+  title: 'Asset Files',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -3,7 +3,7 @@ export const AUTH_DEFAULT_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@ampl
 export const APP_CONFIG = {
   name: 'AmpHQ',
   productName: 'AmpHQ',
-  fullTitle: 'AmpHQ CRM | Multi-Tenant Hub',
+  fullTitle: 'AmpHQ',
   description: 'Enterprise podcast guest outreach and production management system for agencies.',
 } as const;
 

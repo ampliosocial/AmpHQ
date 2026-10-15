@@ -1,6 +1,11 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
 import OutreachPipelineView from '@/components/pipeline/OutreachPipelineView';
+
+export const metadata: Metadata = {
+  title: 'Outreach Pipeline',
+};
 
 export const dynamic = 'force-dynamic';
 

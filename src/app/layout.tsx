@@ -29,7 +29,10 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: APP_CONFIG.fullTitle,
+  title: {
+    default: APP_CONFIG.fullTitle,
+    template: `%s | ${APP_CONFIG.fullTitle}`,
+  },
   description: APP_CONFIG.description,
   icons: {
     icon: [

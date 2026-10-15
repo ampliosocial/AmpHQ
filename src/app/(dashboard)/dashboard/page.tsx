@@ -15,6 +15,11 @@ import {
   faRobot,
   faArrowUpRightFromSquare,
 } from '@fortawesome/free-solid-svg-icons';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Dashboard',
+};
 
 export const dynamic = 'force-dynamic';
 
