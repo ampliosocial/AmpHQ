@@ -143,11 +143,12 @@ export default function EditorsPipelineView({
     }
   };
 
-  // Handle switching sub-tabs: clicking People tab directly shows all people (clears company focus)
+  // Handle switching sub-tabs: clicking People tab directly shows all people (clears company focus), resets page to 1, and clears selection
   const handleSubTabChange = (newSubTab: 'company' | 'people') => {
     if (newSubTab === 'people') {
       setFocusedCompany(null);
     }
+    setSelectedIds([]);
     setCurrentPage(1);
     setSubTab(newSubTab);
   };
@@ -188,6 +189,39 @@ export default function EditorsPipelineView({
 
     return distinctCompanyLeads.slice(startIndex, startIndex + pageSize);
   }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
+
+  // Compute visible items IDs on current page/tab for Select All
+  const currentTabVisibleIds = useMemo(() => {
+    if (subTab === 'people') {
+      return displayedGuests.map((g) => g.id);
+    }
+    // Company tab: collect all guest IDs that belong to the displayed company rows
+    const coKeys = new Set(displayedGuests.map((g) => (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : `solo_${g.id}`));
+    const ids: string[] = [];
+    filteredGuests.forEach((g) => {
+      const key = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : `solo_${g.id}`;
+      if (coKeys.has(key)) {
+        ids.push(g.id);
+      }
+    });
+    return ids;
+  }, [subTab, displayedGuests, filteredGuests]);
+
+  const isTabAllSelected =
+    currentTabVisibleIds.length > 0 && currentTabVisibleIds.every((id) => selectedIds.includes(id));
+  const isTabSomeSelected =
+    currentTabVisibleIds.length > 0 &&
+    currentTabVisibleIds.some((id) => selectedIds.includes(id)) &&
+    !isTabAllSelected;
+
+  const handleSubTabSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...currentTabVisibleIds])));
+    } else {
+      const toRemove = new Set(currentTabVisibleIds);
+      setSelectedIds((prev) => prev.filter((id) => !toRemove.has(id)));
+    }
+  };
 
   // Compute tab-aware total pages and filtered counts
   const tabFilteredTotal = useMemo(() => {
@@ -356,10 +390,10 @@ export default function EditorsPipelineView({
         paginatedGuests={displayedGuests}
         allGuests={filteredGuests}
         selectedIds={selectedIds}
-        isAllFilteredSelected={isAllFilteredSelected}
-        isSomeFilteredSelected={isSomeFilteredSelected}
+        isAllFilteredSelected={isTabAllSelected}
+        isSomeFilteredSelected={isTabSomeSelected}
         activeStatuses={EDITOR_LEAD_STATUSES}
-        onSelectAll={handleSelectAll}
+        onSelectAll={handleSubTabSelectAll}
         onSelectOne={handleSelectOne}
         onUpdateField={handleUpdateField}
         onDeleteLead={handleDelete}
