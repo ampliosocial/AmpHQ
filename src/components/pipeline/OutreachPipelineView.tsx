@@ -128,15 +128,15 @@ export default function LeadPipelineView({
     const companies = new Set<string>();
     let personTotal = 0;
     filteredGuests.forEach((g) => {
-      const co = g.company?.trim();
-      if (co) {
-        companies.add(co.toLowerCase());
-      } else if (!isPersonLead(g)) {
-        // Only count as solo company if it's a company lead record without a name
-        companies.add(`solo_${g.id}`);
-      }
       if (isPersonLead(g)) {
         personTotal += 1;
+      } else {
+        const co = g.company?.trim();
+        if (co) {
+          companies.add(co.toLowerCase());
+        } else {
+          companies.add(`solo_${g.id}`);
+        }
       }
     });
     return {
@@ -226,11 +226,12 @@ export default function LeadPipelineView({
     }
   };
 
-  // Handle switching sub-tabs: clicking People tab directly shows all people (clears company focus)
+  // Handle switching sub-tabs: clicking People tab directly shows all people (clears company focus), and resets page to 1
   const handleSubTabChange = (newSubTab: 'company' | 'people') => {
     if (newSubTab === 'people') {
       setFocusedCompany(null);
     }
+    setCurrentPage(1);
     setSubTab(newSubTab);
   };
 
@@ -241,28 +242,36 @@ export default function LeadPipelineView({
     } else {
       setFocusedCompany(null);
     }
+    setCurrentPage(1);
     setSubTab('people');
   };
 
   // Compute guests to display based on active subTab and optional focusedCompany
   const displayedGuests = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
     if (subTab === 'people') {
       // People tab should ONLY display actual individual people, never pure company records
       const allPeople = filteredGuests.filter(isPersonLead);
-      if (focusedCompany) {
-        const matchCo = focusedCompany.trim().toLowerCase();
-        return allPeople.filter((g) => {
-          const co = (g.company || '').trim().toLowerCase();
-          return co === matchCo;
-        });
-      }
-      return allPeople;
+      const filteredPeople = focusedCompany
+        ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
+        : allPeople;
+      return filteredPeople.slice(startIndex, startIndex + pageSize);
     }
 
     // Company tab: strictly show company records (exclude imported POC people records so company table and its rows NEVER change!)
-    const companyLeads = filteredGuests.filter((g) => !isPersonLead(g));
-    const startIndex = (currentPage - 1) * pageSize;
-    return companyLeads.slice(startIndex, startIndex + pageSize);
+    // Deduplicate by company name so only distinct companies are paginated
+    const companyRecords = filteredGuests.filter((g) => !isPersonLead(g));
+    const seen = new Set<string>();
+    const distinctCompanyLeads: Guest[] = [];
+    companyRecords.forEach((g) => {
+      const key = g.company?.trim().toLowerCase() || `solo_${g.id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        distinctCompanyLeads.push(g);
+      }
+    });
+
+    return distinctCompanyLeads.slice(startIndex, startIndex + pageSize);
   }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
 
   // Compute tab-aware total pages and filtered counts
@@ -383,7 +392,7 @@ export default function LeadPipelineView({
         onEditLinks={setEditingLinksLead}
         onEditLead={setEditingLead}
         totalFilteredCount={tabFilteredTotal}
-        totalSetCount={metrics.total}
+        totalSetCount={tabFilteredTotal}
         currentPage={currentPage}
         pageSize={pageSize}
         subTab={subTab}

@@ -108,14 +108,15 @@ export default function EditorsPipelineView({
     const companies = new Set<string>();
     let personTotal = 0;
     filteredGuests.forEach((g) => {
-      const co = g.company?.trim();
-      if (co) {
-        companies.add(co.toLowerCase());
-      } else if (!isPersonLead(g)) {
-        companies.add(`solo_${g.id}`);
-      }
       if (isPersonLead(g)) {
         personTotal += 1;
+      } else {
+        const co = g.company?.trim();
+        if (co) {
+          companies.add(co.toLowerCase());
+        } else {
+          companies.add(`solo_${g.id}`);
+        }
       }
     });
     return {
@@ -147,6 +148,7 @@ export default function EditorsPipelineView({
     if (newSubTab === 'people') {
       setFocusedCompany(null);
     }
+    setCurrentPage(1);
     setSubTab(newSubTab);
   };
 
@@ -157,27 +159,34 @@ export default function EditorsPipelineView({
     } else {
       setFocusedCompany(null);
     }
+    setCurrentPage(1);
     setSubTab('people');
   };
 
   // Compute guests to display based on active subTab and optional focusedCompany
   const displayedGuests = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
     if (subTab === 'people') {
       const allPeople = filteredGuests.filter(isPersonLead);
-      if (focusedCompany) {
-        const matchCo = focusedCompany.trim().toLowerCase();
-        return allPeople.filter((g) => {
-          const co = (g.company || '').trim().toLowerCase();
-          return co === matchCo;
-        });
-      }
-      return allPeople;
+      const filteredPeople = focusedCompany
+        ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
+        : allPeople;
+      return filteredPeople.slice(startIndex, startIndex + pageSize);
     }
 
     // Company tab: strictly show company records
-    const companyLeads = filteredGuests.filter((g) => !isPersonLead(g));
-    const startIndex = (currentPage - 1) * pageSize;
-    return companyLeads.slice(startIndex, startIndex + pageSize);
+    const companyRecords = filteredGuests.filter((g) => !isPersonLead(g));
+    const seen = new Set<string>();
+    const distinctCompanyLeads: Guest[] = [];
+    companyRecords.forEach((g) => {
+      const key = g.company?.trim().toLowerCase() || `solo_${g.id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        distinctCompanyLeads.push(g);
+      }
+    });
+
+    return distinctCompanyLeads.slice(startIndex, startIndex + pageSize);
   }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
 
   // Compute tab-aware total pages and filtered counts
@@ -359,7 +368,7 @@ export default function EditorsPipelineView({
         onEditLinks={setEditingLinksLead}
         onEditLead={setEditingLead}
         totalFilteredCount={tabFilteredTotal}
-        totalSetCount={metrics.total}
+        totalSetCount={tabFilteredTotal}
         currentPage={currentPage}
         pageSize={pageSize}
         subTab={subTab}
