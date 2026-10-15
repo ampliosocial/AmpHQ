@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { loginAction } from '@/actions/auth';
-import { APP_CONFIG } from '@/lib/constants';
+import { Logo } from '@/components/ui/Logo';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faLock,
@@ -23,6 +23,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
+
+  // 3D Parallax Tilt for Showcase Logo across the whole window
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });
+
+  useEffect(() => {
+    const handleWindowMouseMove = (e: MouseEvent) => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      if (!width || !height) return;
+
+      const xPct = (e.clientX / width) * 2 - 1;  // -1 (far left) to 1 (far right)
+      const yPct = (e.clientY / height) * 2 - 1; // -1 (far top) to 1 (far bottom)
+
+      const rotateY = xPct * 7;
+      const rotateX = -yPct * 7;
+      const translateX = xPct * 10;
+      const translateY = yPct * 10;
+
+      setTilt({ rotateX, rotateY, translateX, translateY, isHovering: true });
+    };
+
+    const handleWindowMouseLeave = () => {
+      setTilt({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });
+    };
+
+    window.addEventListener('mousemove', handleWindowMouseMove);
+    document.addEventListener('mouseleave', handleWindowMouseLeave);
+
+    return () => {
+      window.removeEventListener('mousemove', handleWindowMouseMove);
+      document.removeEventListener('mouseleave', handleWindowMouseLeave);
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -72,25 +105,6 @@ export default function LoginPage() {
       {/* Left Side: Login Form Area (50% width - Centered in column) */}
       <div className="w-full lg:w-1/2 h-full p-6 sm:p-10 md:p-12 lg:p-14 flex flex-col justify-center items-center overflow-y-auto">
         <div className="max-w-sm w-full flex flex-col gap-8 my-auto">
-          {/* Brand Header */}
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-sm"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: '#ffffff',
-              }}
-            >
-              {APP_CONFIG.productName.charAt(0)}
-            </div>
-            <span
-              className="text-lg font-black tracking-tight"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {APP_CONFIG.productName}
-            </span>
-          </div>
-
           {/* Center Content / Form */}
           <div>
             <div className="mb-7">
@@ -272,11 +286,24 @@ export default function LoginPage() {
       {/* Right Side: Showcase Gradient Card (50% width - Top hover to bottom primary) */}
       <div className="hidden lg:flex w-full lg:w-1/2 h-full p-4 lg:p-6 flex-col">
         <div
-          className="w-full h-full rounded-[24px] relative overflow-hidden shadow-2xl"
+          className="w-full h-full rounded-[24px] relative overflow-hidden flex items-center justify-center cursor-default select-none"
           style={{
             background: 'linear-gradient(180deg, var(--color-primary-hover) 0%, var(--color-primary) 100%)',
+            perspective: '1000px',
           }}
-        />
+        >
+          <div
+            className="flex items-center justify-center pointer-events-none"
+            style={{
+              transform: `perspective(1200px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg) translate3d(${tilt.translateX}px, ${tilt.translateY}px, 15px)`,
+              transition: tilt.isHovering ? 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)' : 'transform 0.7s cubic-bezier(0.25, 1, 0.5, 1)',
+              transformStyle: 'preserve-3d',
+              filter: `drop-shadow(${ -tilt.rotateY * 0.6 }px ${ tilt.rotateX * 0.6 + 6 }px 18px rgba(0, 0, 0, 0.16))`,
+            }}
+          >
+            <Logo size={360} fill="#ffffff" className="max-w-[75vw] max-h-[75vh]" />
+          </div>
+        </div>
       </div>
     </div>
   );

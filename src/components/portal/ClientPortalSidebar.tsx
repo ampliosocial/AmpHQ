@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { APP_CONFIG } from '@/lib/constants';
+import { Logo } from '@/components/ui/Logo';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faHouse,
@@ -110,13 +111,13 @@ export default function ClientPortalSidebar({
           }`}
         >
           <div
-            className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center font-bold text-xs flex-none shadow-sm"
+            className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center flex-none shadow-sm overflow-hidden"
             style={{
               backgroundColor: 'var(--color-primary)',
               color: 'var(--color-button-text)',
             }}
           >
-            {APP_CONFIG.productName.charAt(0)}
+            <Logo size={18} fill="#ffffff" />
           </div>
           <div className="flex flex-col min-w-0">
             <span
