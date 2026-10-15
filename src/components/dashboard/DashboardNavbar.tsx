@@ -163,7 +163,7 @@ export default function DashboardNavbar({
           {activeSetName && !pathname.includes('/sets') && (
             <>
               <span className="text-[var(--text-muted)] text-[13px] font-medium select-none">/</span>
-              <span className="text-[13px] font-semibold text-[var(--text-secondary)] tracking-tight truncate max-w-[200px] sm:max-w-[320px]">
+              <span className="text-[13px] font-semibold text-[var(--text-secondary)] tracking-tight whitespace-nowrap">
                 {activeSetName}
               </span>
             </>
