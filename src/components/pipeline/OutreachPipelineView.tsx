@@ -216,13 +216,18 @@ export default function LeadPipelineView({
     };
   }, [activeSet, selectedSetId, guests]);
 
-  // Handle selecting all people in a company group
-  const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[]) => {
-    const allSelected = leadIds.every((id) => selectedIds.includes(id));
-    if (allSelected) {
-      setSelectedIds((prev) => prev.filter((id) => !leadIds.includes(id)));
+  // Handle selecting a company group: select only the primary company record ID so 1 company = 1 selected
+  const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[], primaryLeadId?: string) => {
+    const targetId = primaryLeadId || leadIds[0];
+    if (!targetId) return;
+    const isSelected = selectedIds.includes(targetId);
+    if (isSelected) {
+      // Deselect company and any of its associated people
+      const leadIdSet = new Set(leadIds);
+      setSelectedIds((prev) => prev.filter((id) => !leadIdSet.has(id)));
     } else {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...leadIds])));
+      // Select only the company primary lead
+      setSelectedIds((prev) => Array.from(new Set([...prev, targetId])));
     }
   };
 
@@ -275,22 +280,10 @@ export default function LeadPipelineView({
     return distinctCompanyLeads.slice(startIndex, startIndex + pageSize);
   }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
 
-  // Compute visible items IDs on current page/tab for Select All
+  // Compute visible items IDs on current page/tab for Select All (13 on company page, up to 20 on people page)
   const currentTabVisibleIds = useMemo(() => {
-    if (subTab === 'people') {
-      return displayedGuests.map((g) => g.id);
-    }
-    // Company tab: collect all guest IDs that belong to the displayed company rows
-    const coKeys = new Set(displayedGuests.map((g) => (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : `solo_${g.id}`));
-    const ids: string[] = [];
-    filteredGuests.forEach((g) => {
-      const key = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : `solo_${g.id}`;
-      if (coKeys.has(key)) {
-        ids.push(g.id);
-      }
-    });
-    return ids;
-  }, [subTab, displayedGuests, filteredGuests]);
+    return displayedGuests.map((g) => g.id);
+  }, [displayedGuests]);
 
   const isTabAllSelected =
     currentTabVisibleIds.length > 0 && currentTabVisibleIds.every((id) => selectedIds.includes(id));

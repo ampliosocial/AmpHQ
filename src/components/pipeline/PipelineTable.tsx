@@ -40,7 +40,7 @@ interface PipelineTableProps {
   // Sub-tabs: 'company' | 'people'
   subTab?: 'company' | 'people';
   onSwitchSubTab?: (subTab: 'company' | 'people') => void;
-  onSelectCompanyGroup?: (companyKey: string, leadIds: string[]) => void;
+  onSelectCompanyGroup?: (companyKey: string, leadIds: string[], primaryLeadId?: string) => void;
   onViewCompanyPeople?: (companyName: string) => void;
   // Sub Count sorting
   subCountSort?: 'original' | 'asc' | 'desc';
@@ -500,7 +500,7 @@ export default function PipelineTable({
               )
             ) : subTab === 'company' ? (
               companyGroups.map((group, index) => {
-                const isSelected = group.people.every((p) => selectedIds.includes(p.id));
+                const isSelected = selectedIds.includes(group.primaryLead.id);
                 const rowCanManage = canManageLeads && (canEditLead ? canEditLead(group.primaryLead) : true);
                 return (
                   <CompanyTableRow
@@ -513,7 +513,7 @@ export default function PipelineTable({
                     onSelectCompany={() => {
                       const groupIds = group.people.map((p) => p.id);
                       if (onSelectCompanyGroup) {
-                        onSelectCompanyGroup(group.companyKey, groupIds);
+                        onSelectCompanyGroup(group.companyKey, groupIds, group.primaryLead.id);
                       } else {
                         onSelectOne(group.primaryLead.id);
                       }
