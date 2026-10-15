@@ -7,6 +7,7 @@ import { CompanyTableRow, CompanyGroup } from './rows/CompanyTableRow';
 import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
+import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSort, faSortUp, faSortDown } from '@fortawesome/free-solid-svg-icons';
 
@@ -186,8 +187,9 @@ export default function PipelineTable({
 
       const pocName = personLead?.name?.trim() || '';
 
-      // Notes: prefer company notes, or notes from any person
-      const notes = primaryLead.notes || peopleList.find((p) => p.notes)?.notes || '';
+      // Notes: prefer company notes, or notes from any person (sanitized of metadata)
+      const rawNotes = primaryLead.notes || peopleList.find((p) => p.notes)?.notes || '';
+      const notes = sanitizeNotesDisplay(rawNotes);
 
       groups.push({
         companyKey: key,

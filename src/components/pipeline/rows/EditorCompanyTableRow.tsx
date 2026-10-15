@@ -3,6 +3,7 @@
 import React from 'react';
 import { Guest } from '@/types/crm';
 import { BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
+import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
 import { CompanyGroup } from './CompanyTableRow';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -207,20 +208,25 @@ function EditorCompanyTableRowComponent({
 
       {/* 5. Notes (Swapped before Links!) */}
       <td className="py-2 px-1 sm:px-2 min-w-[90px]">
-        <button
-          type="button"
-          onClick={() => onEditNotes(primaryLead)}
-          className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] font-medium-11 cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: notes?.trim() ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
-            color: notes?.trim() ? 'var(--color-primary)' : 'var(--text-secondary)',
-          }}
-          title={notes?.trim() ? notes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
-        >
-          <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
-          <span>{notes?.trim() ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
-        </button>
+        {(() => {
+          const displayNotes = sanitizeNotesDisplay(notes);
+          return (
+            <button
+              type="button"
+              onClick={() => onEditNotes(primaryLead)}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] font-medium-11 cursor-pointer transition-colors border hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: displayNotes ? 'var(--color-primary-subtle)' : 'var(--bg-app)',
+                color: displayNotes ? 'var(--color-primary)' : 'var(--text-secondary)',
+              }}
+              title={displayNotes ? displayNotes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
+            >
+              <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
+              <span>{displayNotes ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
+            </button>
+          );
+        })()}
       </td>
 
       {/* 6. Links (Swapped after Notes!) */}

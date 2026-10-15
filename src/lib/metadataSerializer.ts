@@ -32,50 +32,95 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   let raw_data = row.raw_data && typeof row.raw_data === 'object' ? (row.raw_data as Record<string, string>) : undefined;
   let cleanNotes = typeof row.notes === 'string' ? row.notes : '';
 
-  if (cleanNotes && cleanNotes.indexOf('<!--__GR_META__:') !== -1) {
-    try {
-      const startIdx = cleanNotes.indexOf('<!--__GR_META__:');
-      const endIdx = cleanNotes.indexOf('-->', startIdx);
-      if (startIdx !== -1 && endIdx !== -1) {
-        const jsonStr = cleanNotes.substring(startIdx + 16, endIdx);
-        const meta = JSON.parse(jsonStr);
-        if (meta.linkedin_status && !row.linkedin_status) {
-          linkedin_status = String(meta.linkedin_status);
+  if (cleanNotes) {
+    if (cleanNotes.indexOf('<!--__GR_META__:') !== -1) {
+      try {
+        const startIdx = cleanNotes.indexOf('<!--__GR_META__:');
+        const endIdx = cleanNotes.indexOf('-->', startIdx);
+        if (startIdx !== -1 && endIdx !== -1) {
+          const jsonStr = cleanNotes.substring(startIdx + 16, endIdx);
+          const meta = JSON.parse(jsonStr);
+          if (meta.linkedin_status && !row.linkedin_status) {
+            linkedin_status = String(meta.linkedin_status);
+          }
+          if (Array.isArray(meta.linkedin_touches) && (!row.linkedin_touches || (Array.isArray(row.linkedin_touches) && row.linkedin_touches.length === 0))) {
+            linkedin_touches = meta.linkedin_touches;
+          }
+          if (meta.pipeline_type && !row.pipeline_type) {
+            pipeline_type = String(meta.pipeline_type);
+          }
+          if (meta.potential && !row.potential) {
+            potential = String(meta.potential);
+          }
+          if (meta.client_status && !row.client_status) {
+            client_status = meta.client_status;
+          }
+          if (meta.client_services && !row.client_services) {
+            client_services = meta.client_services;
+          }
+          if (Array.isArray(meta.client_projects) && !row.client_projects) {
+            client_projects = meta.client_projects;
+          }
+          if (Array.isArray(meta.client_reviews) && !row.client_reviews) {
+            client_reviews = meta.client_reviews;
+          }
+          if (meta.package_amount && !row.package_amount) {
+            package_amount = String(meta.package_amount);
+          }
+          if (meta.yt_classification && !row.yt_classification) {
+            yt_classification = meta.yt_classification;
+          }
+          if (meta.raw_data && !row.raw_data) {
+            raw_data = meta.raw_data;
+          }
+          cleanNotes = (cleanNotes.substring(0, startIdx) + cleanNotes.substring(endIdx + 3)).replace(/^\n+/, '');
         }
-        if (Array.isArray(meta.linkedin_touches) && (!row.linkedin_touches || (Array.isArray(row.linkedin_touches) && row.linkedin_touches.length === 0))) {
-          linkedin_touches = meta.linkedin_touches;
-        }
-        if (meta.pipeline_type && !row.pipeline_type) {
-          pipeline_type = String(meta.pipeline_type);
-        }
-        if (meta.potential && !row.potential) {
-          potential = String(meta.potential);
-        }
-        if (meta.client_status && !row.client_status) {
-          client_status = meta.client_status;
-        }
-        if (meta.client_services && !row.client_services) {
-          client_services = meta.client_services;
-        }
-        if (Array.isArray(meta.client_projects) && !row.client_projects) {
-          client_projects = meta.client_projects;
-        }
-        if (Array.isArray(meta.client_reviews) && !row.client_reviews) {
-          client_reviews = meta.client_reviews;
-        }
-        if (meta.package_amount && !row.package_amount) {
-          package_amount = String(meta.package_amount);
-        }
-        if (meta.yt_classification && !row.yt_classification) {
-          yt_classification = meta.yt_classification;
-        }
-        if (meta.raw_data && !row.raw_data) {
-          raw_data = meta.raw_data;
-        }
-        cleanNotes = (cleanNotes.substring(0, startIdx) + cleanNotes.substring(endIdx + 3)).replace(/^\n+/, '');
+      } catch {
+        // Fallback
       }
-    } catch {
-      // Fallback
+    } else if (cleanNotes.trim().startsWith('{') && cleanNotes.trim().endsWith('}')) {
+      // Handles cases where raw JSON was saved directly into the notes field
+      try {
+        const meta = JSON.parse(cleanNotes.trim());
+        if (meta && typeof meta === 'object') {
+          if (meta.linkedin_status && !row.linkedin_status) {
+            linkedin_status = String(meta.linkedin_status);
+          }
+          if (Array.isArray(meta.linkedin_touches) && (!row.linkedin_touches || (Array.isArray(row.linkedin_touches) && row.linkedin_touches.length === 0))) {
+            linkedin_touches = meta.linkedin_touches;
+          }
+          if (meta.pipeline_type && !row.pipeline_type) {
+            pipeline_type = String(meta.pipeline_type);
+          }
+          if (meta.potential && !row.potential) {
+            potential = String(meta.potential);
+          }
+          if (meta.client_status && !row.client_status) {
+            client_status = meta.client_status;
+          }
+          if (meta.client_services && !row.client_services) {
+            client_services = meta.client_services;
+          }
+          if (Array.isArray(meta.client_projects) && !row.client_projects) {
+            client_projects = meta.client_projects;
+          }
+          if (Array.isArray(meta.client_reviews) && !row.client_reviews) {
+            client_reviews = meta.client_reviews;
+          }
+          if (meta.package_amount && !row.package_amount) {
+            package_amount = String(meta.package_amount);
+          }
+          if (meta.yt_classification && !row.yt_classification) {
+            yt_classification = meta.yt_classification;
+          }
+          if (meta.raw_data && !row.raw_data) {
+            raw_data = meta.raw_data;
+          }
+          cleanNotes = typeof meta.notes === 'string' ? meta.notes : '';
+        }
+      } catch {
+        // Fallback
+      }
     }
   }
 
@@ -91,8 +136,36 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     package_amount,
     yt_classification,
     raw_data,
-    cleanNotes,
+    cleanNotes: sanitizeNotesDisplay(cleanNotes),
   };
+}
+
+/**
+ * Strips any metadata comments or serialized raw JSON strings from notes for UI display.
+ */
+export function sanitizeNotesDisplay(notes?: string | null): string {
+  if (!notes) return '';
+  let str = String(notes).trim();
+  if (!str) return '';
+
+  // Strip <!--__GR_META__:...-->
+  if (str.includes('<!--__GR_META__:')) {
+    str = str.replace(/<!--__GR_META__:[\s\S]*?-->/g, '').trim();
+  }
+
+  // Strip raw JSON object containing metadata fields like "pipeline_type", "notes", etc.
+  if (str.startsWith('{') && str.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(str);
+      if (parsed && typeof parsed === 'object') {
+        str = typeof parsed.notes === 'string' ? parsed.notes.trim() : '';
+      }
+    } catch {
+      // Keep as is if not valid JSON
+    }
+  }
+
+  return str;
 }
 
 export function injectGuestMetadata(
@@ -130,6 +203,16 @@ export function injectGuestMetadata(
       if (match && match[1]) {
         meta = JSON.parse(match[1]);
         baseNotes = baseNotes.replace(/<!--__GR_META__:[\s\S]*?-->\n?/, '');
+      }
+    } catch {
+      // Ignore
+    }
+  } else if (baseNotes.trim().startsWith('{') && baseNotes.trim().endsWith('}')) {
+    try {
+      const parsed = JSON.parse(baseNotes.trim());
+      if (parsed && typeof parsed === 'object') {
+        meta = { ...parsed };
+        baseNotes = typeof parsed.notes === 'string' ? parsed.notes : '';
       }
     } catch {
       // Ignore

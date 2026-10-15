@@ -66,7 +66,6 @@ export default function LeadPipelineView({
     setSelectedIds,
     currentPage,
     setCurrentPage,
-    totalPages,
     pageSize,
     filteredGuests,
     nextSetNumber,
@@ -129,8 +128,13 @@ export default function LeadPipelineView({
     const companies = new Set<string>();
     let personTotal = 0;
     filteredGuests.forEach((g) => {
-      const key = g.company?.trim() ? g.company.trim().toLowerCase() : `solo_${g.id}`;
-      companies.add(key);
+      const co = g.company?.trim();
+      if (co) {
+        companies.add(co.toLowerCase());
+      } else if (!isPersonLead(g)) {
+        // Only count as solo company if it's a company lead record without a name
+        companies.add(`solo_${g.id}`);
+      }
       if (isPersonLead(g)) {
         personTotal += 1;
       }
@@ -261,6 +265,20 @@ export default function LeadPipelineView({
     return companyLeads.slice(startIndex, startIndex + pageSize);
   }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
 
+  // Compute tab-aware total pages and filtered counts
+  const tabFilteredTotal = useMemo(() => {
+    if (subTab === 'people') {
+      if (focusedCompany) {
+        const matchCo = focusedCompany.trim().toLowerCase();
+        return filteredGuests.filter((g) => isPersonLead(g) && (g.company || '').trim().toLowerCase() === matchCo).length;
+      }
+      return peopleCount;
+    }
+    return distinctCompanyCount;
+  }, [subTab, focusedCompany, filteredGuests, isPersonLead, peopleCount, distinctCompanyCount]);
+
+  const tabTotalPages = Math.max(1, Math.ceil(tabFilteredTotal / pageSize));
+
   return (
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
@@ -330,9 +348,9 @@ export default function LeadPipelineView({
         potentialFilter={potentialFilter}
         onPotentialChange={setPotentialFilter}
         currentPage={currentPage}
-        totalPages={totalPages}
+        totalPages={tabTotalPages}
         onPrevPage={() => setCurrentPage((p) => Math.max(1, p - 1))}
-        onNextPage={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+        onNextPage={() => setCurrentPage((p) => Math.min(tabTotalPages, p + 1))}
         subTab={subTab}
         onSubTabChange={handleSubTabChange}
         companyCount={distinctCompanyCount}
@@ -364,7 +382,7 @@ export default function LeadPipelineView({
         onEditNotes={setEditingNotesLead}
         onEditLinks={setEditingLinksLead}
         onEditLead={setEditingLead}
-        totalFilteredCount={displayedGuests.length}
+        totalFilteredCount={tabFilteredTotal}
         totalSetCount={metrics.total}
         currentPage={currentPage}
         pageSize={pageSize}

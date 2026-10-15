@@ -3,6 +3,7 @@
 import React from 'react';
 import { Guest } from '@/types/crm';
 import { ICP_TIERS, OUTREACH_CHANNELS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
+import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -86,7 +87,8 @@ export function ActiveClientsTableRow({
     bg: st.bg,
   }));
 
-  const hasNotes = Boolean(notes && notes.trim().length > 0);
+  const cleanNotesStr = sanitizeNotesDisplay(notes);
+  const hasNotes = Boolean(cleanNotesStr && cleanNotesStr.length > 0);
 
   return (
     <tr
@@ -247,7 +249,7 @@ export function ActiveClientsTableRow({
             color: hasNotes ? 'var(--color-primary)' : 'var(--text-secondary)',
             backgroundColor: hasNotes ? 'var(--color-primary-subtle)' : 'transparent',
           }}
-          title={hasNotes ? notes : 'Add client notes / brief'}
+          title={hasNotes ? cleanNotesStr : 'Add client notes / brief'}
         >
           <FontAwesomeIcon icon={faNoteSticky} className="w-3 h-3 flex-none" />
           <span className="truncate max-w-[90px]">{hasNotes ? 'View Notes' : 'Add Notes'}</span>

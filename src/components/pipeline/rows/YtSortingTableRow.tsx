@@ -4,6 +4,7 @@ import React from 'react';
 import { Guest } from '@/types/crm';
 import { POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
 import { formatCompactNumber } from '@/lib/utils';
+import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -259,59 +260,64 @@ function YtSortingTableRowComponent({
 
       {/* Notes */}
       <td className="py-2 px-1 sm:px-2 min-w-[300px]">
-        <div
-          onClick={() => onEditNotes(guest)}
-          className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
-          style={{
-            width: '100%',
-            minWidth: '280px',
-            maxWidth: '420px',
-            backgroundColor: 'var(--bg-subtle)',
-            borderColor: 'var(--border-subtle)',
-          }}
-          title={guest.notes?.trim() ? guest.notes : 'Click to add notes'}
-        >
-          {guest.notes?.trim() ? (
-            <>
-              <span
-                className="font-medium-11 truncate flex-1 min-w-0 pl-1.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {guest.notes.trim()}
-              </span>
-              <span
-                className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
-                style={{
-                  backgroundColor: 'var(--color-primary)',
-                  color: 'var(--color-button-text)',
-                }}
-              >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
-                <span>View</span>
-              </span>
-            </>
-          ) : (
-            <>
-              <span
-                className="font-regular-11 italic truncate flex-1 min-w-0 pl-1.5"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                No notes added
-              </span>
-              <span
-                className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5 opacity-70" />
-                <span>Add</span>
-              </span>
-            </>
-          )}
-        </div>
+        {(() => {
+          const displayNotes = sanitizeNotesDisplay(guest.notes);
+          return (
+            <div
+              onClick={() => onEditNotes(guest)}
+              className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
+              style={{
+                width: '100%',
+                minWidth: '280px',
+                maxWidth: '420px',
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+              }}
+              title={displayNotes ? displayNotes : 'Click to add notes'}
+            >
+              {displayNotes ? (
+                <>
+                  <span
+                    className="font-medium-11 truncate flex-1 min-w-0 pl-1.5"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {displayNotes}
+                  </span>
+                  <span
+                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
+                    style={{
+                      backgroundColor: 'var(--color-primary)',
+                      color: 'var(--color-button-text)',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
+                    <span>View</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1.5"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    No notes added
+                  </span>
+                  <span
+                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5 opacity-70" />
+                    <span>Add</span>
+                  </span>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </td>
 
       {/* Actions (Edit button + Delete button) */}
