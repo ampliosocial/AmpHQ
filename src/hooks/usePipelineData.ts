@@ -1214,7 +1214,22 @@ export function usePipelineData({
       scopedGuests = scopedGuests.filter((g) => g.outreach_channel === 'sample');
     }
 
-    const total = scopedGuests.length;
+    const isPersonLead = (g: Guest) => {
+      const coLower = (g.company || '').trim().toLowerCase();
+      const nameLower = (g.name || '').trim().toLowerCase();
+      return Boolean(nameLower && nameLower !== coLower);
+    };
+
+    // Leads are based on distinct companies (company rows), POCs are the people under those companies
+    const distinctCompanyKeys = new Set<string>();
+    scopedGuests.forEach((g) => {
+      if (!isPersonLead(g)) {
+        const co = g.company?.trim().toLowerCase();
+        distinctCompanyKeys.add(co || `solo_${g.id}`);
+      }
+    });
+    // Fallback: if there are no pure company records, fallback to total scoped records
+    const total = distinctCompanyKeys.size > 0 ? distinctCompanyKeys.size : scopedGuests.length;
     const isMailSent = (g: Guest) => {
       const hasEmailTouches = g.touches && g.touches.length > 0;
       const statusPassedNew = g.status && g.status !== 'new';

@@ -126,12 +126,25 @@ export default function SetLibraryView({
       }
     > = {};
 
+    const isPersonLead = (g: Guest) => {
+      const coLower = (g.company || '').trim().toLowerCase();
+      const nameLower = (g.name || '').trim().toLowerCase();
+      return Boolean(nameLower && nameLower !== coLower);
+    };
+
+    const setCompanySets: Record<string, Set<string>> = {};
+
     for (const g of guests) {
       if (g.set_id) {
         if (!stats[g.set_id]) {
           stats[g.set_id] = { total: 0, tierA: 0, tierB: 0, tierC: 0, contacted: 0, meetings: 0, closed: 0 };
+          setCompanySets[g.set_id] = new Set<string>();
         }
-        stats[g.set_id].total += 1;
+        
+        if (!isPersonLead(g)) {
+          setCompanySets[g.set_id].add(g.company?.trim().toLowerCase() || `solo_${g.id}`);
+        }
+
         const tier = g.yt_classification?.tier;
         if (tier === 'A') stats[g.set_id].tierA += 1;
         else if (tier === 'B') stats[g.set_id].tierB += 1;
@@ -142,6 +155,14 @@ export default function SetLibraryView({
         if (g.status === 'closed') stats[g.set_id].closed += 1;
       }
     }
+
+    // Set total to distinct companies (or fallback to all records if no company rows)
+    Object.keys(stats).forEach((setId) => {
+      const distinctCos = setCompanySets[setId];
+      if (distinctCos && distinctCos.size > 0) {
+        stats[setId].total = distinctCos.size;
+      }
+    });
     return stats;
   }, [guests]);
 

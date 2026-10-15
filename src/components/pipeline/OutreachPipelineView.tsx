@@ -484,7 +484,16 @@ export default function LeadPipelineView({
         <SetDetailsModal
           isOpen={isSetDetailsModalOpen}
           set={sets.find((s) => s.id === selectedSetId) || null}
-          leadCount={guests.filter((g) => g.set_id === selectedSetId).length}
+          leadCount={(() => {
+            const setGuests = guests.filter((g) => g.set_id === selectedSetId);
+            const coSet = new Set<string>();
+            setGuests.forEach((g) => {
+              if (!isPersonLead(g)) {
+                coSet.add(g.company?.trim().toLowerCase() || `solo_${g.id}`);
+              }
+            });
+            return coSet.size > 0 ? coSet.size : setGuests.length;
+          })()}
           currentUserId={currentUserId}
           currentUserName={currentUserName}
           currentUserRole={currentUserRole}
