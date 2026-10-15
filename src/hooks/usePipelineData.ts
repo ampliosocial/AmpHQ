@@ -285,8 +285,8 @@ export function usePipelineData({
     type?: 'success' | 'info' | 'danger';
     isExiting?: boolean;
   } | null>(null);
-  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const toastExitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastExitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismissToast = () => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);

@@ -438,7 +438,7 @@ export async function parseLeadFile(
     // Double check: In standard non-POC import, ensure company name isn't used as person name,
     // and if there is no explicit person name column, person name and person role remain empty.
     let trimmedName = isUnavailableText(name) ? '' : String(name || '').trim();
-    let trimmedCompany = isUnavailableText(company) ? '' : String(company || '').trim();
+    const trimmedCompany = isUnavailableText(company) ? '' : String(company || '').trim();
 
     if (!isPocImport && colMap.name === -1) {
       trimmedName = '';

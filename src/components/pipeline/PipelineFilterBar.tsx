@@ -161,6 +161,30 @@ export default function PipelineFilterBar({
               </button>
             </div>
 
+            {focusedCompany && (
+              <div
+                className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] text-[11px] font-medium border flex-none"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--color-primary)',
+                  color: 'var(--color-primary)',
+                }}
+                title={`Filtering by company: ${focusedCompany}`}
+              >
+                <span className="truncate max-w-[120px]">{focusedCompany}</span>
+                {onClearFocusedCompany && (
+                  <button
+                    type="button"
+                    onClick={onClearFocusedCompany}
+                    className="hover:opacity-75 transition-opacity cursor-pointer p-0.5"
+                    title="Clear company filter"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-2 flex-none" />
           </>
         )}

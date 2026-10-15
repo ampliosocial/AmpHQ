@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLeadFile, parseCsvText } from './leadFileImporter';
+import { parseLeadFile } from './leadFileImporter';
 
 describe('leadFileImporter', () => {
   it('correctly maps lead_job_title to role in POC import mode', async () => {

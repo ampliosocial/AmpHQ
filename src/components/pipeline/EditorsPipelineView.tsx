@@ -55,7 +55,6 @@ export default function EditorsPipelineView({
     totalPages,
     pageSize,
     filteredGuests,
-    paginatedGuests,
     nextSetNumber,
     loadingOperation,
     toast,

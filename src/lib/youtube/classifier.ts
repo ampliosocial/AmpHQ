@@ -74,7 +74,7 @@ async function ytGet<T = Record<string, unknown>>(
         method: 'GET',
         headers: { Accept: 'application/json' },
         next: { revalidate: 3600 },
-      });
+      } as RequestInit);
 
       if (res.status === 200) {
         return (await res.json()) as T;

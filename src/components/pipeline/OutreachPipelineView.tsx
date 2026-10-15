@@ -68,7 +68,6 @@ export default function LeadPipelineView({
     setCurrentPage,
     totalPages,
     pageSize,
-    paginatedGuests,
     filteredGuests,
     nextSetNumber,
     loadingOperation,

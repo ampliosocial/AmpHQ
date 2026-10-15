@@ -72,7 +72,6 @@ export default function ActiveClientsView({
     setConfirmModalConfig,
     duplicateModalConfig,
     setDuplicateModalConfig,
-    handleAddLead,
     handleUpdateField,
     handleDelete,
     handleBulkDelete,

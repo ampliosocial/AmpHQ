@@ -318,8 +318,7 @@ export default function YtSortingView({
 
   const handleConfirmMoveToLeads = async (
     setName: string,
-    creatorNameInput?: string,
-    _file?: File
+    creatorNameInput?: string
   ) => {
     const targetLeads = selectedIds.length > 0
       ? guests.filter((g) => selectedIds.includes(g.id))

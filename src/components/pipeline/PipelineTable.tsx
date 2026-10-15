@@ -210,7 +210,7 @@ export default function PipelineTable({
     });
 
     return groups;
-  }, [paginatedGuests, canGroupCompanies, subTab]);
+  }, [paginatedGuests, canGroupCompanies, subTab, allGuests]);
 
   return (
     <div
