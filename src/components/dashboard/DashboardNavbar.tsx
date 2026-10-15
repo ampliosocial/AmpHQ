@@ -54,10 +54,52 @@ export default function DashboardNavbar({
     };
   }, []);
 
+  // Active set name tracking for breadcrumbs (e.g., YT Sorting / Set Name)
+  const [activeSetName, setActiveSetName] = useState<string>('');
+
+  useEffect(() => {
+    const updateActiveSetName = () => {
+      try {
+        if (typeof window === 'undefined') return;
+        let storageKey = '';
+        if (pathname.includes('/yt-sorting')) {
+          storageKey = 'amphq_yt_sorting_selected_set_id_name';
+        } else if (pathname.includes('/editors')) {
+          storageKey = 'amphq_editor_selected_set_id_name';
+        } else if (pathname.includes('/clients/leads')) {
+          storageKey = 'amphq_client_selected_set_id_name';
+        } else if (pathname.includes('/pipeline')) {
+          storageKey = 'amphq_selected_set_id_name';
+        }
+
+        if (storageKey) {
+          const stored = localStorage.getItem(storageKey);
+          setActiveSetName(stored || '');
+        } else {
+          setActiveSetName('');
+        }
+      } catch {
+        setActiveSetName('');
+      }
+    };
+
+    updateActiveSetName();
+    window.addEventListener('storage', updateActiveSetName);
+    window.addEventListener('amphq_storage_change', updateActiveSetName);
+    window.addEventListener('popstate', updateActiveSetName);
+    return () => {
+      window.removeEventListener('storage', updateActiveSetName);
+      window.removeEventListener('amphq_storage_change', updateActiveSetName);
+      window.removeEventListener('popstate', updateActiveSetName);
+    };
+  }, [pathname]);
+
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.includes('/yt-sorting/sets')) return 'YT Sorting Sets';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/editors')) return 'Editor Pipeline';
+    if (pathname.includes('/pipeline/sets')) return 'Set Library';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
     if (pathname.includes('/clients/users')) return 'Active Users';
     if (pathname.includes('/clients')) return 'Client Leads';
@@ -102,7 +144,7 @@ export default function DashboardNavbar({
         paddingRight: 'var(--spacing-2)',
       }}
     >
-      {/* 1. Left: Mobile Hamburger & Dynamic Page Title */}
+      {/* 1. Left: Mobile Hamburger & Dynamic Page Title with Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5">
         {onOpenMobileSidebar && (
           <button
@@ -114,9 +156,19 @@ export default function DashboardNavbar({
             <FontAwesomeIcon icon={faBars} className="w-3.5 h-3.5" />
           </button>
         )}
-        <h1 className="heading-bold-16 text-[var(--text-primary)]">
-          {getPageTitle()}
-        </h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="heading-bold-16 text-[var(--text-primary)]">
+            {getPageTitle()}
+          </h1>
+          {activeSetName && !pathname.includes('/sets') && (
+            <>
+              <span className="text-[var(--text-muted)] text-[13px] font-medium select-none">/</span>
+              <span className="text-[13px] font-semibold text-[var(--text-secondary)] tracking-tight truncate max-w-[200px] sm:max-w-[320px]">
+                {activeSetName}
+              </span>
+            </>
+          )}
+        </div>
       </div>
 
       {/* 2. Right: Actions */}

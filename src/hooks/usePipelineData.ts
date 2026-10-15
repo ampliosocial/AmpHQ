@@ -177,6 +177,30 @@ export function usePipelineData({
     return sets.find((s) => s.id === selectedSetId) || null;
   }, [sets, selectedSetId]);
 
+  // Sync active set name to localStorage for DashboardNavbar display
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      let resolvedName = '';
+      if (selectedSetId === 'all') {
+        resolvedName = 'All Leads';
+      } else if (selectedSetId === 'unassigned') {
+        resolvedName = 'Unassigned Leads';
+      } else if (selectedSet) {
+        resolvedName = selectedSet.set_name || `Set #${selectedSet.set_number}`;
+      }
+      const nameKey = `${storageKey}_name`;
+      if (resolvedName) {
+        localStorage.setItem(nameKey, resolvedName);
+      } else {
+        localStorage.removeItem(nameKey);
+      }
+      window.dispatchEvent(new Event('amphq_storage_change'));
+    } catch {
+      // Ignore
+    }
+  }, [selectedSetId, selectedSet, storageKey]);
+
   const canEditSelectedSet = useMemo(() => {
     if (selectedSetId === 'all' || selectedSetId === 'unassigned') return true;
     return canEditSet(selectedSet);
