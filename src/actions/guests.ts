@@ -43,7 +43,7 @@ export async function getPipelineInitialDataAction(
   const agencyId = profile.agency_id;
   const isEditorRole = profile.role === 'editor' || profile.role === 'manager' || profile.role === 'client';
 
-  // Build guests query
+  // Build guests query (capped to prevent egress abuse / out of memory)
   let guestsQuery = supabase
     .from('guests')
     .select('id, agency_id, set_id, set_name, set_number, name, company, website, youtube, linkedin, email, episode, episode_link, confidence, icp_tier, outreach_channel, role, status, touches, notes, created_by, created_at, updated_at')
@@ -55,7 +55,8 @@ export async function getPipelineInitialDataAction(
 
   guestsQuery = guestsQuery
     .order('created_at', { ascending: false })
-    .order('id', { ascending: true });
+    .order('id', { ascending: true })
+    .limit(1000);
 
   // Build sets query
   const setsQuery = supabase

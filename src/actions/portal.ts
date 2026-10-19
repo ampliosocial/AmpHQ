@@ -170,37 +170,57 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
-      const { data: guests } = await adminClient
-        .from('guests')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      const { data: profiles } = await adminClient
-        .from('profiles')
-        .select('*');
-
-      const typedProfiles = (profiles as unknown as DbProfile[]) || [];
-      const editorsList = typedProfiles.filter((p) => p.role === 'editor' || p.role === 'agency_owner');
-      if (editorsList.length > 0) {
-        leadEditorName = editorsList[0]?.full_name || 'Production Lead';
+      // 1a. Efficiently resolve activeLead without dumping the whole table
+      if (targetGuestId) {
+        const { data: lead } = await adminClient
+          .from('guests')
+          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+          .eq('id', targetGuestId)
+          .maybeSingle();
+        activeLead = (lead as unknown as DbLead) || null;
       }
 
-      const typedGuests = (guests as unknown as DbLead[]) || [];
-      if (typedGuests.length > 0) {
-        if (targetGuestId) {
-          activeLead = typedGuests.find((g) => g.id === targetGuestId) || null;
-        }
+      if (!activeLead && targetCompany && targetCompany.toLowerCase() !== 'test') {
+        const { data: lead } = await adminClient
+          .from('guests')
+          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+          .ilike('company', targetCompany)
+          .limit(1)
+          .maybeSingle();
+        activeLead = (lead as unknown as DbLead) || null;
+      }
 
-        if (!activeLead) {
-          activeLead =
-            typedGuests.find(
-              (g) =>
-                (g.company && g.company.toLowerCase() === targetCompany.toLowerCase()) ||
-                (g.email && g.email.toLowerCase() === rawEmail.toLowerCase())
-            ) ||
-            typedGuests.find((g) => g.status === 'converted' || g.status === 'client') ||
-            typedGuests[0];
-        }
+      if (!activeLead && rawEmail) {
+        const { data: lead } = await adminClient
+          .from('guests')
+          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+          .ilike('email', rawEmail)
+          .limit(1)
+          .maybeSingle();
+        activeLead = (lead as unknown as DbLead) || null;
+      }
+
+      if (!activeLead) {
+        const { data: lead } = await adminClient
+          .from('guests')
+          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+          .in('status', ['converted', 'client'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        activeLead = (lead as unknown as DbLead) || null;
+      }
+
+      // 1b. Efficiently fetch 1 production lead / editor
+      const { data: leadEditor } = await adminClient
+        .from('profiles')
+        .select('full_name')
+        .in('role', ['editor', 'agency_owner'])
+        .limit(1)
+        .maybeSingle() as { data: { full_name: string } | null };
+
+      if (leadEditor?.full_name) {
+        leadEditorName = leadEditor.full_name;
       }
     }
   } catch (err) {

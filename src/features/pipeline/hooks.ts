@@ -42,7 +42,7 @@ export function usePipelineQuery({
       return await getPipelineInitialDataAction(undefined, pipelineType);
     },
     initialData,
-    staleTime: 1000 * 60 * 2, // Fresh for 2 mins
+    staleTime: 1000 * 60 * 10, // Fresh for 10 mins (conserves egress)
   });
 }
 
