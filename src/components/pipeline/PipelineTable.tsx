@@ -254,16 +254,16 @@ export default function PipelineTable({
               </th>
               {isYtSorting ? (
                 <>
-                  <th className="font-caps-medium-12 min-w-[140px] sm:w-[18%]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
-                    <div className="flex items-center gap-1.5">
-                      <span>Sub Count</span>
+                  <th className="font-caps-medium-12 min-w-[120px] sm:w-[15%]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                  <th className="font-caps-medium-12 w-[85px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="flex items-center gap-1">
+                      <span>Subs</span>
                       {onToggleSubCountSort && (
                         <button
                           type="button"
                           onClick={onToggleSubCountSort}
-                          className="w-5 h-5 rounded-md hover:bg-[var(--bg-surface-hover)] active:scale-95 transition-all cursor-pointer flex items-center justify-center"
+                          className="w-4 h-4 rounded hover:bg-[var(--bg-surface-hover)] active:scale-95 transition-all cursor-pointer flex items-center justify-center"
                           style={{
                             backgroundColor: subCountSort !== 'original' ? 'var(--color-primary-transparent, rgba(99, 102, 241, 0.12))' : 'transparent',
                             color: subCountSort !== 'original' ? 'var(--color-primary)' : 'var(--text-muted)',
@@ -272,18 +272,18 @@ export default function PipelineTable({
                         >
                           <FontAwesomeIcon
                             icon={subCountSort === 'asc' ? faSortUp : subCountSort === 'desc' ? faSortDown : faSort}
-                            className="w-3 h-3"
+                            className="w-2.5 h-2.5"
                           />
                         </button>
                       )}
                     </div>
                   </th>
-                  <th className="font-caps-medium-12 w-[95px] min-w-[95px] text-center" style={{ color: 'var(--text-secondary)' }}>Total Videos</th>
-                  <th className="font-caps-medium-12 w-[135px] min-w-[135px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
-                  <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
-                  <th className="font-caps-medium-12 w-[320px] min-w-[300px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
-                  <th className="font-caps-medium-12 w-[320px] min-w-[300px]" style={{ color: 'var(--text-secondary)' }}>Mail Body</th>
-                  <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
+                  <th className="font-caps-medium-12 w-[85px] min-w-[85px] text-center" style={{ color: 'var(--text-secondary)' }}>Videos</th>
+                  <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
+                  <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
+                  <th className="font-caps-medium-12 w-[180px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[180px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Mail Body</th>
+                  <th className="font-caps-medium-12 text-right w-[75px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
                 subTab === 'company' ? (

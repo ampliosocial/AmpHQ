@@ -262,17 +262,15 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Notes */}
-      <td className="py-2 px-1 sm:px-2 min-w-[300px]">
+      <td className="py-2 px-1 sm:px-2 w-[180px] max-w-[200px] min-w-[130px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(guest.notes);
           return (
             <div
               onClick={() => onEditNotes(guest)}
-              className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
               style={{
                 width: '100%',
-                minWidth: '280px',
-                maxWidth: '420px',
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
@@ -281,39 +279,39 @@ function YtSortingTableRowComponent({
               {displayNotes ? (
                 <>
                   <span
-                    className="font-medium-11 truncate flex-1 min-w-0 pl-1.5"
+                    className="font-medium-11 truncate flex-1 min-w-0 pl-1"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {displayNotes}
                   </span>
                   <span
-                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
+                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
                     style={{
                       backgroundColor: 'var(--color-primary)',
                       color: 'var(--color-button-text)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
+                    <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2" />
                     <span>View</span>
                   </span>
                 </>
               ) : (
                 <>
                   <span
-                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1.5"
+                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1 text-[10.5px]"
                     style={{ color: 'var(--text-muted)' }}
                   >
-                    No notes added
+                    No notes
                   </span>
                   <span
-                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
+                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-semibold rounded-[var(--radius-xs)] border flex-none"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
                       color: 'var(--text-secondary)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5 opacity-70" />
+                    <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-70" />
                     <span>Add</span>
                   </span>
                 </>
@@ -324,17 +322,15 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Mail Body */}
-      <td className="py-2 px-1 sm:px-2 min-w-[300px]">
+      <td className="py-2 px-1 sm:px-2 w-[180px] max-w-[200px] min-w-[130px]">
         {(() => {
           const mailContent = (guest.mail_body || '').trim();
           return (
             <div
               onClick={() => onEditMailBody && onEditMailBody(guest)}
-              className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
               style={{
                 width: '100%',
-                minWidth: '280px',
-                maxWidth: '420px',
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
@@ -343,39 +339,39 @@ function YtSortingTableRowComponent({
               {mailContent ? (
                 <>
                   <span
-                    className="font-medium-11 truncate flex-1 min-w-0 pl-1.5"
+                    className="font-medium-11 truncate flex-1 min-w-0 pl-1"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {mailContent}
                   </span>
                   <span
-                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-bold rounded-[var(--radius-xs)] flex-none"
+                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
                     style={{
                       backgroundColor: 'var(--color-primary)',
                       color: 'var(--color-button-text)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faEnvelope} className="w-2.5 h-2.5" />
+                    <FontAwesomeIcon icon={faEnvelope} className="w-2 h-2" />
                     <span>View</span>
                   </span>
                 </>
               ) : (
                 <>
                   <span
-                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1.5"
+                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1 text-[10.5px]"
                     style={{ color: 'var(--text-muted)' }}
                   >
-                    No mail body added
+                    No mail body
                   </span>
                   <span
-                    className="h-5 px-2 flex items-center justify-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border flex-none"
+                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-semibold rounded-[var(--radius-xs)] border flex-none"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
                       color: 'var(--text-secondary)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faEnvelope} className="w-2.5 h-2.5 opacity-70" />
+                    <FontAwesomeIcon icon={faEnvelope} className="w-2 h-2 opacity-70" />
                     <span>Add</span>
                   </span>
                 </>
