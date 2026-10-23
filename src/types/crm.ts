@@ -57,6 +57,7 @@ export interface Guest {
   touches: string[];
   linkedin_touches?: string[];
   notes: string;
+  mail_body?: string;
   assigned_to?: string | null;
   assigned_name?: string | null;
   pipeline_type?: 'lead' | 'yt_sorting' | 'client_lead' | string;

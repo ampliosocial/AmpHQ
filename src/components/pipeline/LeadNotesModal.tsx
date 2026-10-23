@@ -14,6 +14,11 @@ interface LeadNotesModalProps {
   leadCompany?: string;
   initialNotes: string;
   readOnly?: boolean;
+  title?: string;
+  subtitle?: string;
+  fieldLabel?: string;
+  placeholder?: string;
+  icon?: any;
   onClose: () => void;
   onSave?: (notes: string) => Promise<void>;
 }
@@ -24,6 +29,11 @@ export default function LeadNotesModal({
   leadCompany,
   initialNotes,
   readOnly = false,
+  title = 'Notes & Context',
+  subtitle,
+  fieldLabel = 'Prospect Notes & Talking Points',
+  placeholder = 'Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes...',
+  icon = faNoteSticky,
   onClose,
   onSave,
 }: LeadNotesModalProps) {
@@ -73,14 +83,14 @@ export default function LeadNotesModal({
                 color: 'var(--color-primary)',
               }}
             >
-              <FontAwesomeIcon icon={faNoteSticky} className="w-3.5 h-3.5" />
+              <FontAwesomeIcon icon={icon} className="w-3.5 h-3.5" />
             </div>
             <div>
               <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                Notes & Context
+                {title}
               </h2>
               <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {leadName} {leadCompany ? `(${leadCompany})` : ''}
+                {subtitle || `${leadName}${leadCompany ? ` (${leadCompany})` : ''}`}
               </p>
             </div>
           </div>
@@ -97,7 +107,7 @@ export default function LeadNotesModal({
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Prospect Notes & Talking Points
+              {fieldLabel}
             </label>
             {readOnly ? (
               <div
@@ -108,14 +118,14 @@ export default function LeadNotesModal({
                   color: notes.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
                 }}
               >
-                {notes.trim() || 'No notes provided for this lead.'}
+                {notes.trim() || 'No content provided for this lead.'}
               </div>
             ) : (
               <textarea
                 rows={6}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes..."
+                placeholder={placeholder}
                 className="w-full text-xs p-3 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed"
                 style={{
                   backgroundColor: 'var(--bg-app)',

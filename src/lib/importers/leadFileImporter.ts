@@ -281,7 +281,8 @@ export async function parseLeadFile(
     confidence: headerRow.findIndex((h) => h.includes('confidence')),
     icp_tier: headerRow.findIndex((h) => h.includes('icp') || h.includes('tier')),
     outreach_channel: headerRow.findIndex((h) => h.includes('outreach') || h.includes('strategy') || h.includes('channel type')),
-    notes: headerRow.findIndex((h) => h === 'notes' || h === 'note' || h.includes('note') || h.includes('comment') || h.includes('description')),
+    notes: headerRow.findIndex((h) => h === 'notes' || h === 'note' || (h.includes('note') && !h.includes('mail')) || h.includes('comment') || h.includes('description')),
+    mail_body: headerRow.findIndex((h) => h === 'mail body' || h === 'mail_body' || h.includes('mail body') || h.includes('email body') || h === 'body'),
   };
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -313,6 +314,7 @@ export async function parseLeadFile(
     let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
     let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
     let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
+    let mail_body = (colMap.mail_body !== -1 ? r[colMap.mail_body] : '') || '';
 
     // If company file has company_linkedin and person_linkedin
     if (colMap.company_linkedin !== -1 && !linkedin) {
@@ -363,6 +365,7 @@ export async function parseLeadFile(
         status: 'new',
         potential: potential,
         notes: String(notes).trim(),
+        mail_body: String(mail_body).trim(),
         touches: [],
         raw_data: rowRawData,
       });

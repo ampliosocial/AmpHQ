@@ -15,6 +15,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
   package_amount?: string;
   yt_classification?: import('@/types/crm').YtClassificationResult;
   raw_data?: Record<string, string>;
+  mail_body?: string;
   cleanNotes: string;
 } {
   let linkedin_status = typeof row.linkedin_status === 'string' ? row.linkedin_status : 'new';
@@ -30,6 +31,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     ? (row.yt_classification as import('@/types/crm').YtClassificationResult)
     : undefined;
   let raw_data = row.raw_data && typeof row.raw_data === 'object' ? (row.raw_data as Record<string, string>) : undefined;
+  let mail_body = typeof row.mail_body === 'string' ? row.mail_body : undefined;
   let cleanNotes = typeof row.notes === 'string' ? row.notes : '';
 
   if (cleanNotes) {
@@ -72,6 +74,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
           }
           if (meta.raw_data && !row.raw_data) {
             raw_data = meta.raw_data;
+          }
+          if (meta.mail_body && !row.mail_body) {
+            mail_body = String(meta.mail_body);
           }
           cleanNotes = (cleanNotes.substring(0, startIdx) + cleanNotes.substring(endIdx + 3)).replace(/^\n+/, '');
         }
@@ -116,6 +121,9 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
           if (meta.raw_data && !row.raw_data) {
             raw_data = meta.raw_data;
           }
+          if (meta.mail_body && !row.mail_body) {
+            mail_body = String(meta.mail_body);
+          }
           cleanNotes = typeof meta.notes === 'string' ? meta.notes : '';
         }
       } catch {
@@ -136,6 +144,7 @@ export function extractGuestMetadata(row: Record<string, unknown> = {}): {
     package_amount,
     yt_classification,
     raw_data,
+    mail_body,
     cleanNotes: sanitizeNotesDisplay(cleanNotes),
   };
 }
@@ -180,7 +189,8 @@ export function injectGuestMetadata(
   currentClientServices?: { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number },
   currentPackageAmount?: string,
   currentClientProjects?: import('@/types/portal').ClientProject[],
-  currentClientReviews?: import('@/types/portal').ClientReviewItem[]
+  currentClientReviews?: import('@/types/portal').ClientReviewItem[],
+  currentMailBody?: string
 ): string {
   let baseNotes = notes || '';
   let meta: {
@@ -195,6 +205,7 @@ export function injectGuestMetadata(
     package_amount?: string;
     yt_classification?: import('@/types/crm').YtClassificationResult;
     raw_data?: Record<string, string>;
+    mail_body?: string;
   } = {};
 
   if (baseNotes.includes('<!--__GR_META__:')) {
@@ -251,6 +262,9 @@ export function injectGuestMetadata(
   }
   if (currentRawData !== undefined) {
     meta.raw_data = currentRawData;
+  }
+  if (currentMailBody !== undefined) {
+    meta.mail_body = currentMailBody;
   }
 
   const metaString = `<!--__GR_META__:${JSON.stringify(meta)}-->\n`;

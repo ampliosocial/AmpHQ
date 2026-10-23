@@ -30,6 +30,7 @@ interface PipelineTableProps {
   onEditLead?: (guest: Guest) => void;
   onEditEmails: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
+  onEditMailBody?: (guest: Guest) => void;
   onEditLinks: (guest: Guest) => void;
   totalFilteredCount: number;
   totalSetCount: number;
@@ -66,6 +67,7 @@ export default function PipelineTable({
   onEditLead,
   onEditEmails,
   onEditNotes,
+  onEditMailBody,
   onEditLinks,
   totalFilteredCount,
   totalSetCount,
@@ -280,6 +282,7 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[135px] min-w-[135px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
                   <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
                   <th className="font-caps-medium-12 w-[320px] min-w-[300px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[320px] min-w-[300px]" style={{ color: 'var(--text-secondary)' }}>Mail Body</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
@@ -359,7 +362,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 7}
+                  colSpan={isYtSorting ? 10 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 7}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
@@ -384,6 +387,7 @@ export default function PipelineTable({
                     onDeleteLead={onDeleteLead}
                     onEditLead={onEditLead}
                     onEditNotes={onEditNotes}
+                    onEditMailBody={onEditMailBody}
                   />
                 );
               })

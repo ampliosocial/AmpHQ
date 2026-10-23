@@ -72,7 +72,8 @@ export function buildPipelineExportData({
     // - Classification
     // - Potential
     // - Notes
-    const newYtColumns = ['Sub Count', 'Total Vid', 'Classification', 'Potential', 'Notes'];
+    // - Mail Body
+    const newYtColumns = ['Sub Count', 'Total Vid', 'Classification', 'Potential', 'Notes', 'Mail Body'];
 
     // Filter out duplicate column names from rawHeaders if they already match the appended columns
     const appendedColNamesLower = new Set(newYtColumns.map((c) => c.toLowerCase()));
@@ -128,6 +129,10 @@ export function buildPipelineExportData({
           return g.notes || '';
         }
 
+        if (colHeader === 'Mail Body') {
+          return g.mail_body || '';
+        }
+
         // Original imported raw_data columns
         if (g.raw_data && g.raw_data[colHeader] !== undefined) {
           return g.raw_data[colHeader];
@@ -139,6 +144,7 @@ export function buildPipelineExportData({
         if (lowerHeader.includes('website') || lowerHeader.includes('domain')) return g.website || '';
         if (lowerHeader.includes('youtube') || lowerHeader.includes('yt')) return g.youtube || '';
         if (lowerHeader.includes('linkedin')) return g.linkedin || '';
+        if (lowerHeader.includes('mail body') || lowerHeader.includes('mail_body')) return g.mail_body || '';
         if (lowerHeader.includes('note')) return g.notes || '';
         return '';
       });

@@ -20,6 +20,7 @@ export const LeadSchema = z.object({
   touches: z.array(z.string()).optional(),
   linkedin_touches: z.array(z.string()).optional(),
   notes: z.string().optional(),
+  mail_body: z.string().optional(),
   set_id: z.string().nullable().optional(),
   set_name: z.string().optional(),
   set_number: z.number().nullable().optional(),

@@ -20,7 +20,7 @@ const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), {
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 const ClassifyProgressModal = dynamic(() => import('@/components/pipeline/ClassifyProgressModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import type { ClassifyProgressItem } from '@/components/pipeline/ClassifyProgressModal';
 
 interface YtSortingViewProps {
@@ -112,6 +112,7 @@ export default function YtSortingView({
   const [isMoveToLeadsModalOpen, setIsMoveToLeadsModalOpen] = useState(false);
   const [isSetDetailsModalOpen, setIsSetDetailsModalOpen] = useState(false);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
+  const [editingMailBodyLead, setEditingMailBodyLead] = useState<Guest | null>(null);
   const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   // Auto-open new set modal if navigated from Sidebar "New Set" button
@@ -506,6 +507,7 @@ export default function YtSortingView({
         onDeleteLead={handleDelete}
         onEditEmails={() => {}}
         onEditNotes={setEditingNotesLead}
+        onEditMailBody={setEditingMailBodyLead}
         onEditLinks={() => {}}
         onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
@@ -597,6 +599,27 @@ export default function YtSortingView({
           onSave={async (newNotes) => {
             if (editingNotesLead) {
               await handleUpdateField(editingNotesLead.id, 'notes', newNotes);
+            }
+          }}
+        />
+      )}
+
+      {/* Mail Body Modal */}
+      {editingMailBodyLead && (
+        <LeadNotesModal
+          isOpen={!!editingMailBodyLead}
+          leadName={editingMailBodyLead.name}
+          leadCompany={editingMailBodyLead.company}
+          title="Mail Body"
+          fieldLabel="Mail Body Content"
+          placeholder="Draft email copy, personalized hooks, talking points, or outreach message..."
+          icon={faEnvelope}
+          initialNotes={editingMailBodyLead.mail_body || ''}
+          readOnly={!canManageLeads || (editingMailBodyLead ? !canEditLead(editingMailBodyLead) : false)}
+          onClose={() => setEditingMailBodyLead(null)}
+          onSave={async (newMailBody) => {
+            if (editingMailBodyLead) {
+              await handleUpdateField(editingMailBodyLead.id, 'mail_body', newMailBody);
             }
           }}
         />

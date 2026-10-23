@@ -59,6 +59,7 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' | 'cli
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
+      mail_body: meta.mail_body || '',
       notes: meta.cleanNotes,
       touches: Array.isArray(g.touches) ? (g.touches as string[]) : [],
     };
@@ -102,7 +103,10 @@ export async function createGuestAction(
       guestData.yt_classification,
       guestData.client_status,
       guestData.client_services,
-      guestData.package_amount
+      guestData.package_amount,
+      undefined,
+      undefined,
+      guestData.mail_body
     );
 
     const insertPayload: Record<string, unknown> = {
@@ -154,6 +158,7 @@ export async function createGuestAction(
       linkedin_status: meta.linkedin_status,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
+      mail_body: meta.mail_body || guestData.mail_body || '',
       notes: meta.cleanNotes,
     };
 
@@ -280,6 +285,8 @@ export async function updateGuestAction(
     updatedFields.yt_classification !== undefined ? updatedFields.yt_classification : currentMeta.yt_classification;
   const newRawData =
     updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
+  const newMailBody =
+    updatedFields.mail_body !== undefined ? updatedFields.mail_body : currentMeta.mail_body;
   const rawNotes =
     updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
@@ -293,7 +300,10 @@ export async function updateGuestAction(
     newYtClassification,
     newClientStatus,
     newClientServices,
-    newPackageAmount
+    newPackageAmount,
+    undefined,
+    undefined,
+    newMailBody
   );
 
   // Prepare safe payload removing unsupported columns from direct DB update if they don't exist
@@ -311,6 +321,7 @@ export async function updateGuestAction(
   delete safePayload.package_amount;
   delete safePayload.yt_classification;
   delete safePayload.raw_data;
+  delete safePayload.mail_body;
 
   const { data, error } = await supabase
     .from('guests')
@@ -337,6 +348,7 @@ export async function updateGuestAction(
     linkedin_status: resultMeta.linkedin_status,
     linkedin_touches: resultMeta.linkedin_touches,
     raw_data: resultMeta.raw_data,
+    mail_body: resultMeta.mail_body || newMailBody || '',
     notes: resultMeta.cleanNotes,
   };
 
@@ -522,6 +534,7 @@ export async function bulkUpdateGuestsAction(
     updatedFields.potential !== undefined ||
     updatedFields.yt_classification !== undefined ||
     updatedFields.raw_data !== undefined ||
+    updatedFields.mail_body !== undefined ||
     updatedFields.notes !== undefined
   ) {
     const { data: targetGuests } = await supabase
@@ -544,6 +557,8 @@ export async function bulkUpdateGuestsAction(
         updatedFields.yt_classification !== undefined ? updatedFields.yt_classification : currentMeta.yt_classification;
       const newRawData =
         updatedFields.raw_data !== undefined ? updatedFields.raw_data : currentMeta.raw_data;
+      const newMailBody =
+        updatedFields.mail_body !== undefined ? updatedFields.mail_body : currentMeta.mail_body;
       const rawNotes =
         updatedFields.notes !== undefined ? updatedFields.notes : currentMeta.cleanNotes;
 
@@ -554,7 +569,13 @@ export async function bulkUpdateGuestsAction(
         newPipelineType,
         newPotential,
         newRawData,
-        newYtClassification
+        newYtClassification,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        newMailBody
       );
 
       const safePayload: Record<string, unknown> = {
@@ -568,6 +589,7 @@ export async function bulkUpdateGuestsAction(
       delete safePayload.potential;
       delete safePayload.yt_classification;
       delete safePayload.raw_data;
+      delete safePayload.mail_body;
 
       await supabase
         .from('guests')
@@ -642,7 +664,10 @@ export async function bulkImportGuestsAction(
       g.yt_classification,
       itemClientStatus,
       g.client_services,
-      g.package_amount
+      g.package_amount,
+      undefined,
+      undefined,
+      g.mail_body
     );
     const baseTime = Date.now();
     return {
