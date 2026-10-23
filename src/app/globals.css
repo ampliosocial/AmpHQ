@@ -318,6 +318,30 @@ code, kbd, samp, pre, .font-mono {
   background: var(--text-muted);
 }
 
+/* Top Table Scrollbar matching bottom scrollbar exactly */
+.top-table-scrollbar::-webkit-scrollbar {
+  height: 8px !important;
+}
+
+.top-table-scrollbar::-webkit-scrollbar-track {
+  background: transparent !important;
+  margin: 0 !important;
+}
+
+.top-table-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-subtle) !important;
+  border-radius: var(--extra-small-BorderRadius) !important;
+  cursor: grab;
+}
+
+.top-table-scrollbar::-webkit-scrollbar-thumb:active {
+  cursor: grabbing;
+}
+
+.top-table-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted) !important;
+}
+
 /* Custom Clean Select UI */
 .custom-select {
   appearance: none;

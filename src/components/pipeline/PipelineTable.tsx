@@ -282,21 +282,18 @@ export default function PipelineTable({
       }}
     >
       {/* Top Horizontal Scroll Dragger Bar */}
-      {hasOverflow && (
-        <div
-          ref={topScrollRef}
-          className="w-full overflow-x-auto border-b"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-subtle)',
-            height: '10px',
-            scrollbarWidth: 'thin',
-          }}
-          title="Scroll horizontally to view columns"
-        >
-          <div style={{ width: `${scrollWidth}px`, height: '1px' }} />
-        </div>
-      )}
+      <div
+        ref={topScrollRef}
+        className={`w-full overflow-x-auto border-b top-table-scrollbar ${hasOverflow ? 'block' : 'hidden'}`}
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'transparent',
+          height: '10px',
+        }}
+        title="Scroll horizontally to view columns"
+      >
+        <div style={{ width: `${scrollWidth}px`, height: '1px', minWidth: '100%' }} />
+      </div>
 
       <div ref={bottomScrollRef} className="w-full overflow-x-auto">
         <table
