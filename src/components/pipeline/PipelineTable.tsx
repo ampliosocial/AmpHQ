@@ -216,6 +216,63 @@ export default function PipelineTable({
     return groups;
   }, [paginatedGuests, canGroupCompanies, subTab, allGuests]);
 
+  const topScrollRef = React.useRef<HTMLDivElement>(null);
+  const bottomScrollRef = React.useRef<HTMLDivElement>(null);
+  const [scrollWidth, setScrollWidth] = React.useState<number>(0);
+  const [hasOverflow, setHasOverflow] = React.useState<boolean>(false);
+
+  // Synchronize scroll positions between top dragger bar and table container
+  React.useEffect(() => {
+    const bottomEl = bottomScrollRef.current;
+    const topEl = topScrollRef.current;
+    if (!bottomEl || !topEl) return;
+
+    const updateDimensions = () => {
+      setScrollWidth(bottomEl.scrollWidth);
+      setHasOverflow(bottomEl.scrollWidth > bottomEl.clientWidth);
+    };
+
+    updateDimensions();
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateDimensions();
+    });
+    resizeObserver.observe(bottomEl);
+
+    let isSyncingTop = false;
+    let isSyncingBottom = false;
+
+    const handleTopScroll = () => {
+      if (isSyncingBottom) return;
+      isSyncingTop = true;
+      bottomEl.scrollLeft = topEl.scrollLeft;
+      requestAnimationFrame(() => {
+        isSyncingTop = false;
+      });
+    };
+
+    const handleBottomScroll = () => {
+      if (isSyncingTop) return;
+      isSyncingBottom = true;
+      topEl.scrollLeft = bottomEl.scrollLeft;
+      requestAnimationFrame(() => {
+        isSyncingBottom = false;
+      });
+    };
+
+    topEl.addEventListener('scroll', handleTopScroll, { passive: true });
+    bottomEl.addEventListener('scroll', handleBottomScroll, { passive: true });
+
+    window.addEventListener('resize', updateDimensions);
+
+    return () => {
+      resizeObserver.disconnect();
+      topEl.removeEventListener('scroll', handleTopScroll);
+      bottomEl.removeEventListener('scroll', handleBottomScroll);
+      window.removeEventListener('resize', updateDimensions);
+    };
+  }, [paginatedGuests.length, isYtSorting, subTab]);
+
   return (
     <div
       className="border rounded-[var(--medium-BorderRadius)] overflow-hidden"
@@ -224,7 +281,24 @@ export default function PipelineTable({
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <div className="w-full overflow-x-auto">
+      {/* Top Horizontal Scroll Dragger Bar */}
+      {hasOverflow && (
+        <div
+          ref={topScrollRef}
+          className="w-full overflow-x-auto border-b"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-subtle)',
+            height: '10px',
+            scrollbarWidth: 'thin',
+          }}
+          title="Scroll horizontally to view columns"
+        >
+          <div style={{ width: `${scrollWidth}px`, height: '1px' }} />
+        </div>
+      )}
+
+      <div ref={bottomScrollRef} className="w-full overflow-x-auto">
         <table
           className="antiTable pipeline-grid-table"
         >
