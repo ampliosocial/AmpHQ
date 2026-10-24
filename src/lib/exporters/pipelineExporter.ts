@@ -25,6 +25,7 @@ export interface BuildPipelineExportOptions {
   potentialFilter: string;
   statusFilter: string;
   activeTab: string;
+  subTab?: 'company' | 'people' | string;
   currentUserName?: string;
 }
 
@@ -39,6 +40,7 @@ export function buildPipelineExportData({
   potentialFilter,
   statusFilter,
   activeTab,
+  subTab,
   currentUserName,
 }: BuildPipelineExportOptions): PipelineExportResult {
   const hasAnyRawData =
@@ -72,8 +74,7 @@ export function buildPipelineExportData({
     // - Classification
     // - Potential
     // - Notes
-    // - Mail Body
-    const newYtColumns = ['Sub Count', 'Total Vid', 'Classification', 'Potential', 'Notes', 'Mail Body'];
+    const newYtColumns = ['Sub Count', 'Total Vid', 'Classification', 'Potential', 'Notes'];
 
     // Filter out duplicate column names from rawHeaders if they already match the appended columns
     const appendedColNamesLower = new Set(newYtColumns.map((c) => c.toLowerCase()));
@@ -129,10 +130,6 @@ export function buildPipelineExportData({
           return g.notes || '';
         }
 
-        if (colHeader === 'Mail Body') {
-          return g.mail_body || '';
-        }
-
         // Original imported raw_data columns
         if (g.raw_data && g.raw_data[colHeader] !== undefined) {
           return g.raw_data[colHeader];
@@ -167,7 +164,118 @@ export function buildPipelineExportData({
     return { headers: ytHeaders, dataRows: ytDataRows, baseName, count: rowCount };
   }
 
-  // 2. Lead Pipeline & Editor Pipeline Export
+  // 2. Outreach Lead Pipeline - People Tab Export
+  // When exporting from the current People tab on the lead pipeline page,
+  // export ONLY what is previewed in the table on the page:
+  // Company, Company YouTube, Company LinkedIn, Company Website, Person's Name, Designation, LinkedIn, Email, Mail Subject, Mail Outreach, Mail Follow Up-1, Mail Follow Up-2
+  if (!isYtSorting && !isEditorView && subTab === 'people') {
+    const peopleHeaders = [
+      'Company',
+      'Company YouTube',
+      'Company LinkedIn',
+      'Company Website',
+      "Person's Name",
+      'Designation',
+      'LinkedIn',
+      'Email',
+      'Mail Subject',
+      'Mail Outreach',
+      'Mail Follow Up-1',
+      'Mail Follow Up-2',
+    ];
+
+    // Precompute company lookup for company socials matching PeopleTableRow logic
+    const pool = allGuests.length > 0 ? allGuests : exportTargets;
+    const companyLookup = new Map<string, { yt: string; li: string; web: string }>();
+    pool.forEach((g) => {
+      const coKey = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : '';
+      if (!coKey) return;
+      const existing = companyLookup.get(coKey) || { yt: '', li: '', web: '' };
+
+      const yt =
+        existing.yt ||
+        g.youtube ||
+        g.raw_data?.['YT Link'] ||
+        g.raw_data?.['yt link'] ||
+        '';
+      const li =
+        existing.li ||
+        g.raw_data?.company_linkedin ||
+        g.linkedin ||
+        '';
+      const web =
+        existing.web ||
+        g.website ||
+        g.raw_data?.company_website ||
+        '';
+
+      companyLookup.set(coKey, { yt, li, web });
+    });
+
+    const peopleDataRows = exportTargets.map((g) => {
+      const coKey = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : '';
+      const compSocials = coKey ? companyLookup.get(coKey) : undefined;
+
+      const isPersonName = Boolean(
+        g.name &&
+        g.name.trim() &&
+        (!g.company || g.name.trim().toLowerCase() !== g.company.trim().toLowerCase())
+      );
+      const displayName = isPersonName ? g.name.trim() : (g.name || '');
+
+      const mailSubject =
+        g.raw_data?.['Mail Subject'] ??
+        g.raw_data?.['mail_subject'] ??
+        g.raw_data?.['Subject'] ??
+        g.raw_data?.['subject'] ??
+        '';
+
+      const mailOutreach =
+        g.raw_data?.['Mail Outreach'] ??
+        g.raw_data?.['mail_outreach'] ??
+        g.mail_body ??
+        '';
+
+      const mailFollowUp1 =
+        g.raw_data?.['Mail Follow Up-1'] ??
+        g.raw_data?.['mail_follow_up_1'] ??
+        '';
+
+      const mailFollowUp2 =
+        g.raw_data?.['Mail Follow Up-2'] ??
+        g.raw_data?.['mail_follow_up_2'] ??
+        '';
+
+      return [
+        g.company || '',
+        compSocials?.yt || '',
+        compSocials?.li || '',
+        compSocials?.web || '',
+        displayName,
+        g.role || '',
+        g.linkedin || '',
+        g.email || '',
+        mailSubject,
+        mailOutreach,
+        mailFollowUp1,
+        mailFollowUp2,
+      ];
+    });
+
+    const cleanSetName = activeSet?.set_name
+      ? activeSet.set_name.replace(/\s+/g, '')
+      : activeSetName && activeSetName !== 'All Sets' && activeSetName !== 'Unassigned Leads'
+        ? activeSetName.replace(/\s+/g, '')
+        : 'AllSet';
+    const rawCreatorName = currentUserName || activeSet?.creator_name || sets.find((s) => s.creator_name)?.creator_name || 'User';
+    const cleanCreatorName = rawCreatorName.replace(/\s+/g, '') || 'User';
+    const rowCount = exportTargets.length;
+    const baseName = `${cleanSetName}_${cleanCreatorName}_People_${rowCount}`;
+
+    return { headers: peopleHeaders, dataRows: peopleDataRows, baseName, count: rowCount };
+  }
+
+  // 3. Lead Pipeline (Company Tab) & Editor Pipeline Export
   // New CRM columns to append at the end of the imported table
   const newLeadColumns = isEditorView
     ? [

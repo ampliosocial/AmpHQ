@@ -30,7 +30,6 @@ interface PipelineTableProps {
   onEditLead?: (guest: Guest) => void;
   onEditEmails: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
-  onEditMailBody?: (guest: Guest) => void;
   onEditLinks: (guest: Guest) => void;
   totalFilteredCount: number;
   totalSetCount: number;
@@ -67,7 +66,6 @@ export default function PipelineTable({
   onEditLead,
   onEditEmails,
   onEditNotes,
-  onEditMailBody,
   onEditLinks,
   totalFilteredCount,
   totalSetCount,
@@ -216,6 +214,112 @@ export default function PipelineTable({
     return groups;
   }, [paginatedGuests, canGroupCompanies, subTab, allGuests]);
 
+  // Lookup map for CompanyGroup by company name / key (for People tab to retrieve company socials)
+  const companyGroupMap: Map<string, CompanyGroup> = React.useMemo(() => {
+    if (!canGroupCompanies) return new Map();
+
+    const pool = allGuests || paginatedGuests;
+    const allPeopleByCompany = new Map<string, Guest[]>();
+    pool.forEach((g) => {
+      const coKey = (g.company && g.company.trim()) ? g.company.trim().toLowerCase() : '';
+      if (coKey) {
+        const list = allPeopleByCompany.get(coKey) || [];
+        list.push(g);
+        allPeopleByCompany.set(coKey, list);
+      }
+    });
+
+    const groupsMap = new Map<string, CompanyGroup>();
+    allPeopleByCompany.forEach((peopleList, key) => {
+      const companyLead =
+        peopleList.find(
+          (p) =>
+            (p.raw_data && ('company_name' in p.raw_data || 'company_industry' in p.raw_data)) ||
+            (p.company && (!p.name || p.name.trim().toLowerCase() === p.company.trim().toLowerCase()))
+        ) ||
+        peopleList.find((p) => p.youtube || p.website || p.raw_data?.company_industry || p.raw_data?.industry) ||
+        peopleList[0];
+
+      const primaryLead = companyLead || peopleList[0];
+      const companyName = primaryLead.company?.trim() || peopleList.find((p) => p.company?.trim())?.company?.trim() || '—';
+
+      let industry = '—';
+      for (const p of peopleList) {
+        const ind =
+          p.raw_data?.company_industry ||
+          p.raw_data?.industry ||
+          p.raw_data?.Industry ||
+          p.raw_data?.['Industry / Niche'] ||
+          p.raw_data?.Niche ||
+          p.raw_data?.niche;
+        if (ind && ind.trim() && ind !== '—') {
+          industry = ind.trim();
+          break;
+        }
+      }
+
+      const website =
+        primaryLead.website ||
+        peopleList.find((p) => p.website)?.website ||
+        primaryLead.raw_data?.company_website ||
+        peopleList.find((p) => p.raw_data?.company_website)?.raw_data?.company_website ||
+        '';
+
+      const youtube =
+        primaryLead.youtube ||
+        peopleList.find((p) => p.youtube)?.youtube ||
+        primaryLead.raw_data?.['YT Link'] ||
+        primaryLead.raw_data?.['yt link'] ||
+        peopleList.find((p) => p.raw_data?.['YT Link'])?.raw_data?.['YT Link'] ||
+        '';
+
+      const linkedin =
+        primaryLead.raw_data?.company_linkedin ||
+        peopleList.find((p) => p.raw_data?.company_linkedin)?.raw_data?.company_linkedin ||
+        primaryLead.linkedin ||
+        peopleList.find((p) => p.linkedin)?.linkedin ||
+        '';
+
+      const personLead = peopleList.find(
+        (p) =>
+          Boolean(p.name?.trim()) &&
+          Boolean(companyName?.trim()) &&
+          p.name.trim().toLowerCase() !== companyName.trim().toLowerCase() &&
+          Boolean(p.role?.trim())
+      ) || peopleList.find(
+        (p) =>
+          Boolean(p.name?.trim()) &&
+          Boolean(companyName?.trim()) &&
+          p.name.trim().toLowerCase() !== companyName.trim().toLowerCase()
+      );
+
+      const pocName = personLead?.name?.trim() || '';
+      const rawNotes = primaryLead.notes || peopleList.find((p) => p.notes)?.notes || '';
+      const notes = sanitizeNotesDisplay(rawNotes);
+
+      groupsMap.set(key, {
+        companyKey: key,
+        companyName,
+        industry,
+        website,
+        youtube,
+        linkedin,
+        people: peopleList,
+        primaryLead,
+        pocName,
+        icp_tier: primaryLead.icp_tier,
+        outreach_channel: primaryLead.outreach_channel,
+        status: primaryLead.status,
+        linkedin_status: primaryLead.linkedin_status || 'new',
+        touches: primaryLead.touches || [],
+        linkedin_touches: primaryLead.linkedin_touches || [],
+        notes,
+      });
+    });
+
+    return groupsMap;
+  }, [canGroupCompanies, allGuests, paginatedGuests]);
+
   const topScrollRef = React.useRef<HTMLDivElement>(null);
   const bottomScrollRef = React.useRef<HTMLDivElement>(null);
   const [scrollWidth, setScrollWidth] = React.useState<number>(0);
@@ -353,7 +457,6 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
                   <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
                   <th className="font-caps-medium-12 w-[180px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
-                  <th className="font-caps-medium-12 w-[180px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Mail Body</th>
                   <th className="font-caps-medium-12 text-right w-[75px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
@@ -405,25 +508,28 @@ export default function PipelineTable({
                   </>
                 )
               ) : subTab === 'company' ? (
-                /* Outreach Company Tab Columns: Company, Industry, Socials, ICP, Strategy, Campaign Stats, Notes, Action */
+                /* Outreach Company Tab Columns: Company, Industry, Socials, Strategy, Campaign Stats, Notes, Action */
                 <>
                   <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 min-w-[100px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
                   <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>ICP</th>
                   <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Strategy</th>
                   <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Campaign Stats</th>
                   <th className="font-caps-medium-12 min-w-[220px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
-                /* Outreach People Tab Columns: Company, Name, Designation, Social, Email, Action */
+                /* Outreach People Tab Columns: Company, C. Socials, Person's Name, Designation, P. Social, Mail Subject, Mail Outreach, Mail Follow Up-1, Mail Follow Up-2, Action */
                 <>
-                  <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Name</th>
-                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
-                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Social</th>
-                  <th className="font-caps-medium-12 min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Email</th>
+                  <th className="font-caps-medium-12 w-[160px] min-w-[145px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[80px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>C. Socials</th>
+                  <th className="font-caps-medium-12 w-[130px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Person&apos;s Name</th>
+                  <th className="font-caps-medium-12 w-[115px] min-w-[105px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
+                  <th className="font-caps-medium-12 w-[100px] min-w-[95px]" style={{ color: 'var(--text-secondary)' }}>P. Social</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Subject</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Mail Outreach</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Follow Up-1</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Follow Up-2</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               )}
@@ -433,7 +539,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 10 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 7}
+                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 10 : 11}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
@@ -458,7 +564,6 @@ export default function PipelineTable({
                     onDeleteLead={onDeleteLead}
                     onEditLead={onEditLead}
                     onEditNotes={onEditNotes}
-                    onEditMailBody={onEditMailBody}
                   />
                 );
               })
@@ -611,6 +716,8 @@ export default function PipelineTable({
               paginatedGuests.map((guest, index) => {
                 const isSelected = selectedIds.includes(guest.id);
                 const rowCanManage = canManageLeads && (canEditLead ? canEditLead(guest) : true);
+                const coKey = (guest.company && guest.company.trim()) ? guest.company.trim().toLowerCase() : '';
+                const companyGroup = coKey ? companyGroupMap.get(coKey) : undefined;
                 return (
                   <PeopleTableRow
                     key={guest.id}
@@ -623,6 +730,7 @@ export default function PipelineTable({
                     onDeleteLead={onDeleteLead}
                     onEditLead={onEditLead}
                     onEditEmails={onEditEmails}
+                    companyGroup={companyGroup}
                   />
                 );
               })

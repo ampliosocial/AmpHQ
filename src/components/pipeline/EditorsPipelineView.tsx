@@ -353,8 +353,6 @@ export default function EditorsPipelineView({
         statusFilter={statusFilter}
         onStatusChange={setStatusFilter}
         activeStatuses={EDITOR_LEAD_STATUSES}
-        icpFilter="all"
-        onIcpChange={() => {}}
         potentialFilter="all"
         onPotentialChange={() => {}}
         currentPage={currentPage}

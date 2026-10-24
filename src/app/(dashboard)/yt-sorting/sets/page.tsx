@@ -9,7 +9,14 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function YtSetLibraryPage() {
+interface PageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function YtSetLibraryPage({ searchParams }: PageProps) {
+  const resolvedParams = (await searchParams) || {};
+  const highlightedSetId = typeof resolvedParams.highlight === 'string' ? resolvedParams.highlight : undefined;
+
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
 
   const userRole = profile?.role || 'agency_owner';
@@ -27,6 +34,7 @@ export default async function YtSetLibraryPage() {
       currentUserName={currentUserName}
       currentUserId={profile?.id}
       editorsList={editors}
+      highlightedSetId={highlightedSetId}
     />
   );
 }

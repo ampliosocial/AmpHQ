@@ -5,12 +5,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
   faUserTie,
+  faBuilding,
   faUsers,
   faEnvelope,
-  faComments,
-  faCalendarCheck,
-  faCircleCheck,
-  faCircleXmark,
+  faPaperPlane,
+  faReply,
 } from '@fortawesome/free-solid-svg-icons';
 import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import { BRAND_COLORS } from '@/lib/constants';
@@ -18,15 +17,20 @@ import { BRAND_COLORS } from '@/lib/constants';
 interface PipelineMetricCardsProps {
   metrics: {
     total: number;
+    totalCompanies?: number;
+    totalPeople?: number;
     mailSent: number;
-    linkedinSent: number;
-    mailSentNotLinkedin: number;
-    mailFollowUpPending: number;
-    linkedinFollowUpPending: number;
-    inTalk: number;
-    meetings: number;
-    converted: number;
-    rejected: number;
+    linkedinSent?: number;
+    mailSubjectCount?: number;
+    mailOutreachCount?: number;
+    followUp1Count?: number;
+    followUp2Count?: number;
+    inTalk?: number;
+    meetings?: number;
+    converted?: number;
+    rejected?: number;
+    contactRate?: number;
+    conversionRate?: number;
   };
   activeSetName: string;
   activeSetOwner: string;
@@ -39,6 +43,13 @@ export default function PipelineMetricCards({
   activeSetOwner,
   activeSetDates,
 }: PipelineMetricCardsProps) {
+  const companiesCount = metrics.totalCompanies ?? metrics.total;
+  const peopleCount = metrics.totalPeople ?? metrics.total;
+  const mailOutreachCount = metrics.mailOutreachCount ?? metrics.mailSent;
+  const linkedinSentCount = metrics.linkedinSent ?? 0;
+  const followUp1Count = metrics.followUp1Count ?? 0;
+  const followUp2Count = metrics.followUp2Count ?? 0;
+
   const pipelineCards = useMemo(() => [
     {
       title: 'Sheet Owner',
@@ -58,37 +69,36 @@ export default function PipelineMetricCards({
       bg: 'var(--color-primary-subtle)',
     },
     {
-      title: activeSetName,
-      value: metrics.total,
-      subtitle: null,
-      icon: faUsers,
-      color: 'var(--color-primary)',
-      bg: 'var(--color-primary-subtle)',
-      isCompact: true,
-    },
-    {
       isStackedOutreachGroup: true,
       cards: [
         {
-          title: 'Mail Sent',
-          value: metrics.mailSent,
-          icon: faEnvelope,
-          iconColor: BRAND_COLORS.googleMail,
-          iconBg: BRAND_COLORS.googleMailBg,
+          title: 'Companies',
+          value: companiesCount,
+          icon: faBuilding,
+          iconColor: 'var(--color-primary)',
+          iconBg: 'var(--color-primary-subtle)',
         },
         {
-          title: 'LinkedIn DMs',
-          value: metrics.linkedinSent,
-          icon: faLinkedin,
-          iconColor: BRAND_COLORS.linkedin,
-          iconBg: BRAND_COLORS.linkedinBg,
+          title: 'People (POCs)',
+          value: peopleCount,
+          icon: faUsers,
+          iconColor: '#3b82f6',
+          iconBg: 'rgba(59, 130, 246, 0.12)',
         },
       ],
     },
     {
-      title: 'LinkedIn DMs Pending',
-      value: metrics.mailSentNotLinkedin,
-      subtitle: metrics.mailSentNotLinkedin > 0 ? 'Mail sent · DM needed' : 'All mailed DM-synced',
+      title: 'Mail Outreach',
+      value: mailOutreachCount,
+      subtitle: `${peopleCount > 0 ? Math.round((mailOutreachCount / peopleCount) * 100) : 0}% of leads prepped`,
+      icon: faEnvelope,
+      color: BRAND_COLORS.googleMail,
+      bg: BRAND_COLORS.googleMailBg,
+    },
+    {
+      title: 'LinkedIn Outreach',
+      value: linkedinSentCount,
+      subtitle: `${peopleCount > 0 ? Math.round((linkedinSentCount / peopleCount) * 100) : 0}% of leads contacted`,
       icon: faLinkedin,
       color: BRAND_COLORS.linkedin,
       bg: BRAND_COLORS.linkedinBg,
@@ -97,60 +107,32 @@ export default function PipelineMetricCards({
       isStackedOutreachGroup: true,
       cards: [
         {
-          title: 'Follow-up dues Mail',
-          value: metrics.mailFollowUpPending,
-          icon: faEnvelope,
+          title: 'Follow Up-1',
+          value: followUp1Count,
+          icon: faPaperPlane,
           iconColor: '#f59e0b',
-          iconBg: 'rgba(245, 158, 11, 0.1)',
+          iconBg: 'rgba(245, 158, 11, 0.12)',
         },
         {
-          title: 'Follow-up dues LinkedIn',
-          value: metrics.linkedinFollowUpPending,
-          icon: faLinkedin,
-          iconColor: '#3b82f6',
-          iconBg: 'rgba(59, 130, 246, 0.1)',
+          title: 'Follow Up-2',
+          value: followUp2Count,
+          icon: faReply,
+          iconColor: '#8b5cf6',
+          iconBg: 'rgba(139, 92, 246, 0.12)',
         },
       ],
     },
-    {
-      isStackedOutreachGroup: true,
-      cards: [
-        {
-          title: 'In Talk',
-          value: metrics.inTalk,
-          icon: faComments,
-          iconColor: '#eab308',
-          iconBg: 'rgba(234, 179, 8, 0.12)',
-        },
-        {
-          title: 'Meeting Set',
-          value: metrics.meetings,
-          icon: faCalendarCheck,
-          iconColor: '#f97316',
-          iconBg: 'rgba(249, 115, 22, 0.12)',
-        },
-      ],
-    },
-    {
-      isStackedOutreachGroup: true,
-      cards: [
-        {
-          title: 'Converted',
-          value: metrics.converted,
-          icon: faCircleCheck,
-          iconColor: '#10b981',
-          iconBg: 'rgba(16, 185, 129, 0.12)',
-        },
-        {
-          title: 'Rejected',
-          value: metrics.rejected,
-          icon: faCircleXmark,
-          iconColor: '#ef4444',
-          iconBg: 'rgba(239, 68, 68, 0.12)',
-        },
-      ],
-    },
-  ], [metrics, activeSetName, activeSetOwner, activeSetDates]);
+  ], [
+    activeSetOwner,
+    activeSetName,
+    activeSetDates,
+    companiesCount,
+    peopleCount,
+    mailOutreachCount,
+    linkedinSentCount,
+    followUp1Count,
+    followUp2Count,
+  ]);
 
   return (
     <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ICP_TIERS, OUTREACH_CHANNELS, POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, sanitizeUrlValue } from '@/lib/constants';
+import { OUTREACH_CHANNELS, POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, sanitizeUrlValue } from '@/lib/constants';
 import { LeadSchema, LeadFormValues } from '@/features/pipeline/schema';
 import {
   Dialog,
@@ -66,7 +66,6 @@ export default function AddLeadModal({
   });
 
   const selectedSetId = useWatch({ control, name: 'set_id' });
-  const selectedIcp = useWatch({ control, name: 'icp_tier' });
   const selectedOutreach = useWatch({ control, name: 'outreach_channel' });
   const selectedPotential = useWatch({ control, name: 'potential' });
 
@@ -243,32 +242,17 @@ export default function AddLeadModal({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                  ICP Tier
-                </label>
-                <CustomDropdown
-                  value={selectedIcp || 'unmapped'}
-                  options={ICP_TIERS}
-                  onChange={(val) => setValue('icp_tier', val)}
-                  size="md"
-                  className="w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                  Outreach Strategy
-                </label>
-                <CustomDropdown
-                  value={selectedOutreach || 'unmapped'}
-                  options={OUTREACH_CHANNELS}
-                  onChange={(val) => setValue('outreach_channel', val)}
-                  size="md"
-                  className="w-full"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
+                Outreach Strategy
+              </label>
+              <CustomDropdown
+                value={selectedOutreach || 'unmapped'}
+                options={OUTREACH_CHANNELS}
+                onChange={(val) => setValue('outreach_channel', val)}
+                size="md"
+                className="w-full"
+              />
             </div>
           )}
 
@@ -285,18 +269,20 @@ export default function AddLeadModal({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-              Mail Body
-            </label>
-            <textarea
-              {...register('mail_body')}
-              rows={3}
-              placeholder="Draft email copy, personalized hooks, or message..."
-              className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--color-primary)] transition-colors duration-200 bg-[var(--bg-app)] border-[var(--border-subtle)] text-[var(--text-primary)]"
-              disabled={isSubmitting}
-            />
-          </div>
+          {!isYtSorting && (
+            <div>
+              <label className="block text-xs font-semibold mb-1 text-[var(--text-secondary)]">
+                Mail Body
+              </label>
+              <textarea
+                {...register('mail_body')}
+                rows={3}
+                placeholder="Draft email copy, personalized hooks, or message..."
+                className="w-full text-xs px-3 py-2 border rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--color-primary)] transition-colors duration-200 bg-[var(--bg-app)] border-[var(--border-subtle)] text-[var(--text-primary)]"
+                disabled={isSubmitting}
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <Button

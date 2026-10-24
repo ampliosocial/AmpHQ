@@ -58,8 +58,6 @@ export default function LeadPipelineView({
     setSearchQuery,
     statusFilter,
     setStatusFilter,
-    icpFilter,
-    setIcpFilter,
     potentialFilter,
     setPotentialFilter,
     selectedIds,
@@ -354,8 +352,34 @@ export default function LeadPipelineView({
         onCreateSetOpen={() => setIsCreateSetModalOpen(true)}
         onSetDetailsOpen={() => setIsSetDetailsModalOpen(true)}
         onDeleteSet={handleDeleteSet}
-        onExportExcel={() => handleExportExcel(activeSetName)}
-        onExportCSV={() => handleExportCSV(activeSetName)}
+        onExportExcel={() => {
+          if (subTab === 'people') {
+            const allPeople = filteredGuests.filter(isPersonLead);
+            const peopleTargets = focusedCompany
+              ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
+              : allPeople;
+            const customTargets = selectedIds.length > 0
+              ? peopleTargets.filter((g) => selectedIds.includes(g.id))
+              : peopleTargets;
+            handleExportExcel(activeSetName, { subTab: 'people', customTargets });
+          } else {
+            handleExportExcel(activeSetName, { subTab: 'company' });
+          }
+        }}
+        onExportCSV={() => {
+          if (subTab === 'people') {
+            const allPeople = filteredGuests.filter(isPersonLead);
+            const peopleTargets = focusedCompany
+              ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
+              : allPeople;
+            const customTargets = selectedIds.length > 0
+              ? peopleTargets.filter((g) => selectedIds.includes(g.id))
+              : peopleTargets;
+            handleExportCSV(activeSetName, { subTab: 'people', customTargets });
+          } else {
+            handleExportCSV(activeSetName, { subTab: 'company' });
+          }
+        }}
         onAddSingleLead={() => setIsAddModalOpen(true)}
         onBulkImportFile={(e) => {
           const file = e.target.files?.[0];
@@ -379,8 +403,6 @@ export default function LeadPipelineView({
         statusFilter={statusFilter}
         onStatusChange={setStatusFilter}
         activeStatuses={LEAD_STATUSES}
-        icpFilter={icpFilter}
-        onIcpChange={setIcpFilter}
         potentialFilter={potentialFilter}
         onPotentialChange={setPotentialFilter}
         currentPage={currentPage}

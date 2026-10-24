@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { PIPELINE_TABS, ICP_TIERS, POTENTIAL_OPTIONS } from '@/lib/constants';
+import { PIPELINE_TABS, POTENTIAL_OPTIONS } from '@/lib/constants';
 import CustomDropdown from './CustomDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -25,8 +25,6 @@ interface PipelineFilterBarProps {
   statusFilter: string;
   onStatusChange: (status: string) => void;
   activeStatuses: { value: string; label: string; color?: string; bg?: string }[];
-  icpFilter: string;
-  onIcpChange: (icp: string) => void;
   potentialFilter: string;
   onPotentialChange: (potential: string) => void;
   tierFilter?: string;
@@ -59,8 +57,6 @@ export default function PipelineFilterBar({
   statusFilter,
   onStatusChange,
   activeStatuses,
-  icpFilter,
-  onIcpChange,
   potentialFilter,
   onPotentialChange,
   tierFilter = 'all',
@@ -420,31 +416,7 @@ export default function PipelineFilterBar({
           />
         )}
 
-        {/* Status Select (Outreach / Editor views only) */}
-        {!isYtSorting && (
-          <CustomDropdown
-            value={statusFilter}
-            options={[
-              { value: 'all', label: 'All Statuses' },
-              ...activeStatuses,
-            ]}
-            onChange={(val) => onStatusChange(val)}
-            width="105px"
-          />
-        )}
 
-        {/* ICP Select (Outreach view only) */}
-        {!isEditorView && !isYtSorting && (
-          <CustomDropdown
-            value={icpFilter}
-            options={[
-              { value: 'all', label: 'All ICP Tiers' },
-              ...ICP_TIERS,
-            ]}
-            onChange={(val) => onIcpChange(val)}
-            width="105px"
-          />
-        )}
 
         {/* Pagination Controls */}
         <div

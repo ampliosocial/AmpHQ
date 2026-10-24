@@ -375,36 +375,40 @@ export default function DashboardSidebar({
           {/* Sub-items under Outreach */}
           {(collapsed || outreachOpen) && (
             <div className="flex flex-col gap-1">
-              {/* Lead Pipeline */}
+              {/* Lead Sets Link for Outreach */}
               <Link
-                href="/pipeline"
+                href="/pipeline/sets"
                 prefetch={true}
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
-                  fontWeight: isPipelineActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isPipelineActive ? 'var(--color-primary)' : 'transparent',
-                  color: isPipelineActive ? '#ffffff' : 'var(--text-secondary)',
+                  fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                  backgroundColor: isPipelineSetLibraryActive ? 'var(--color-primary)' : 'transparent',
+                  color: isPipelineSetLibraryActive ? '#ffffff' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isPipelineActive) {
+                  if (!isPipelineSetLibraryActive) {
                     e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (!isPipelineActive) {
+                  if (!isPipelineSetLibraryActive) {
                     e.currentTarget.style.backgroundColor = 'transparent';
                   }
                 }}
-                title={collapsed ? 'Lead Pipeline' : undefined}
+                title={collapsed ? 'Lead Sets' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  <BsTable className="w-3.5 h-3.5" />
+                  {isPipelineSetLibraryActive ? (
+                    <BsFolderFill className="w-3.5 h-3.5" />
+                  ) : (
+                    <BsFolderPlus className="w-3.5 h-3.5" />
+                  )}
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isPipelineActive ? 'font-bold-12 text-white' : ''}`}
+                    } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
-                  Lead Pipeline
+                  Lead Sets
                 </span>
               </Link>
 
@@ -446,43 +450,6 @@ export default function DashboardSidebar({
                   </span>
                 </Link>
               )}
-
-              {/* Set Library Link for Outreach */}
-              <Link
-                href="/pipeline/sets"
-                prefetch={true}
-                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
-                style={{
-                  fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isPipelineSetLibraryActive ? 'var(--color-primary)' : 'transparent',
-                  color: isPipelineSetLibraryActive ? '#ffffff' : 'var(--text-secondary)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isPipelineSetLibraryActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isPipelineSetLibraryActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-                title={collapsed ? 'Set Library' : undefined}
-              >
-                <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  {isPipelineSetLibraryActive ? (
-                    <BsFolderFill className="w-3.5 h-3.5" />
-                  ) : (
-                    <BsFolderPlus className="w-3.5 h-3.5" />
-                  )}
-                </div>
-                <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
-                >
-                  Set Library
-                </span>
-              </Link>
             </div>
           )}
         </div>

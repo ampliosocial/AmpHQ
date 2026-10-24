@@ -3,7 +3,6 @@
 import React from 'react';
 import { Guest } from '@/types/crm';
 import {
-  ICP_TIERS,
   OUTREACH_CHANNELS,
   BRAND_COLORS,
   sanitizeUrlValue,
@@ -231,17 +230,7 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 4. ICP */}
-      <td className="py-2 px-1 sm:px-2 min-w-[110px]">
-        <CustomDropdown
-          value={icp_tier || 'unmapped'}
-          options={ICP_TIERS}
-          disabled={!canManageLeads}
-          onChange={(val) => onUpdateField(primaryLead.id, 'icp_tier', val)}
-        />
-      </td>
-
-      {/* 5. Strategy */}
+      {/* 4. Strategy */}
       <td className="py-2 px-1 sm:px-2 min-w-[110px]">
         <CustomDropdown
           value={outreach_channel || 'unmapped'}

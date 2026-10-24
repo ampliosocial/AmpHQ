@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { logoutAction } from '@/actions/auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -9,6 +10,7 @@ import {
   faRightFromBracket,
   faUser,
   faBars,
+  faArrowLeft,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface NavbarProps {
@@ -99,7 +101,7 @@ export default function DashboardNavbar({
     if (pathname.includes('/yt-sorting/sets')) return 'YT Sorting Sets';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/editors')) return 'Editor Pipeline';
-    if (pathname.includes('/pipeline/sets')) return 'Set Library';
+    if (pathname.includes('/pipeline/sets')) return 'Lead Sets';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
     if (pathname.includes('/clients/users')) return 'Active Users';
     if (pathname.includes('/clients')) return 'Client Leads';
@@ -144,7 +146,7 @@ export default function DashboardNavbar({
         paddingRight: 'var(--spacing-2)',
       }}
     >
-      {/* 1. Left: Mobile Hamburger & Dynamic Page Title with Breadcrumb */}
+      {/* 1. Left: Mobile Hamburger, Back to Lead Sets Button & Dynamic Page Title with Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5">
         {onOpenMobileSidebar && (
           <button
@@ -156,6 +158,23 @@ export default function DashboardNavbar({
             <FontAwesomeIcon icon={faBars} className="w-3.5 h-3.5" />
           </button>
         )}
+
+        {/* Back to Lead Sets button: ONLY show when inside the lead pipeline page (/pipeline) */}
+        {pathname === '/pipeline' && (
+          <Link
+            href="/pipeline/sets"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border text-xs font-semibold transition-all hover:bg-[var(--bg-surface-hover)] active:scale-95 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)] mr-0.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-subtle)',
+            }}
+            title="Back to Lead Sets"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
+            <span className="hidden sm:inline">Lead Sets</span>
+          </Link>
+        )}
+
         <div className="flex items-center gap-1.5">
           <h1 className="heading-bold-16 text-[var(--text-primary)]">
             {getPageTitle()}

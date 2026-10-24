@@ -1170,11 +1170,19 @@ export function usePipelineData({
     }
   };
 
-  const getExportData = (activeSetName: string) => {
+  const getExportData = (
+    activeSetName: string,
+    options?: {
+      subTab?: 'company' | 'people' | string;
+      customTargets?: Guest[];
+    }
+  ) => {
     const exportTargets =
-      selectedIds.length > 0
-        ? guests.filter((g) => selectedIds.includes(g.id))
-        : filteredGuests;
+      options?.customTargets !== undefined
+        ? options.customTargets
+        : selectedIds.length > 0
+          ? guests.filter((g) => selectedIds.includes(g.id))
+          : filteredGuests;
 
     return buildPipelineExportData({
       isYtSorting,
@@ -1187,18 +1195,31 @@ export function usePipelineData({
       potentialFilter,
       statusFilter,
       activeTab,
+      subTab: options?.subTab,
       currentUserName,
     });
   };
 
-  const handleExportExcel = async (activeSetName: string) => {
-    const { headers, dataRows, baseName } = getExportData(activeSetName);
+  const handleExportExcel = async (
+    activeSetName: string,
+    options?: {
+      subTab?: 'company' | 'people' | string;
+      customTargets?: Guest[];
+    }
+  ) => {
+    const { headers, dataRows, baseName } = getExportData(activeSetName, options);
     const { exportToExcelFile } = await import('@/lib/exporters/pipelineExporter');
     await exportToExcelFile(headers, dataRows, baseName);
   };
 
-  const handleExportCSV = (activeSetName: string) => {
-    const { headers, dataRows, baseName } = getExportData(activeSetName);
+  const handleExportCSV = (
+    activeSetName: string,
+    options?: {
+      subTab?: 'company' | 'people' | string;
+      customTargets?: Guest[];
+    }
+  ) => {
+    const { headers, dataRows, baseName } = getExportData(activeSetName, options);
     exportToCSVFile(headers, dataRows, baseName);
   };
 
@@ -1222,18 +1243,46 @@ export function usePipelineData({
 
     // Leads are based on distinct companies (company rows), POCs are the people under those companies
     const distinctCompanyKeys = new Set<string>();
+    let totalPeople = 0;
+    let mailSubjectCount = 0;
+    let mailOutreachCount = 0;
+    let followUp1Count = 0;
+    let followUp2Count = 0;
+
     scopedGuests.forEach((g) => {
-      if (!isPersonLead(g)) {
-        const co = g.company?.trim().toLowerCase();
-        distinctCompanyKeys.add(co || `solo_${g.id}`);
+      const isPerson = isPersonLead(g);
+      if (isPerson) {
+        totalPeople += 1;
       }
+      const co = g.company?.trim().toLowerCase();
+      distinctCompanyKeys.add(co || `solo_${g.id}`);
+
+      // Count Mail columns logged
+      const subject = g.raw_data?.['Mail Subject'] ?? g.raw_data?.['mail_subject'] ?? '';
+      if (subject && String(subject).trim()) mailSubjectCount += 1;
+
+      const outreach = g.raw_data?.['Mail Outreach'] ?? g.raw_data?.['mail_outreach'] ?? g.mail_body ?? '';
+      const hasEmailTouches = g.touches && g.touches.length > 0;
+      if ((outreach && String(outreach).trim()) || hasEmailTouches) mailOutreachCount += 1;
+
+      const fu1 = g.raw_data?.['Mail Follow Up-1'] ?? g.raw_data?.['mail_follow_up_1'] ?? '';
+      if ((fu1 && String(fu1).trim()) || (g.touches && g.touches.length > 1)) followUp1Count += 1;
+
+      const fu2 = g.raw_data?.['Mail Follow Up-2'] ?? g.raw_data?.['mail_follow_up_2'] ?? '';
+      if ((fu2 && String(fu2).trim()) || (g.touches && g.touches.length > 2)) followUp2Count += 1;
     });
-    // Fallback: if there are no pure company records, fallback to total scoped records
-    const total = distinctCompanyKeys.size > 0 ? distinctCompanyKeys.size : scopedGuests.length;
+
+    const totalCompanies = distinctCompanyKeys.size;
+    // Fallback: if there are no distinct companies, total is scopedGuests.length
+    const total = totalCompanies > 0 ? totalCompanies : scopedGuests.length;
+    // If totalPeople is 0 (all scoped are generic rows), treat scopedGuests.length as totalPeople
+    if (totalPeople === 0) totalPeople = scopedGuests.length;
+
     const isMailSent = (g: Guest) => {
       const hasEmailTouches = g.touches && g.touches.length > 0;
       const statusPassedNew = g.status && g.status !== 'new';
-      return Boolean(statusPassedNew || hasEmailTouches);
+      const hasOutreachText = Boolean(g.raw_data?.['Mail Outreach'] || g.raw_data?.['mail_outreach'] || g.mail_body);
+      return Boolean(statusPassedNew || hasEmailTouches || hasOutreachText);
     };
 
     const isLinkedinSent = (g: Guest) => {
@@ -1246,97 +1295,29 @@ export function usePipelineData({
     const linkedinSent = scopedGuests.filter(isLinkedinSent).length;
     const sent = scopedGuests.filter((g) => isMailSent(g) || isLinkedinSent(g)).length;
 
-    const mailSentNotLinkedin = scopedGuests.filter(
-      (g) => isMailSent(g) && !isLinkedinSent(g)
-    ).length;
-
     const inTalk = scopedGuests.filter((g) => g.status === 'in-talk' || g.status === 'replied' || g.linkedin_status === 'in-talk').length;
     const meetings = scopedGuests.filter((g) => g.status === 'meeting' || g.linkedin_status === 'meeting').length;
     const converted = scopedGuests.filter((g) => g.status === 'converted' || g.status === 'closed' || g.linkedin_status === 'converted').length;
     const rejected = scopedGuests.filter((g) => g.status === 'rejected' || g.status === 'passed' || g.linkedin_status === 'rejected').length;
-    const unmapped = scopedGuests.filter(
-      (g) => !g.icp_tier || g.icp_tier === 'unmapped' || !g.outreach_channel || g.outreach_channel === 'unmapped'
-    ).length;
-
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-
-    const EMAIL_GAPS = EMAIL_SEQUENCE_STEPS.map((s) => s.gapDays);
-    const LINKEDIN_GAPS = LINKEDIN_SEQUENCE_STEPS.map((s) => s.gapDays);
-
-    const isMailFollowUpDue = (g: Guest) => {
-      const isTerminal = g.status === 'converted' || g.status === 'closed' || g.status === 'rejected' || g.status === 'passed';
-      if (isTerminal) return false;
-
-      const touches = g.touches || [];
-      let lastLoggedIdx = -1;
-      for (let i = touches.length - 1; i >= 0; i--) {
-        if (touches[i] && touches[i].trim().length > 0) {
-          lastLoggedIdx = i;
-          break;
-        }
-      }
-
-      if (lastLoggedIdx === -1 || lastLoggedIdx >= 4) return false;
-
-      const lastDate = new Date(touches[lastLoggedIdx]);
-      if (isNaN(lastDate.getTime())) return false;
-
-      const nextStepIdx = lastLoggedIdx + 1;
-      const daysFromLast = EMAIL_GAPS[nextStepIdx] - EMAIL_GAPS[lastLoggedIdx];
-      const nextDueDate = new Date(lastDate);
-      nextDueDate.setDate(nextDueDate.getDate() + daysFromLast);
-
-      return nextDueDate <= todayEnd;
-    };
-
-    const isLinkedinFollowUpDue = (g: Guest) => {
-      const isTerminal = g.linkedin_status === 'converted' || g.linkedin_status === 'closed' || g.linkedin_status === 'rejected' || g.linkedin_status === 'passed';
-      if (isTerminal) return false;
-
-      const liTouches = g.linkedin_touches || [];
-      let lastLoggedIdx = -1;
-      for (let i = liTouches.length - 1; i >= 0; i--) {
-        if (liTouches[i] && liTouches[i].trim().length > 0) {
-          lastLoggedIdx = i;
-          break;
-        }
-      }
-
-      if (lastLoggedIdx === -1 || lastLoggedIdx >= 2) return false;
-
-      const lastDate = new Date(liTouches[lastLoggedIdx]);
-      if (isNaN(lastDate.getTime())) return false;
-
-      const nextStepIdx = lastLoggedIdx + 1;
-      const daysFromLast = LINKEDIN_GAPS[nextStepIdx] - LINKEDIN_GAPS[lastLoggedIdx];
-      const nextDueDate = new Date(lastDate);
-      nextDueDate.setDate(nextDueDate.getDate() + daysFromLast);
-
-      return nextDueDate <= todayEnd;
-    };
-
-    const mailFollowUpPending = scopedGuests.filter(isMailFollowUpDue).length;
-    const linkedinFollowUpPending = scopedGuests.filter(isLinkedinFollowUpDue).length;
-    const followUpPending = mailFollowUpPending + linkedinFollowUpPending;
 
     const contactRate = total > 0 ? Math.round((sent / total) * 100) : 0;
     const conversionRate = total > 0 ? Math.round(((meetings + converted) / total) * 100) : 0;
 
     return {
       total,
+      totalCompanies,
+      totalPeople,
       sent,
       mailSent,
       linkedinSent,
-      mailSentNotLinkedin,
+      mailSubjectCount,
+      mailOutreachCount,
+      followUp1Count,
+      followUp2Count,
       inTalk,
       meetings,
       converted,
       rejected,
-      unmapped,
-      mailFollowUpPending,
-      linkedinFollowUpPending,
-      followUpPending,
       contactRate,
       conversionRate,
       newCount: scopedGuests.filter((g) => g.status === 'new').length,

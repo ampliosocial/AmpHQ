@@ -4,12 +4,19 @@ import { getPipelineInitialDataAction } from '@/actions/guests';
 import SetLibraryView from '@/components/pipeline/SetLibraryView';
 
 export const metadata: Metadata = {
-  title: 'Outreach Set Library',
+  title: 'Lead Sets',
 };
 
 export const dynamic = 'force-dynamic';
 
-export default async function OutreachSetLibraryPage() {
+interface PageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function OutreachSetLibraryPage({ searchParams }: PageProps) {
+  const resolvedParams = (await searchParams) || {};
+  const highlightedSetId = typeof resolvedParams.highlight === 'string' ? resolvedParams.highlight : undefined;
+
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'lead');
 
   const userRole = profile?.role || 'agency_owner';
@@ -20,13 +27,14 @@ export default async function OutreachSetLibraryPage() {
       initialSets={sets}
       initialGuests={guests}
       pipelineType="lead"
-      title="Outreach • Set Library"
+      title="Lead Sets"
       description="Manage, create, and organize prospect sets and email/LinkedIn outreach batches"
       pipelineHref="/pipeline"
       currentUserRole={userRole}
       currentUserName={currentUserName}
       currentUserId={profile?.id}
       editorsList={editors}
+      highlightedSetId={highlightedSetId}
     />
   );
 }

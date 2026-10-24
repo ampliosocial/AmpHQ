@@ -13,9 +13,16 @@ interface PageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
+import { redirect } from 'next/navigation';
+
 export default async function PipelinePage({ searchParams }: PageProps) {
   const resolvedParams = (await searchParams) || {};
   const requestedSetId = typeof resolvedParams.set === 'string' ? resolvedParams.set : undefined;
+
+  // Make Set Library the default lead set viewer when no specific set is requested
+  if (!requestedSetId) {
+    redirect('/pipeline/sets');
+  }
 
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'lead');
 

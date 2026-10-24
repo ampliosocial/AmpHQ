@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { Guest } from '@/types/crm';
 import {
-  ICP_TIERS,
   OUTREACH_CHANNELS,
   LEAD_STATUSES,
   BRAND_COLORS,
@@ -290,18 +289,6 @@ function OutreachTableRowComponent({
           </div>
         </div>
       </td>
-
-      {/* ICP Tier */}
-      {!isEditorView && (
-        <td className="py-1.5 px-1 sm:px-2 hidden xl:table-cell">
-          <CustomDropdown
-            value={guest.icp_tier || 'unmapped'}
-            options={ICP_TIERS}
-            disabled={!canManageLeads || isReadOnlyEditorTable}
-            onChange={(val) => onUpdateField(guest.id, 'icp_tier', val)}
-          />
-        </td>
-      )}
 
       {/* Outreach Strategy */}
       {!isEditorView && (

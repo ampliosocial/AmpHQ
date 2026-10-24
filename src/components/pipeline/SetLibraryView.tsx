@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { LeadSet, Guest, UserRole } from '@/types/crm';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -34,6 +34,7 @@ interface SetLibraryViewProps {
   currentUserName?: string;
   currentUserId?: string;
   editorsList?: { id: string; name: string }[];
+  highlightedSetId?: string;
 }
 
 export default function SetLibraryView({
@@ -45,12 +46,28 @@ export default function SetLibraryView({
   currentUserName,
   currentUserId,
   editorsList,
+  highlightedSetId,
 }: SetLibraryViewProps) {
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
   const [guests, setGuests] = useState<Guest[]>(initialGuests);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<LeadSet | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | undefined>(highlightedSetId);
+
+  // Auto-scroll and highlight target set if specified
+  useEffect(() => {
+    if (highlightedSetId) {
+      setHighlightedId(highlightedSetId);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`set-row-${highlightedSetId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightedSetId]);
 
   const handleOpenSet = (setId: string) => {
     try {
@@ -390,16 +407,24 @@ export default function SetLibraryView({
 
                   const createdDate = formatDate(set.created_at);
                   const isOwner = isOwnerOfSet(set);
+                  const isHighlighted = set.id === highlightedId;
 
                   return (
                     <tr
                       key={set.id}
-                      className="transition-colors hover:bg-[var(--bg-surface-hover)] group"
+                      id={`set-row-${set.id}`}
+                      className={`transition-all group ${
+                        isHighlighted
+                          ? 'bg-[var(--color-primary-subtle)] ring-1 ring-[var(--color-primary)]'
+                          : 'hover:bg-[var(--bg-surface-hover)]'
+                      }`}
                     >
                       {/* Set Number */}
                       <td className="py-2 px-1 sm:px-2">
                         <span
-                          className="px-2 py-0.5 rounded text-[10.5px] font-bold inline-block"
+                          className={`px-2 py-0.5 rounded text-[10.5px] font-bold inline-block ${
+                            isHighlighted ? 'ring-1 ring-[var(--color-primary)] animate-pulse' : ''
+                          }`}
                           style={{
                             backgroundColor: 'var(--color-primary-subtle)',
                             color: 'var(--color-primary)',

@@ -20,7 +20,7 @@ const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), {
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 const ClassifyProgressModal = dynamic(() => import('@/components/pipeline/ClassifyProgressModal'), { ssr: false });
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faEnvelope } from '@fortawesome/free-solid-svg-icons';
+import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { ClassifyProgressItem } from '@/components/pipeline/ClassifyProgressModal';
 
 interface YtSortingViewProps {
@@ -112,7 +112,6 @@ export default function YtSortingView({
   const [isMoveToLeadsModalOpen, setIsMoveToLeadsModalOpen] = useState(false);
   const [isSetDetailsModalOpen, setIsSetDetailsModalOpen] = useState(false);
   const [editingNotesLead, setEditingNotesLead] = useState<Guest | null>(null);
-  const [editingMailBodyLead, setEditingMailBodyLead] = useState<Guest | null>(null);
   const [editingLead, setEditingLead] = useState<Guest | null>(null);
 
   // Auto-open new set modal if navigated from Sidebar "New Set" button
@@ -393,10 +392,10 @@ export default function YtSortingView({
       handleClearSelection();
       setIsMoveToLeadsModalOpen(false);
 
-      showToast(`Successfully copied ${targetLeads.length} lead${targetLeads.length === 1 ? '' : 's'} to "${newSet.set_name}" in Lead Pipeline!`, 'success');
+      showToast(`Successfully moved ${targetLeads.length} lead${targetLeads.length === 1 ? '' : 's'} to "${newSet.set_name}"!`, 'success');
 
-      // 5. Redirect to Lead Pipeline page with the new set selected
-      router.push(`/pipeline?set=${newSet.id}`);
+      // 5. Open the Set Library page highlighting the newly made set
+      router.push(`/pipeline/sets?highlight=${newSet.id}`);
     } catch (err: unknown) {
       console.error('Error copying leads to Lead Pipeline:', err);
       showAlert('Copy Failed', (err as Error)?.message || 'Could not copy leads to Lead Pipeline.');
@@ -476,8 +475,6 @@ export default function YtSortingView({
         statusFilter="all"
         onStatusChange={() => {}}
         activeStatuses={[]}
-        icpFilter="all"
-        onIcpChange={() => {}}
         potentialFilter={potentialFilter}
         onPotentialChange={setPotentialFilter}
         tierFilter={tierFilter}
@@ -507,7 +504,6 @@ export default function YtSortingView({
         onDeleteLead={handleDelete}
         onEditEmails={() => {}}
         onEditNotes={setEditingNotesLead}
-        onEditMailBody={setEditingMailBodyLead}
         onEditLinks={() => {}}
         onEditLead={setEditingLead}
         totalFilteredCount={paginatedGuests.length}
@@ -599,27 +595,6 @@ export default function YtSortingView({
           onSave={async (newNotes) => {
             if (editingNotesLead) {
               await handleUpdateField(editingNotesLead.id, 'notes', newNotes);
-            }
-          }}
-        />
-      )}
-
-      {/* Mail Body Modal */}
-      {editingMailBodyLead && (
-        <LeadNotesModal
-          isOpen={!!editingMailBodyLead}
-          leadName={editingMailBodyLead.name}
-          leadCompany={editingMailBodyLead.company}
-          title="Mail Body"
-          fieldLabel="Mail Body Content"
-          placeholder="Draft email copy, personalized hooks, talking points, or outreach message..."
-          icon={faEnvelope}
-          initialNotes={editingMailBodyLead.mail_body || ''}
-          readOnly={!canManageLeads || (editingMailBodyLead ? !canEditLead(editingMailBodyLead) : false)}
-          onClose={() => setEditingMailBodyLead(null)}
-          onSave={async (newMailBody) => {
-            if (editingMailBodyLead) {
-              await handleUpdateField(editingMailBodyLead.id, 'mail_body', newMailBody);
             }
           }}
         />
