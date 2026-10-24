@@ -13,9 +13,16 @@ interface PageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
+import { redirect } from 'next/navigation';
+
 export default async function YtSortingPage({ searchParams }: PageProps) {
   const resolvedParams = (await searchParams) || {};
   const requestedSetId = typeof resolvedParams.set === 'string' ? resolvedParams.set : undefined;
+
+  // Make Sorting Library the default set viewer when no specific set is requested
+  if (!requestedSetId) {
+    redirect('/yt-sorting/sets');
+  }
 
   const { guests, sets, profile, editors } = await getPipelineInitialDataAction(undefined, 'yt_sorting');
 

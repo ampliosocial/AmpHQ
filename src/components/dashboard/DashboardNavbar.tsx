@@ -98,7 +98,7 @@ export default function DashboardNavbar({
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
-    if (pathname.includes('/yt-sorting/sets')) return 'YT Sorting Sets';
+    if (pathname.includes('/yt-sorting/sets')) return 'Sorting Library';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/editors')) return 'Editor Pipeline';
     if (pathname.includes('/pipeline/sets')) return 'Lead Sets';
@@ -146,7 +146,7 @@ export default function DashboardNavbar({
         paddingRight: 'var(--spacing-2)',
       }}
     >
-      {/* 1. Left: Mobile Hamburger, Back to Lead Sets Button & Dynamic Page Title with Breadcrumb */}
+      {/* 1. Left: Mobile Hamburger, Back to Library Button & Dynamic Page Title with Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5">
         {onOpenMobileSidebar && (
           <button
@@ -172,6 +172,22 @@ export default function DashboardNavbar({
           >
             <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
             <span className="hidden sm:inline">Lead Sets</span>
+          </Link>
+        )}
+
+        {/* Back to Sorting Library button: ONLY show when inside the YT sorting page (/yt-sorting) */}
+        {pathname === '/yt-sorting' && (
+          <Link
+            href="/yt-sorting/sets"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border text-xs font-semibold transition-all hover:bg-[var(--bg-surface-hover)] active:scale-95 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)] mr-0.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-subtle)',
+            }}
+            title="Back to Sorting Library"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
+            <span className="hidden sm:inline">Sorting Library</span>
           </Link>
         )}
 

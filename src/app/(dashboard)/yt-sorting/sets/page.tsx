@@ -4,7 +4,7 @@ import { getPipelineInitialDataAction } from '@/actions/guests';
 import SetLibraryView from '@/components/pipeline/SetLibraryView';
 
 export const metadata: Metadata = {
-  title: 'YT Set Library',
+  title: 'Sorting Library',
 };
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +27,7 @@ export default async function YtSetLibraryPage({ searchParams }: PageProps) {
       initialSets={sets}
       initialGuests={guests}
       pipelineType="yt_sorting"
-      title="YT Sorting • Set Library"
+      title="Sorting Library"
       description="Manage, create, and organize batch sets for YouTube channel sorting and classification"
       pipelineHref="/yt-sorting"
       currentUserRole={userRole}

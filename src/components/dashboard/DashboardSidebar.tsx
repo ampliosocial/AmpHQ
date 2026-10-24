@@ -267,44 +267,7 @@ export default function DashboardSidebar({
           {/* Sub-items under Classify */}
           {(collapsed || classifyOpen) && (
             <div className="flex flex-col gap-1">
-              {/* YT Sorting Link */}
-              <Link
-                href="/yt-sorting"
-                prefetch={true}
-                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
-                style={{
-                  fontWeight: isYtSortingActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isYtSortingActive ? 'var(--color-primary)' : 'transparent',
-                  color: isYtSortingActive ? '#ffffff' : 'var(--text-secondary)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isYtSortingActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isYtSortingActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-                title={collapsed ? 'YT Sorting' : undefined}
-              >
-                <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  {isYtSortingActive ? (
-                    <BsFilterCircleFill className="w-3.5 h-3.5" />
-                  ) : (
-                    <BsFilterCircle className="w-3.5 h-3.5" />
-                  )}
-                </div>
-                <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isYtSortingActive ? 'font-bold-12 text-white' : ''}`}
-                >
-                  YT Sorting
-                </span>
-              </Link>
-
-              {/* Set Library Link for YT Sorting */}
+              {/* Sorting Library Link for YT Sorting */}
               <Link
                 href="/yt-sorting/sets"
                 prefetch={true}
@@ -324,7 +287,7 @@ export default function DashboardSidebar({
                     e.currentTarget.style.backgroundColor = 'transparent';
                   }
                 }}
-                title={collapsed ? 'Set Library' : undefined}
+                title={collapsed ? 'Sorting Library' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
                   {isYtSortingSetLibraryActive ? (
@@ -337,7 +300,7 @@ export default function DashboardSidebar({
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
                     } ${isYtSortingSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
                 >
-                  Set Library
+                  Sorting Library
                 </span>
               </Link>
             </div>
