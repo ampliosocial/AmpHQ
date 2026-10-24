@@ -214,6 +214,16 @@ export default function LeadPipelineView({
     };
   }, [activeSet, selectedSetId, guests]);
 
+  const activeSetEditors = useMemo(() => {
+    if (!activeSet || !activeSet.allowed_user_ids || activeSet.allowed_user_ids.length === 0) {
+      return [];
+    }
+    return activeSet.allowed_user_ids.map((uid) => {
+      const match = editorsList?.find((e) => e.id === uid);
+      return match?.name || `User ${uid.slice(0, 6)}`;
+    });
+  }, [activeSet, editorsList]);
+
   // Handle selecting a company group: select only the primary company record ID so 1 company = 1 selected
   const handleSelectCompanyGroup = (_companyKey: string, leadIds: string[], primaryLeadId?: string) => {
     const targetId = primaryLeadId || leadIds[0];
@@ -335,6 +345,7 @@ export default function LeadPipelineView({
           activeSetName={activeSetName}
           activeSetOwner={activeSetOwner}
           activeSetDates={activeSetDates}
+          activeSetEditors={activeSetEditors}
         />
       )}
 

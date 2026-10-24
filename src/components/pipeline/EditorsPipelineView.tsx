@@ -291,6 +291,16 @@ export default function EditorsPipelineView({
     };
   }, [activeSet, selectedSetId, guests]);
 
+  const activeSetEditors = useMemo(() => {
+    if (!activeSet || !activeSet.allowed_user_ids || activeSet.allowed_user_ids.length === 0) {
+      return [];
+    }
+    return activeSet.allowed_user_ids.map((uid) => {
+      const match = editorsList?.find((e) => e.id === uid);
+      return match?.name || `User ${uid.slice(0, 6)}`;
+    });
+  }, [activeSet, editorsList]);
+
   return (
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
@@ -312,6 +322,7 @@ export default function EditorsPipelineView({
         activeSetName={activeSetName}
         activeSetOwner={activeSetOwner}
         activeSetDates={activeSetDates}
+        activeSetEditors={activeSetEditors}
       />
 
       {/* Action Toolbar */}

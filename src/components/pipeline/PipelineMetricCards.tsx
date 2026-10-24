@@ -5,11 +5,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
   faUserTie,
+  faFolder,
   faBuilding,
   faUsers,
   faEnvelope,
-  faPaperPlane,
-  faReply,
+  faUserPen,
 } from '@fortawesome/free-solid-svg-icons';
 import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import { BRAND_COLORS } from '@/lib/constants';
@@ -35,6 +35,7 @@ interface PipelineMetricCardsProps {
   activeSetName: string;
   activeSetOwner: string;
   activeSetDates: { created: string; updated: string };
+  activeSetEditors?: string[];
 }
 
 export default function PipelineMetricCards({
@@ -42,31 +43,76 @@ export default function PipelineMetricCards({
   activeSetName,
   activeSetOwner,
   activeSetDates,
+  activeSetEditors = [],
 }: PipelineMetricCardsProps) {
   const companiesCount = metrics.totalCompanies ?? metrics.total;
   const peopleCount = metrics.totalPeople ?? metrics.total;
   const mailOutreachCount = metrics.mailOutreachCount ?? metrics.mailSent;
   const linkedinSentCount = metrics.linkedinSent ?? 0;
-  const followUp1Count = metrics.followUp1Count ?? 0;
-  const followUp2Count = metrics.followUp2Count ?? 0;
+
+  const editorsDisplay = useMemo(() => {
+    if (activeSetEditors.length === 0) {
+      return {
+        value: 'Owner Only',
+        subtitle: 'No additional editors assigned',
+        color: '#64748b',
+        bg: 'rgba(100, 116, 139, 0.12)',
+      };
+    }
+    if (activeSetEditors.length === 1) {
+      return {
+        value: activeSetEditors[0],
+        subtitle: '1 team member has editing access',
+        color: '#8b5cf6',
+        bg: 'rgba(139, 92, 246, 0.12)',
+      };
+    }
+    if (activeSetEditors.length === 2) {
+      return {
+        value: `${activeSetEditors[0]}, ${activeSetEditors[1]}`,
+        subtitle: '2 team members have editing access',
+        color: '#8b5cf6',
+        bg: 'rgba(139, 92, 246, 0.12)',
+      };
+    }
+    return {
+      value: `${activeSetEditors[0]} +${activeSetEditors.length - 1} more`,
+      subtitle: `${activeSetEditors.length} team members have editing access`,
+      color: '#8b5cf6',
+      bg: 'rgba(139, 92, 246, 0.12)',
+    };
+  }, [activeSetEditors]);
 
   const pipelineCards = useMemo(() => [
     {
-      title: 'Sheet Owner',
-      value: activeSetOwner,
-      subtitle: (
-        <span className="flex flex-col gap-0.5 text-[10px] leading-tight mt-0.5">
-          <span className="text-[var(--text-secondary)] font-medium truncate">{activeSetName}</span>
-          <span className="text-[var(--text-muted)] flex items-center gap-1">
-            <span>Created: <strong className="text-[var(--text-secondary)]">{activeSetDates.created}</strong></span>
-            <span>·</span>
-            <span>Updated: <strong className="text-[var(--color-primary)]">{activeSetDates.updated}</strong></span>
-          </span>
-        </span>
-      ),
+      title: 'Set Owner',
+      value: activeSetOwner || 'Agency Admin',
+      subtitle: 'Set Creator & Manager',
       icon: faUserTie,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
+    },
+    {
+      title: 'Set Name',
+      value: activeSetName || 'All Leads',
+      subtitle: (
+        <span className="flex items-center gap-1 text-[10px] leading-tight truncate">
+          <span>Created: <strong className="text-[var(--text-secondary)]">{activeSetDates.created}</strong></span>
+          <span>·</span>
+          <span>Updated: <strong className="text-[var(--color-primary)]">{activeSetDates.updated}</strong></span>
+        </span>
+      ),
+      icon: faFolder,
+      color: '#0284c7',
+      bg: 'rgba(2, 132, 199, 0.12)',
+    },
+    {
+      title: 'Editor Access',
+      value: editorsDisplay.value,
+      subtitle: editorsDisplay.subtitle,
+      icon: faUserPen,
+      color: editorsDisplay.color,
+      bg: editorsDisplay.bg,
     },
     {
       isStackedOutreachGroup: true,
@@ -103,35 +149,15 @@ export default function PipelineMetricCards({
       color: BRAND_COLORS.linkedin,
       bg: BRAND_COLORS.linkedinBg,
     },
-    {
-      isStackedOutreachGroup: true,
-      cards: [
-        {
-          title: 'Follow Up-1',
-          value: followUp1Count,
-          icon: faPaperPlane,
-          iconColor: '#f59e0b',
-          iconBg: 'rgba(245, 158, 11, 0.12)',
-        },
-        {
-          title: 'Follow Up-2',
-          value: followUp2Count,
-          icon: faReply,
-          iconColor: '#8b5cf6',
-          iconBg: 'rgba(139, 92, 246, 0.12)',
-        },
-      ],
-    },
   ], [
     activeSetOwner,
     activeSetName,
     activeSetDates,
+    editorsDisplay,
     companiesCount,
     peopleCount,
     mailOutreachCount,
     linkedinSentCount,
-    followUp1Count,
-    followUp2Count,
   ]);
 
   return (
