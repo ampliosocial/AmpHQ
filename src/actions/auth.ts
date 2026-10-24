@@ -39,7 +39,7 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 
   let authEmail = identifier.toLowerCase();
 
-  // If user entered a username (no @), look up their email dynamically via admin API
+  // If user entered a username (no @), look up their email dynamically via profiles table first
   if (!authEmail.includes('@')) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -50,16 +50,21 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
-      const { data: { users } } = await adminClient.auth.admin.listUsers();
-      const matchedUser = users?.find(
-        (u) =>
-          u.user_metadata?.username?.toLowerCase() === authEmail ||
-          u.email?.toLowerCase().split('@')[0] === authEmail ||
-          u.email?.toLowerCase().startsWith(authEmail.replace('_amphq', ''))
-      );
+      // Quick lookup from profiles table
+      const { data: matchedProfile } = await adminClient
+        .from('profiles')
+        .select('id, full_name')
+        .ilike('full_name', authEmail)
+        .limit(1)
+        .maybeSingle();
 
-      if (matchedUser?.email) {
-        authEmail = matchedUser.email;
+      if (matchedProfile?.id) {
+        const { data: userRecord } = await adminClient.auth.admin.getUserById(matchedProfile.id);
+        if (userRecord?.user?.email) {
+          authEmail = userRecord.user.email;
+        } else {
+          authEmail = normalizeAuthIdentifier(authEmail);
+        }
       } else {
         authEmail = normalizeAuthIdentifier(authEmail);
       }
@@ -85,8 +90,6 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     .select('role')
     .eq('id', authData.user.id)
     .maybeSingle();
-
-  revalidatePath('/', 'layout');
 
   if (profile?.role === 'client') {
     redirect('/portal');

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { loginAction } from '@/actions/auth';
 import { Logo } from '@/components/ui/Logo';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -14,6 +15,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -23,6 +25,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
+
+  // Prefetch dashboard so client navigation is immediate
+  useEffect(() => {
+    router.prefetch('/dashboard');
+    router.prefetch('/pipeline/sets');
+  }, [router]);
 
   // 3D Parallax Tilt for Showcase Logo across the whole window
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });

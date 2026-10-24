@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { getGuestsAction } from '@/actions/leads';
-import { getCurrentUserProfileAction } from '@/actions/guests';
+import { createClient } from '@/lib/supabase/server';
+import { getOrCreateProfile } from '@/lib/profiles';
 import { EXTERNAL_LINKS } from '@/lib/constants';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -24,11 +24,31 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const profile = await getCurrentUserProfileAction();
-  const allGuests = await getGuestsAction();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const profile = await getOrCreateProfile(supabase, user);
+  if (!profile?.agency_id) {
+    return null;
+  }
 
   const isEditor = profile?.role === 'editor' || profile?.role === 'manager' || profile?.role === 'client';
-  const guests = isEditor ? allGuests.filter((g) => g.outreach_channel === 'sample') : allGuests;
+
+  let guestsQuery = supabase
+    .from('guests')
+    .select('id, name, company, email, icp_tier, status, touches, outreach_channel, created_at')
+    .eq('agency_id', profile.agency_id);
+
+  if (isEditor) {
+    guestsQuery = guestsQuery.eq('outreach_channel', 'sample');
+  }
+
+  const { data: rawGuests } = await guestsQuery;
+  const guests = rawGuests || [];
 
   // Metrics
   const totalLeads = guests.length;
