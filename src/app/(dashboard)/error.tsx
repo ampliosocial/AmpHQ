@@ -45,7 +45,13 @@ export default function DashboardError({ error, retry }: ErrorProps) {
         <div className="flex items-center gap-2.5 mt-2">
           <button
             type="button"
-            onClick={() => retry()}
+            onClick={() => {
+              try {
+                retry();
+              } catch {
+                window.location.reload();
+              }
+            }}
             className="flex items-center gap-2 px-4 py-2 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
             style={{
               backgroundColor: 'var(--color-primary)',

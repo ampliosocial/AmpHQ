@@ -26,12 +26,6 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
 
-  // Prefetch dashboard so client navigation is immediate
-  useEffect(() => {
-    router.prefetch('/dashboard');
-    router.prefetch('/pipeline/sets');
-  }, [router]);
-
   // 3D Parallax Tilt for Showcase Logo across the whole window
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });
 
