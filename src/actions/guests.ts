@@ -25,14 +25,19 @@ export async function getPipelineInitialDataAction(
 
   let profile = preloadedProfile;
   if (!profile) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (!user) {
+      if (!user) {
+        return { guests: [], sets: [], profile: null, editors: [] };
+      }
+      profile = await getOrCreateProfile(supabase, user);
+    } catch (err) {
+      console.error('Failed to resolve user/profile in getPipelineInitialDataAction:', err);
       return { guests: [], sets: [], profile: null, editors: [] };
     }
-    profile = await getOrCreateProfile(supabase, user);
   }
   const tProfile = Date.now();
 
