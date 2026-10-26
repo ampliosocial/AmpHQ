@@ -330,31 +330,31 @@ function PeopleTableRowComponent({
         </div>
       </td>
 
-      {/* 6. Mail Subject (Placeholder type with View button to open full text modal) */}
+      {/* 6. Subject 1 */}
       {(() => {
-        const val = guest.raw_data?.['Mail Subject'] ?? guest.raw_data?.['mail_subject'] ?? guest.raw_data?.['Subject'] ?? guest.raw_data?.['subject'] ?? '';
+        const val = guest.raw_data?.['Subject 1'] ?? guest.raw_data?.['subject_1'] ?? guest.raw_data?.['Mail Subject'] ?? guest.raw_data?.['mail_subject'] ?? guest.raw_data?.['Subject'] ?? guest.raw_data?.['subject'] ?? '';
 
         return (
           <td className="py-2 px-1 sm:px-2 min-w-[160px]">
             <div
               onClick={() => setActiveModalField({
-                key: 'Mail Subject',
-                label: 'Mail Subject',
-                placeholder: 'Enter mail subject...',
+                key: 'Subject 1',
+                label: 'Subject 1',
+                placeholder: 'Enter Subject 1...',
               })}
               className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[150px] max-w-[280px]"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
-              title={val || 'Click to view / edit Mail Subject'}
+              title={val || 'Click to view / edit Subject 1'}
             >
               <span
                 className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
                   val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
                 }`}
               >
-                {val || 'Add subject...'}
+                {val || 'Add Subject 1...'}
               </span>
               <span
                 className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
@@ -372,31 +372,115 @@ function PeopleTableRowComponent({
         );
       })()}
 
-      {/* 7. Mail Outreach (Placeholder type with View button to open full text modal) */}
+      {/* 7. Subject 2 */}
       {(() => {
-        const val = guest.raw_data?.['Mail Outreach'] ?? guest.raw_data?.['mail_outreach'] ?? guest.mail_body ?? '';
+        const val = guest.raw_data?.['Subject 2'] ?? guest.raw_data?.['subject_2'] ?? '';
+
+        return (
+          <td className="py-2 px-1 sm:px-2 min-w-[160px]">
+            <div
+              onClick={() => setActiveModalField({
+                key: 'Subject 2',
+                label: 'Subject 2',
+                placeholder: 'Enter Subject 2...',
+              })}
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[150px] max-w-[280px]"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+              }}
+              title={val || 'Click to view / edit Subject 2'}
+            >
+              <span
+                className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
+                  val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
+                }`}
+              >
+                {val || 'Add Subject 2...'}
+              </span>
+              <span
+                className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
+                style={{
+                  backgroundColor: val ? 'var(--color-primary)' : 'var(--bg-surface)',
+                  color: val ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  border: val ? 'none' : '1px solid var(--border-subtle)',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                <span>{val ? 'View' : 'Add'}</span>
+              </span>
+            </div>
+          </td>
+        );
+      })()}
+
+      {/* 8. Subject 3 */}
+      {(() => {
+        const val = guest.raw_data?.['Subject 3'] ?? guest.raw_data?.['subject_3'] ?? '';
+
+        return (
+          <td className="py-2 px-1 sm:px-2 min-w-[160px]">
+            <div
+              onClick={() => setActiveModalField({
+                key: 'Subject 3',
+                label: 'Subject 3',
+                placeholder: 'Enter Subject 3...',
+              })}
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[150px] max-w-[280px]"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+              }}
+              title={val || 'Click to view / edit Subject 3'}
+            >
+              <span
+                className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
+                  val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
+                }`}
+              >
+                {val || 'Add Subject 3...'}
+              </span>
+              <span
+                className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
+                style={{
+                  backgroundColor: val ? 'var(--color-primary)' : 'var(--bg-surface)',
+                  color: val ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  border: val ? 'none' : '1px solid var(--border-subtle)',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                <span>{val ? 'View' : 'Add'}</span>
+              </span>
+            </div>
+          </td>
+        );
+      })()}
+
+      {/* 9. Email 1 */}
+      {(() => {
+        const val = guest.raw_data?.['Email 1'] ?? guest.raw_data?.['email_1'] ?? guest.raw_data?.['Mail Outreach'] ?? guest.raw_data?.['mail_outreach'] ?? guest.mail_body ?? '';
 
         return (
           <td className="py-2 px-1 sm:px-2 min-w-[180px]">
             <div
               onClick={() => setActiveModalField({
-                key: 'Mail Outreach',
-                label: 'Mail Outreach & Email Body',
-                placeholder: 'Write or paste the full outreach email paragraphs, custom pitch, hook, and talking points...',
+                key: 'Email 1',
+                label: 'Email 1',
+                placeholder: 'Write or paste Email 1 outreach copy, pitch, talking points...',
               })}
               className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[160px] max-w-[300px]"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
-              title={val || 'Click to view / edit Mail Outreach'}
+              title={val || 'Click to view / edit Email 1'}
             >
               <span
                 className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
                   val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
                 }`}
               >
-                {val || 'Add outreach email...'}
+                {val || 'Add Email 1...'}
               </span>
               <span
                 className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
@@ -414,31 +498,31 @@ function PeopleTableRowComponent({
         );
       })()}
 
-      {/* 8. Mail Follow Up-1 (Placeholder type with View button to open full text modal) */}
+      {/* 10. Email 2 */}
       {(() => {
-        const val = guest.raw_data?.['Mail Follow Up-1'] ?? guest.raw_data?.['mail_follow_up_1'] ?? '';
+        const val = guest.raw_data?.['Email 2'] ?? guest.raw_data?.['email_2'] ?? guest.raw_data?.['Mail Follow Up-1'] ?? guest.raw_data?.['mail_follow_up_1'] ?? '';
 
         return (
-          <td className="py-2 px-1 sm:px-2 min-w-[160px]">
+          <td className="py-2 px-1 sm:px-2 min-w-[180px]">
             <div
               onClick={() => setActiveModalField({
-                key: 'Mail Follow Up-1',
-                label: 'Mail Follow Up-1',
-                placeholder: 'Enter follow up 1 email template, talking points, or notes...',
+                key: 'Email 2',
+                label: 'Email 2',
+                placeholder: 'Write or paste Email 2 follow up copy...',
               })}
-              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[150px] max-w-[280px]"
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[160px] max-w-[300px]"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
-              title={val || 'Click to view / edit Mail Follow Up-1'}
+              title={val || 'Click to view / edit Email 2'}
             >
               <span
                 className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
                   val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
                 }`}
               >
-                {val || 'Add follow up 1...'}
+                {val || 'Add Email 2...'}
               </span>
               <span
                 className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
@@ -456,31 +540,115 @@ function PeopleTableRowComponent({
         );
       })()}
 
-      {/* 9. Mail Follow Up-2 (Placeholder type with View button to open full text modal) */}
+      {/* 11. Email 3 */}
       {(() => {
-        const val = guest.raw_data?.['Mail Follow Up-2'] ?? guest.raw_data?.['mail_follow_up_2'] ?? '';
+        const val = guest.raw_data?.['Email 3'] ?? guest.raw_data?.['email_3'] ?? guest.raw_data?.['Mail Follow Up-2'] ?? guest.raw_data?.['mail_follow_up_2'] ?? '';
 
         return (
-          <td className="py-2 px-1 sm:px-2 min-w-[160px]">
+          <td className="py-2 px-1 sm:px-2 min-w-[180px]">
             <div
               onClick={() => setActiveModalField({
-                key: 'Mail Follow Up-2',
-                label: 'Mail Follow Up-2',
-                placeholder: 'Enter follow up 2 email template, talking points, or notes...',
+                key: 'Email 3',
+                label: 'Email 3',
+                placeholder: 'Write or paste Email 3 follow up copy...',
               })}
-              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[150px] max-w-[280px]"
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[160px] max-w-[300px]"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
-              title={val || 'Click to view / edit Mail Follow Up-2'}
+              title={val || 'Click to view / edit Email 3'}
             >
               <span
                 className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
                   val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
                 }`}
               >
-                {val || 'Add follow up 2...'}
+                {val || 'Add Email 3...'}
+              </span>
+              <span
+                className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
+                style={{
+                  backgroundColor: val ? 'var(--color-primary)' : 'var(--bg-surface)',
+                  color: val ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  border: val ? 'none' : '1px solid var(--border-subtle)',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                <span>{val ? 'View' : 'Add'}</span>
+              </span>
+            </div>
+          </td>
+        );
+      })()}
+
+      {/* 12. Email 4 */}
+      {(() => {
+        const val = guest.raw_data?.['Email 4'] ?? guest.raw_data?.['email_4'] ?? '';
+
+        return (
+          <td className="py-2 px-1 sm:px-2 min-w-[180px]">
+            <div
+              onClick={() => setActiveModalField({
+                key: 'Email 4',
+                label: 'Email 4',
+                placeholder: 'Write or paste Email 4 follow up copy...',
+              })}
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[160px] max-w-[300px]"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+              }}
+              title={val || 'Click to view / edit Email 4'}
+            >
+              <span
+                className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
+                  val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
+                }`}
+              >
+                {val || 'Add Email 4...'}
+              </span>
+              <span
+                className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
+                style={{
+                  backgroundColor: val ? 'var(--color-primary)' : 'var(--bg-surface)',
+                  color: val ? 'var(--color-button-text)' : 'var(--text-secondary)',
+                  border: val ? 'none' : '1px solid var(--border-subtle)',
+                }}
+              >
+                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                <span>{val ? 'View' : 'Add'}</span>
+              </span>
+            </div>
+          </td>
+        );
+      })()}
+
+      {/* 13. Email 5 */}
+      {(() => {
+        const val = guest.raw_data?.['Email 5'] ?? guest.raw_data?.['email_5'] ?? '';
+
+        return (
+          <td className="py-2 px-1 sm:px-2 min-w-[180px]">
+            <div
+              onClick={() => setActiveModalField({
+                key: 'Email 5',
+                label: 'Email 5',
+                placeholder: 'Write or paste Email 5 follow up copy...',
+              })}
+              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group w-full min-w-[160px] max-w-[300px]"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+              }}
+              title={val || 'Click to view / edit Email 5'}
+            >
+              <span
+                className={`truncate flex-1 min-w-0 pl-1.5 text-xs ${
+                  val ? 'font-medium text-[var(--text-primary)]' : 'italic text-[var(--text-muted)] font-regular-11'
+                }`}
+              >
+                {val || 'Add Email 5...'}
               </span>
               <span
                 className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
@@ -536,13 +704,13 @@ function PeopleTableRowComponent({
         title={activeModalField.label}
         fieldLabel={activeModalField.label}
         placeholder={activeModalField.placeholder}
-        initialNotes={(guest.raw_data?.[activeModalField.key] ?? (activeModalField.key === 'Mail Outreach' ? guest.mail_body : '')) || ''}
+        initialNotes={(guest.raw_data?.[activeModalField.key] ?? ((activeModalField.key === 'Email 1' || activeModalField.key === 'Mail Outreach') ? guest.mail_body : '')) || ''}
         readOnly={!canManageLeads}
         onClose={() => setActiveModalField(null)}
         onSave={async (text) => {
           const updatedRaw = { ...(guest.raw_data || {}), [activeModalField.key]: text };
           onUpdateField(guest.id, 'raw_data', updatedRaw);
-          if (activeModalField.key === 'Mail Outreach') {
+          if (activeModalField.key === 'Email 1' || activeModalField.key === 'Mail Outreach') {
             onUpdateField(guest.id, 'mail_body', text);
           }
         }}

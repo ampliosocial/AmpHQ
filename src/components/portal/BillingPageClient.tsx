@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ClientInvoice, ClientActiveProfile } from '@/types/portal';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faCreditCard,
@@ -18,6 +19,7 @@ interface BillingPageClientProps {
 
 export default function BillingPageClient({ initialInvoices, companyName, clientProfile }: BillingPageClientProps) {
   const [invoices] = useState<ClientInvoice[]>(initialInvoices);
+  const { containerProps } = useDraggableTable();
 
   const pendingInvoices = invoices.filter((i) => i.status === 'pending');
   const totalOutstanding = pendingInvoices.reduce((acc, curr) => acc + curr.amount, 0);
@@ -103,53 +105,58 @@ export default function BillingPageClient({ initialInvoices, companyName, client
             No invoices on file yet. Once invoices are generated, they will be listed here.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-bold">
-              <tr>
-                <th className="py-3 px-4">Invoice #</th>
-                <th className="py-3 px-4">Issue Date</th>
-                <th className="py-3 px-4">Due Date</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Receipt</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)]">
-              {invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
-                  <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">
-                    {inv.invoiceNumber}
-                  </td>
-                  <td className="py-3.5 px-4">{inv.issueDate}</td>
-                  <td className="py-3.5 px-4">{inv.dueDate}</td>
-                  <td className="py-3.5 px-4 font-bold text-[var(--text-primary)]">
-                    ${inv.amount.toLocaleString()}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        inv.status === 'paid'
-                          ? 'bg-emerald-500/10 text-emerald-600'
-                          : 'bg-amber-500/10 text-amber-600'
-                      }`}
-                    >
-                      {inv.status === 'paid' ? 'Paid in Full' : 'Pending Payment'}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => alert(`Downloading PDF invoice: ${inv.invoiceNumber}`)}
-                      className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                      title="Download Receipt PDF"
-                    >
-                      <FontAwesomeIcon icon={faDownload} className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
+          <div
+            {...containerProps}
+            className={`w-full overflow-x-auto ${containerProps.className}`}
+          >
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-bold">
+                <tr>
+                  <th className="py-3 px-4">Invoice #</th>
+                  <th className="py-3 px-4">Issue Date</th>
+                  <th className="py-3 px-4">Due Date</th>
+                  <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Receipt</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)]">
+                {invoices.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">
+                      {inv.invoiceNumber}
+                    </td>
+                    <td className="py-3.5 px-4">{inv.issueDate}</td>
+                    <td className="py-3.5 px-4">{inv.dueDate}</td>
+                    <td className="py-3.5 px-4 font-bold text-[var(--text-primary)]">
+                      ${inv.amount.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          inv.status === 'paid'
+                            ? 'bg-emerald-500/10 text-emerald-600'
+                            : 'bg-amber-500/10 text-amber-600'
+                        }`}
+                      >
+                        {inv.status === 'paid' ? 'Paid in Full' : 'Pending Payment'}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => alert(`Downloading PDF invoice: ${inv.invoiceNumber}`)}
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                        title="Download Receipt PDF"
+                      >
+                        <FontAwesomeIcon icon={faDownload} className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

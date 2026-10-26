@@ -167,7 +167,7 @@ export function buildPipelineExportData({
   // 2. Outreach Lead Pipeline - People Tab Export
   // When exporting from the current People tab on the lead pipeline page,
   // export ONLY what is previewed in the table on the page:
-  // Company, Company YouTube, Company LinkedIn, Company Website, Person's Name, Designation, LinkedIn, Email, Mail Subject, Mail Outreach, Mail Follow Up-1, Mail Follow Up-2
+  // Company, Company YouTube, Company LinkedIn, Company Website, Person's Name, Designation, LinkedIn, Email, Subject 1, Subject 2, Subject 3, Email 1, Email 2, Email 3, Email 4, Email 5
   if (!isYtSorting && !isEditorView && subTab === 'people') {
     const peopleHeaders = [
       'Company',
@@ -178,10 +178,14 @@ export function buildPipelineExportData({
       'Designation',
       'LinkedIn',
       'Email',
-      'Mail Subject',
-      'Mail Outreach',
-      'Mail Follow Up-1',
-      'Mail Follow Up-2',
+      'Subject 1',
+      'Subject 2',
+      'Subject 3',
+      'Email 1',
+      'Email 2',
+      'Email 3',
+      'Email 4',
+      'Email 5',
     ];
 
     // Precompute company lookup for company socials matching PeopleTableRow logic
@@ -223,27 +227,55 @@ export function buildPipelineExportData({
       );
       const displayName = isPersonName ? g.name.trim() : (g.name || '');
 
-      const mailSubject =
+      const subject1 =
+        g.raw_data?.['Subject 1'] ??
+        g.raw_data?.['subject_1'] ??
         g.raw_data?.['Mail Subject'] ??
         g.raw_data?.['mail_subject'] ??
         g.raw_data?.['Subject'] ??
         g.raw_data?.['subject'] ??
         '';
 
-      const mailOutreach =
+      const subject2 =
+        g.raw_data?.['Subject 2'] ??
+        g.raw_data?.['subject_2'] ??
+        '';
+
+      const subject3 =
+        g.raw_data?.['Subject 3'] ??
+        g.raw_data?.['subject_3'] ??
+        '';
+
+      const email1 =
+        g.raw_data?.['Email 1'] ??
+        g.raw_data?.['email_1'] ??
         g.raw_data?.['Mail Outreach'] ??
         g.raw_data?.['mail_outreach'] ??
         g.mail_body ??
         '';
 
-      const mailFollowUp1 =
+      const email2 =
+        g.raw_data?.['Email 2'] ??
+        g.raw_data?.['email_2'] ??
         g.raw_data?.['Mail Follow Up-1'] ??
         g.raw_data?.['mail_follow_up_1'] ??
         '';
 
-      const mailFollowUp2 =
+      const email3 =
+        g.raw_data?.['Email 3'] ??
+        g.raw_data?.['email_3'] ??
         g.raw_data?.['Mail Follow Up-2'] ??
         g.raw_data?.['mail_follow_up_2'] ??
+        '';
+
+      const email4 =
+        g.raw_data?.['Email 4'] ??
+        g.raw_data?.['email_4'] ??
+        '';
+
+      const email5 =
+        g.raw_data?.['Email 5'] ??
+        g.raw_data?.['email_5'] ??
         '';
 
       return [
@@ -255,10 +287,14 @@ export function buildPipelineExportData({
         g.role || '',
         g.linkedin || '',
         g.email || '',
-        mailSubject,
-        mailOutreach,
-        mailFollowUp1,
-        mailFollowUp2,
+        subject1,
+        subject2,
+        subject3,
+        email1,
+        email2,
+        email3,
+        email4,
+        email5,
       ];
     });
 

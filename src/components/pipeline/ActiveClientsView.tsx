@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { Guest, LeadSet, UserRole } from '@/types/crm';
 import { usePipelineData } from '@/hooks/usePipelineData';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { ClientLeadsTableRow } from './rows/ClientLeadsTableRow';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import dynamic from 'next/dynamic';
@@ -99,6 +100,7 @@ export default function ActiveClientsView({
   const [credentialsLead, setCredentialsLead] = React.useState<Guest | null>(null);
 
   const activeSetName = 'Active Clients';
+  const { containerProps } = useDraggableTable();
 
   return (
     <div className="space-y-4 w-full min-w-0 relative">
@@ -248,7 +250,10 @@ export default function ActiveClientsView({
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="w-full overflow-x-auto">
+        <div
+          {...containerProps}
+          className={`w-full overflow-x-auto ${containerProps.className}`}
+        >
           <table
             className="antiTable pipeline-grid-table"
           >

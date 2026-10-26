@@ -1258,17 +1258,17 @@ export function usePipelineData({
       distinctCompanyKeys.add(co || `solo_${g.id}`);
 
       // Count Mail columns logged
-      const subject = g.raw_data?.['Mail Subject'] ?? g.raw_data?.['mail_subject'] ?? '';
+      const subject = g.raw_data?.['Subject 1'] ?? g.raw_data?.['subject_1'] ?? g.raw_data?.['Mail Subject'] ?? g.raw_data?.['mail_subject'] ?? '';
       if (subject && String(subject).trim()) mailSubjectCount += 1;
 
-      const outreach = g.raw_data?.['Mail Outreach'] ?? g.raw_data?.['mail_outreach'] ?? g.mail_body ?? '';
+      const outreach = g.raw_data?.['Email 1'] ?? g.raw_data?.['email_1'] ?? g.raw_data?.['Mail Outreach'] ?? g.raw_data?.['mail_outreach'] ?? g.mail_body ?? '';
       const hasEmailTouches = g.touches && g.touches.length > 0;
       if ((outreach && String(outreach).trim()) || hasEmailTouches) mailOutreachCount += 1;
 
-      const fu1 = g.raw_data?.['Mail Follow Up-1'] ?? g.raw_data?.['mail_follow_up_1'] ?? '';
+      const fu1 = g.raw_data?.['Email 2'] ?? g.raw_data?.['email_2'] ?? g.raw_data?.['Mail Follow Up-1'] ?? g.raw_data?.['mail_follow_up_1'] ?? '';
       if ((fu1 && String(fu1).trim()) || (g.touches && g.touches.length > 1)) followUp1Count += 1;
 
-      const fu2 = g.raw_data?.['Mail Follow Up-2'] ?? g.raw_data?.['mail_follow_up_2'] ?? '';
+      const fu2 = g.raw_data?.['Email 3'] ?? g.raw_data?.['email_3'] ?? g.raw_data?.['Mail Follow Up-2'] ?? g.raw_data?.['mail_follow_up_2'] ?? '';
       if ((fu2 && String(fu2).trim()) || (g.touches && g.touches.length > 2)) followUp2Count += 1;
     });
 
@@ -1281,7 +1281,13 @@ export function usePipelineData({
     const isMailSent = (g: Guest) => {
       const hasEmailTouches = g.touches && g.touches.length > 0;
       const statusPassedNew = g.status && g.status !== 'new';
-      const hasOutreachText = Boolean(g.raw_data?.['Mail Outreach'] || g.raw_data?.['mail_outreach'] || g.mail_body);
+      const hasOutreachText = Boolean(
+        g.raw_data?.['Email 1'] ||
+        g.raw_data?.['email_1'] ||
+        g.raw_data?.['Mail Outreach'] ||
+        g.raw_data?.['mail_outreach'] ||
+        g.mail_body
+      );
       return Boolean(statusPassedNew || hasEmailTouches || hasOutreachText);
     };
 

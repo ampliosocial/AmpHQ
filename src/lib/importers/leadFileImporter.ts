@@ -203,13 +203,27 @@ export async function parseLeadFile(
     ),
     email: headerRow.findIndex(
       (h) =>
-        h === 'email' ||
-        h === 'lead_email' ||
-        h === 'work_email' ||
-        h === 'contact_email' ||
-        h.includes('email') ||
-        h.includes('mail')
+        (h === 'email' ||
+          h === 'lead_email' ||
+          h === 'work_email' ||
+          h === 'contact_email' ||
+          h === 'person email' ||
+          h === 'person_email' ||
+          h === 'email address' ||
+          h === 'mail') &&
+        !/^email\s*[1-5]$/i.test(h) &&
+        !/^email_[1-5]$/i.test(h)
     ),
+    // Distinct Subject 1-3
+    subject1: headerRow.findIndex((h) => h === 'subject 1' || h === 'subject_1' || h === 'subject1' || h === 'mail subject' || h === 'mail_subject'),
+    subject2: headerRow.findIndex((h) => h === 'subject 2' || h === 'subject_2' || h === 'subject2'),
+    subject3: headerRow.findIndex((h) => h === 'subject 3' || h === 'subject_3' || h === 'subject3'),
+    // Distinct Email 1-5 copy bodies
+    email1: headerRow.findIndex((h) => h === 'email 1' || h === 'email_1' || h === 'email1' || h === 'mail outreach' || h === 'mail_outreach'),
+    email2: headerRow.findIndex((h) => h === 'email 2' || h === 'email_2' || h === 'email2' || h === 'mail follow up-1' || h === 'mail follow up 1' || h === 'mail_follow_up_1'),
+    email3: headerRow.findIndex((h) => h === 'email 3' || h === 'email_3' || h === 'email3' || h === 'mail follow up-2' || h === 'mail follow up 2' || h === 'mail_follow_up_2'),
+    email4: headerRow.findIndex((h) => h === 'email 4' || h === 'email_4' || h === 'email4'),
+    email5: headerRow.findIndex((h) => h === 'email 5' || h === 'email_5' || h === 'email5'),
     // Person LinkedIn vs Company LinkedIn
     linkedin: headerRow.findIndex(
       (h) =>
@@ -300,6 +314,32 @@ export async function parseLeadFile(
       const headerName = originalHeaderRow[cIdx] ? String(originalHeaderRow[cIdx]).trim() : `Column ${cIdx + 1}`;
       rowRawData[headerName] = String(cellVal ?? '');
     });
+
+    // Canonicalize standard Subject 1..3 and Email 1..5 into raw_data so UI displays them seamlessly
+    if (colMap.subject1 !== -1 && r[colMap.subject1] !== undefined && !rowRawData['Subject 1']) {
+      rowRawData['Subject 1'] = String(r[colMap.subject1] ?? '');
+    }
+    if (colMap.subject2 !== -1 && r[colMap.subject2] !== undefined && !rowRawData['Subject 2']) {
+      rowRawData['Subject 2'] = String(r[colMap.subject2] ?? '');
+    }
+    if (colMap.subject3 !== -1 && r[colMap.subject3] !== undefined && !rowRawData['Subject 3']) {
+      rowRawData['Subject 3'] = String(r[colMap.subject3] ?? '');
+    }
+    if (colMap.email1 !== -1 && r[colMap.email1] !== undefined && !rowRawData['Email 1']) {
+      rowRawData['Email 1'] = String(r[colMap.email1] ?? '');
+    }
+    if (colMap.email2 !== -1 && r[colMap.email2] !== undefined && !rowRawData['Email 2']) {
+      rowRawData['Email 2'] = String(r[colMap.email2] ?? '');
+    }
+    if (colMap.email3 !== -1 && r[colMap.email3] !== undefined && !rowRawData['Email 3']) {
+      rowRawData['Email 3'] = String(r[colMap.email3] ?? '');
+    }
+    if (colMap.email4 !== -1 && r[colMap.email4] !== undefined && !rowRawData['Email 4']) {
+      rowRawData['Email 4'] = String(r[colMap.email4] ?? '');
+    }
+    if (colMap.email5 !== -1 && r[colMap.email5] !== undefined && !rowRawData['Email 5']) {
+      rowRawData['Email 5'] = String(r[colMap.email5] ?? '');
+    }
 
     let name = (colMap.name !== -1 ? r[colMap.name] : '') || '';
     let company = (colMap.company !== -1 ? r[colMap.company] : '') || '';

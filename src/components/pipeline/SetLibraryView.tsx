@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { LeadSet, Guest, UserRole } from '@/types/crm';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -10,6 +11,7 @@ import {
   faPen,
   faPlus,
   faArrowUpRightFromSquare,
+  faSpinner,
 } from '@fortawesome/free-solid-svg-icons';
 import dynamic from 'next/dynamic';
 import { deleteLeadSetAction, updateLeadSetAction, createLeadSetAction } from '@/actions/sets';
@@ -17,6 +19,7 @@ import { bulkImportGuestsAction } from '@/actions/leads';
 import { parseLeadFile } from '@/lib/importers/leadFileImporter';
 import { formatDate } from '@/lib/utils';
 import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
 
 const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
@@ -54,6 +57,10 @@ export default function SetLibraryView({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<LeadSet | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | undefined>(highlightedSetId);
+  const [openingSetId, setOpeningSetId] = useState<string | null>(null);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const { containerProps } = useDraggableTable();
 
   // Auto-scroll and highlight target set if specified
   useEffect(() => {
@@ -69,7 +76,9 @@ export default function SetLibraryView({
     }
   }, [highlightedSetId]);
 
-  const handleOpenSet = (setId: string) => {
+  const handleOpenSet = (e: React.MouseEvent, setId: string) => {
+    e.preventDefault();
+    setOpeningSetId(setId);
     try {
       const storageKey =
         pipelineType === 'yt_sorting'
@@ -80,6 +89,10 @@ export default function SetLibraryView({
     } catch {
       // Ignore
     }
+
+    startTransition(() => {
+      router.push(`${pipelineHref}?set=${setId}`);
+    });
   };
 
   const [confirmModalConfig, setConfirmModalConfig] = useState<{
@@ -294,6 +307,20 @@ export default function SetLibraryView({
 
   const isYt = pipelineType === 'yt_sorting';
 
+  if (openingSetId) {
+    return (
+      <div className="w-full min-h-[60vh] flex items-center justify-center animate-in fade-in duration-200">
+        <div
+          className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            borderTopColor: 'var(--color-primary)',
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 w-full min-w-0 relative">
       {/* Top Header / Actions */}
@@ -346,7 +373,10 @@ export default function SetLibraryView({
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="overflow-x-auto w-full">
+        <div
+          {...containerProps}
+          className={`overflow-x-auto w-full ${containerProps.className}`}
+        >
           <table
             className="antiTable pipeline-grid-table"
           >
@@ -438,7 +468,7 @@ export default function SetLibraryView({
                       <td className="py-2 px-1 sm:px-2 max-w-[220px] sm:max-w-[320px]">
                         <Link
                           href={`${pipelineHref}?set=${set.id}`}
-                          onClick={() => handleOpenSet(set.id)}
+                          onClick={(e) => handleOpenSet(e, set.id)}
                           className="font-bold-12 text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-block max-w-full truncate align-middle"
                           title={set.set_name || `Set #${set.set_number}`}
                         >
@@ -505,14 +535,22 @@ export default function SetLibraryView({
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`${pipelineHref}?set=${set.id}`}
-                            onClick={() => handleOpenSet(set.id)}
-                            className="group flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all bg-[var(--color-primary-subtle)] text-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-white hover:shadow-xs active:scale-95 cursor-pointer"
+                            onClick={(e) => handleOpenSet(e, set.id)}
+                            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all cursor-pointer ${
+                              openingSetId === set.id
+                                ? 'bg-[var(--color-primary)] text-white shadow-xs pointer-events-none'
+                                : 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-white hover:shadow-xs active:scale-95'
+                            }`}
                             title="Open Set in Table"
                           >
-                            <span>Open</span>
+                            <span>{openingSetId === set.id ? 'Opening...' : 'Open'}</span>
                             <FontAwesomeIcon
-                              icon={faArrowUpRightFromSquare}
-                              className="w-2.5 h-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                              icon={openingSetId === set.id ? faSpinner : faArrowUpRightFromSquare}
+                              className={`w-2.5 h-2.5 transition-transform ${
+                                openingSetId === set.id
+                                  ? 'animate-spin'
+                                  : 'group-hover:translate-x-0.5 group-hover:-translate-y-0.5'
+                              }`}
                             />
                           </Link>
 

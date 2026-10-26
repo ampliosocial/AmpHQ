@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { ClientFileItem } from '@/types/portal';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faDownload,
@@ -28,6 +29,7 @@ export default function FilesPageClient({ initialFiles, initialFileId }: FilesPa
   const [files] = useState<ClientFileItem[]>(initialFiles);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [downloadToast, setDownloadToast] = useState('');
+  const { containerProps } = useDraggableTable();
   const [previewingFile, setPreviewingFile] = useState<ClientFileItem | null>(() => {
     if (initialFileId) {
       const match = initialFiles.find((f) => f.id === initialFileId);
@@ -338,8 +340,12 @@ export default function FilesPageClient({ initialFiles, initialFileId }: FilesPa
 
       {/* Files Table / List */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden shadow-xs">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)] font-bold">
+        <div
+          {...containerProps}
+          className={`w-full overflow-x-auto ${containerProps.className}`}
+        >
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)] font-bold">
             <tr>
               <th className="py-3 px-4 w-16">Sr. no</th>
               <th className="py-3 px-4">Name</th>
@@ -380,6 +386,7 @@ export default function FilesPageClient({ initialFiles, initialFileId }: FilesPa
             })}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

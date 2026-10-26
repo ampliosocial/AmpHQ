@@ -494,6 +494,43 @@ code, kbd, samp, pre, .font-mono {
   border-right: none;
 }
 
+/* Graggable table styling: empty areas show grab only when horizontal scroll is needed */
+.draggable-table-container.has-overflow {
+  cursor: grab;
+}
+
+.draggable-table-container.is-dragging,
+.draggable-table-container.is-dragging * {
+  cursor: grabbing !important;
+}
+
+/* Preserve normal text selection and interactive cursors over contents */
+.draggable-table-container button,
+.draggable-table-container a,
+.draggable-table-container [role="button"],
+.draggable-table-container .cursor-pointer {
+  cursor: pointer;
+}
+
+.draggable-table-container input,
+.draggable-table-container select,
+.draggable-table-container textarea {
+  cursor: auto;
+}
+
+.draggable-table-container [title],
+.draggable-table-container p,
+.draggable-table-container span,
+.draggable-table-container .font-medium-12,
+.draggable-table-container .font-caps-medium-12,
+.draggable-table-container .select-text {
+  cursor: text;
+}
+
+.draggable-table-container th {
+  cursor: default;
+}
+
 /* Toast Swipe In and Swipe Out Animations */
 @keyframes toastSlideInRight {
   from {

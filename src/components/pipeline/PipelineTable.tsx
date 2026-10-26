@@ -377,6 +377,113 @@ export default function PipelineTable({
     };
   }, [paginatedGuests.length, isYtSorting, subTab]);
 
+  // Drag to scroll horizontally by grabbing empty area in the table container
+  const [isDragging, setIsDragging] = React.useState<boolean>(false);
+  const dragStartRef = React.useRef<{
+    startX: number;
+    scrollLeft: number;
+    hasDragged: boolean;
+  }>({ startX: 0, scrollLeft: 0, hasDragged: false });
+
+  const handleMouseDown = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    // Only drag on primary left click
+    if (e.button !== 0) return;
+
+    // Only allow drag if table has horizontal overflow
+    if (!hasOverflow) return;
+
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    // Do NOT drag if user clicked on:
+    // 1. Any interactive form/control elements or links
+    if (
+      target.closest('button') ||
+      target.closest('input') ||
+      target.closest('select') ||
+      target.closest('textarea') ||
+      target.closest('a') ||
+      target.closest('[role="button"]') ||
+      target.closest('.interactive') ||
+      target.closest('[data-no-drag]')
+    ) {
+      return;
+    }
+
+    // 2. Any element containing selectable text (paragraphs, titles, labels, spans with content, or custom text cells)
+    const selection = window.getSelection();
+    if (selection && selection.toString().length > 0) {
+      return;
+    }
+
+    // Only allow drag if the click landed on table structural backgrounds, padding, empty cell space (td/tr/tbody/table/container)
+    const isStructuralEmptyArea =
+      target.tagName === 'TD' ||
+      target.tagName === 'TR' ||
+      target.tagName === 'TBODY' ||
+      target.tagName === 'TABLE' ||
+      target === bottomScrollRef.current ||
+      target.classList.contains('pipeline-grid-table');
+
+    if (!isStructuralEmptyArea) {
+      // If clicked inside a div/span inside a cell, check if it's explicitly marked as empty background space
+      // or if it has non-empty text content (user is selecting text or clicking a badge/card)
+      const text = target.innerText?.trim();
+      if (text && text.length > 0) {
+        return; // Normal text - allow selection, do not drag
+      }
+    }
+
+    const container = bottomScrollRef.current;
+    if (!container) return;
+
+    dragStartRef.current = {
+      startX: e.pageX,
+      scrollLeft: container.scrollLeft,
+      hasDragged: false,
+    };
+    setIsDragging(true);
+  }, [hasOverflow]);
+
+  React.useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const container = bottomScrollRef.current;
+      if (!container) return;
+
+      const deltaX = e.pageX - dragStartRef.current.startX;
+      if (Math.abs(deltaX) > 3) {
+        dragStartRef.current.hasDragged = true;
+      }
+      container.scrollLeft = dragStartRef.current.scrollLeft - deltaX;
+    };
+
+    const handleMouseUp = (e: MouseEvent) => {
+      setIsDragging(false);
+
+      // Prevent accidental clicks on child elements only if a real drag occurred
+      if (dragStartRef.current.hasDragged) {
+        const preventClickCapture = (clickEvt: MouseEvent) => {
+          clickEvt.stopPropagation();
+          clickEvt.preventDefault();
+        };
+        window.addEventListener('click', preventClickCapture, { capture: true, once: true });
+        setTimeout(() => {
+          window.removeEventListener('click', preventClickCapture, { capture: true });
+        }, 50);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
   return (
     <div
       className="border rounded-[var(--medium-BorderRadius)] overflow-hidden"
@@ -399,7 +506,17 @@ export default function PipelineTable({
         <div style={{ width: `${scrollWidth}px`, height: '1px', minWidth: '100%' }} />
       </div>
 
-      <div ref={bottomScrollRef} className="w-full overflow-x-auto">
+      <div
+        ref={bottomScrollRef}
+        onMouseDown={handleMouseDown}
+        className={`w-full overflow-x-auto draggable-table-container ${hasOverflow ? 'has-overflow' : ''} ${
+          isDragging ? 'is-dragging select-none' : ''
+        }`}
+        style={{
+          userSelect: isDragging ? 'none' : undefined,
+          WebkitUserSelect: isDragging ? 'none' : undefined,
+        }}
+      >
         <table
           className="antiTable pipeline-grid-table"
         >
@@ -519,17 +636,21 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
-                /* Outreach People Tab Columns: Company, C. Socials, Person's Name, Designation, P. Social, Mail Subject, Mail Outreach, Mail Follow Up-1, Mail Follow Up-2, Action */
+                /* Outreach People Tab Columns: Company, C. Socials, Person's Name, Designation, P. Social, Subject 1-3, Email 1-5, Action */
                 <>
                   <th className="font-caps-medium-12 w-[160px] min-w-[145px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 w-[80px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>C. Socials</th>
                   <th className="font-caps-medium-12 w-[130px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Person&apos;s Name</th>
                   <th className="font-caps-medium-12 w-[115px] min-w-[105px]" style={{ color: 'var(--text-secondary)' }}>Designation</th>
                   <th className="font-caps-medium-12 w-[100px] min-w-[95px]" style={{ color: 'var(--text-secondary)' }}>P. Social</th>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Subject</th>
-                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Mail Outreach</th>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Follow Up-1</th>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Mail Follow Up-2</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Subject 1</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Subject 2</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Subject 3</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Email 1</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Email 2</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Email 3</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Email 4</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Email 5</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               )}
@@ -539,7 +660,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 10 : 11}
+                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 10 : 15}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
