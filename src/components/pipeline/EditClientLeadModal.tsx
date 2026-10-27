@@ -14,7 +14,6 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import CustomDropdown from './CustomDropdown';
-import { Edit2 } from 'lucide-react';
 
 interface EditClientLeadModalProps {
   isOpen: boolean;
@@ -131,7 +130,7 @@ export default function EditClientLeadModal({
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2 text-[var(--color-primary)]">
-            <Edit2 className="h-5 w-5" />
+            
             <DialogTitle className="text-lg font-bold">Edit Client</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-[var(--text-muted)]">

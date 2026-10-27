@@ -56,6 +56,7 @@ export default async function ClientManagementReviewsPage({ params }: PageProps)
       companyName={data.companyName}
       clientId={id}
       canManage={true}
+      isClientView={false}
       onAddReview={handleAddReview}
       onEditReview={handleEditReview}
       onDeleteReview={handleDeleteReview}

@@ -2,8 +2,14 @@
 
 import React, { useState } from 'react';
 import { ClientReviewItem, ClientReviewDeliverableLink } from '@/types/portal';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCheck, faPlus, faTrash, faGripVertical } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfXmark,
+  sfPlus,
+  sfLine3Horizontal,
+  sfTrash,
+  sfCheckmark
+} from '@/components/icons';
 
 interface ReviewModalProps {
   isOpen: boolean;
@@ -177,7 +183,7 @@ export default function ReviewModal({
             onClick={onClose}
             className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
@@ -214,7 +220,7 @@ export default function ReviewModal({
                 onClick={handleAddLink}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
-                <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
                 <span>Add</span>
               </button>
             </div>
@@ -241,7 +247,7 @@ export default function ReviewModal({
                       className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-grab active:cursor-grabbing flex items-center justify-center shrink-0"
                       title="Drag to reorder"
                     >
-                      <FontAwesomeIcon icon={faGripVertical} className="w-3 h-3" />
+                      <SFIcon icon={sfLine3Horizontal} className="w-3 h-3" />
                     </div>
 
                     {/* Left: Type Dropdown */}
@@ -274,7 +280,7 @@ export default function ReviewModal({
                         className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
                         title="Remove field"
                       >
-                        <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />
+                        <SFIcon icon={sfTrash} className="w-3 h-3" />
                       </button>
                     )}
                   </div>
@@ -298,7 +304,7 @@ export default function ReviewModal({
               disabled={isSubmitting}
               className="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Saving...' : initialReview ? 'Update Cut' : 'Add Review Item'}</span>
             </button>
           </div>

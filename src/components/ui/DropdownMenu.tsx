@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import { Check, ChevronRight, Circle } from 'lucide-react';
+import { SFIcon, sfCheckmark, sfChevronRight, sfCircleFill } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
@@ -28,7 +28,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto h-3.5 w-3.5" />
+    <SFIcon icon={sfChevronRight} className="ml-auto h-3 w-3" />
   </DropdownMenuPrimitive.SubTrigger>
 ));
 DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
@@ -107,7 +107,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+        <SFIcon icon={sfCheckmark} className="h-3 w-3 text-[var(--color-primary)]" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -131,7 +131,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Circle className="h-2 w-2 fill-[var(--color-primary)] text-[var(--color-primary)]" />
+        <SFIcon icon={sfCircleFill} className="h-2 w-2 text-[var(--color-primary)]" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

@@ -1,18 +1,16 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import {
-  faUserTie,
-  faFolder,
-  faBuilding,
-  faUsers,
-  faEnvelope,
-  faUserPen,
-} from '@fortawesome/free-solid-svg-icons';
-import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import { BRAND_COLORS } from '@/lib/constants';
+import {
+  SFIcon,
+  sfPerson,
+  sfFolder,
+  sfPerson2,
+  sfBuilding2,
+  sfEnvelope,
+  sfPaperplane,
+} from '@/components/icons';
 
 interface PipelineMetricCardsProps {
   metrics: {
@@ -88,9 +86,9 @@ export default function PipelineMetricCards({
       title: 'Set Owner',
       value: activeSetOwner || 'Agency Admin',
       subtitle: 'Set Creator & Manager',
-      icon: faUserTie,
       color: 'var(--color-primary)',
       bg: 'var(--color-primary-subtle)',
+      icon: sfPerson,
     },
     {
       title: 'Set Name',
@@ -102,17 +100,17 @@ export default function PipelineMetricCards({
           <span>Updated: <strong className="text-[var(--color-primary)]">{activeSetDates.updated}</strong></span>
         </span>
       ),
-      icon: faFolder,
       color: '#0284c7',
       bg: 'rgba(2, 132, 199, 0.12)',
+      icon: sfFolder,
     },
     {
       title: 'Editor Access',
       value: editorsDisplay.value,
       subtitle: editorsDisplay.subtitle,
-      icon: faUserPen,
       color: editorsDisplay.color,
       bg: editorsDisplay.bg,
+      icon: sfPerson2,
     },
     {
       isStackedOutreachGroup: true,
@@ -120,16 +118,16 @@ export default function PipelineMetricCards({
         {
           title: 'Companies',
           value: companiesCount,
-          icon: faBuilding,
           iconColor: 'var(--color-primary)',
           iconBg: 'var(--color-primary-subtle)',
+          icon: sfBuilding2,
         },
         {
           title: 'People (POCs)',
           value: peopleCount,
-          icon: faUsers,
           iconColor: '#3b82f6',
           iconBg: 'rgba(59, 130, 246, 0.12)',
+          icon: sfPerson2,
         },
       ],
     },
@@ -137,17 +135,17 @@ export default function PipelineMetricCards({
       title: 'Mail Outreach',
       value: mailOutreachCount,
       subtitle: `${peopleCount > 0 ? Math.round((mailOutreachCount / peopleCount) * 100) : 0}% of leads prepped`,
-      icon: faEnvelope,
       color: BRAND_COLORS.googleMail,
       bg: BRAND_COLORS.googleMailBg,
+      icon: sfEnvelope,
     },
     {
       title: 'LinkedIn Outreach',
       value: linkedinSentCount,
       subtitle: `${peopleCount > 0 ? Math.round((linkedinSentCount / peopleCount) * 100) : 0}% of leads contacted`,
-      icon: faLinkedin,
       color: BRAND_COLORS.linkedin,
       bg: BRAND_COLORS.linkedinBg,
+      icon: sfPaperplane,
     },
   ], [
     activeSetOwner,
@@ -185,7 +183,7 @@ export default function PipelineMetricCards({
                         color: subCard.iconColor,
                       }}
                     >
-                      <FontAwesomeIcon icon={subCard.icon} className="w-2.5 h-2.5" />
+                      <SFIcon icon={subCard.icon} className="w-3.5 h-3.5" />
                     </div>
                     <span
                       className="truncate text-[11px] font-semibold text-[var(--text-secondary)]"
@@ -210,9 +208,9 @@ export default function PipelineMetricCards({
           title: string;
           value: string | number;
           subtitle?: React.ReactNode;
-          icon: IconDefinition;
           color: string;
           bg: string;
+          icon: import('@/components/icons').IconDefinition;
           isCompact?: boolean;
         };
 
@@ -250,7 +248,7 @@ export default function PipelineMetricCards({
                   color: card.color,
                 }}
               >
-                <FontAwesomeIcon icon={card.icon} className="w-2.5 h-2.5" />
+                <SFIcon icon={card.icon} className="w-3.5 h-3.5" />
               </div>
             </div>
 

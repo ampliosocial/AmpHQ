@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faRotateRight, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfExclamationmarkWarninglightFill,
+  sfArrowClockwise,
+  sfArrowLeft,
+} from '@/components/icons';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -28,12 +32,12 @@ export default function DashboardError({ error, retry }: ErrorProps) {
           className="w-12 h-12 rounded-full flex items-center justify-center text-amber-500"
           style={{ backgroundColor: 'rgba(245, 158, 11, 0.12)' }}
         >
-          <FontAwesomeIcon icon={faTriangleExclamation} className="w-5 h-5" />
+          <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-6 h-6" />
         </div>
 
         <div>
           <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-            This page couldn't load
+            This page couldn&apos;t load
           </h2>
           <p className="text-xs mt-1 text-[var(--text-muted)] max-w-xs mx-auto">
             {error?.message && !error.message.includes('digest')
@@ -58,7 +62,7 @@ export default function DashboardError({ error, retry }: ErrorProps) {
               color: '#ffffff',
             }}
           >
-            <FontAwesomeIcon icon={faRotateRight} className="w-3 h-3" />
+            <SFIcon icon={sfArrowClockwise} className="w-3.5 h-3.5" />
             <span>Reload</span>
           </button>
 
@@ -72,7 +76,7 @@ export default function DashboardError({ error, retry }: ErrorProps) {
               color: 'var(--text-secondary)',
             }}
           >
-            <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
+            <SFIcon icon={sfArrowLeft} className="w-3.5 h-3.5" />
             <span>Back</span>
           </button>
         </div>

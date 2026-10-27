@@ -127,9 +127,9 @@
     --timing-main: cubic-bezier(0.25, 0.46, 0.45, 0.94);
     --timing-shadow: cubic-bezier(0, 0.65, 0.35, 1);
 
-    /* Huly Typography & Font System */
-    --font-family: var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --mono-font: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
+    /* SF Pro Display Font System */
+    --font-family: 'SF Pro Display';
+    --mono-font: 'SF Pro Display';
     --body-font-size: 0.875rem; /* 14px */
 
     /* Standard Spacing Aliases */
@@ -157,29 +157,216 @@
     --font-medium: 500;
     --font-semibold: 600;
     --font-bold: 700;
-    --font-extrabold: 800;
+    /* ==========================================================================
+     APPLE HIG SEMANTIC SYSTEM TOKENS (LIGHT & DARK COMPLIANT)
+     ========================================================================== */
+    --blue: #007aff;
+    --green: #34c759;
+    --indigo: #5856d6;
+    --orange: #ff9500;
+    --pink: #ff2d55;
+    --purple: #af52de;
+    --red: #ff3b30;
+    --teal: #30b0c7;
+    --cyan: #32ade6;
+    --mint: #00c7be;
+    --yellow: #ffcc00;
+    --brown: #a2845e;
+    --accent: var(--blue);
 
-    /* Border Radius tokens mapped to Huly standard */
-    --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --radius-2xl: 20px;
-    --radius-3xl: 24px;
+    /* Apple Grays */
+    --gray: #8e8e93;
+    --gray-2: #aeaeb2;
+    --gray-3: #c7c7cc;
+    --gray-4: #d1d1d6;
+    --gray-5: #e5e5ea;
+    --gray-6: #f2f2f7;
+
+    /* Apple HIG Backgrounds */
+    --bg: #ffffff;
+    --bg-2: #f2f2f7;
+    --bg-3: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-elevated-2: #f2f2f7;
+    --bg-elevated-3: #ffffff;
+    --bg-grouped: #f2f2f7;
+    --bg-grouped-2: #ffffff;
+    --bg-grouped-3: #f2f2f7;
+
+    /* Apple HIG Labels & Typography */
+    --label: #000000;
+    --label-2: rgba(60, 60, 67, 0.60);
+    --label-3: rgba(60, 60, 67, 0.30);
+    --label-4: rgba(60, 60, 67, 0.18);
+
+    /* Apple HIG Fills & Separators */
+    --fill: rgba(120, 120, 128, 0.20);
+    --fill-2: rgba(120, 120, 128, 0.16);
+    --fill-3: rgba(118, 118, 128, 0.12);
+    --fill-4: rgba(116, 116, 128, 0.08);
+    --separator: rgba(60, 60, 67, 0.29);
+    --separator-opaque: #c6c6c8;
+    --link: #007aff;
+
+    /* Apple HIG Materials */
+    --mat-ultrathin: rgba(255, 255, 255, 0.35);
+    --mat-thin: rgba(255, 255, 255, 0.55);
+    --mat-regular: rgba(255, 255, 255, 0.72);
+    --mat-thick: rgba(255, 255, 255, 0.88);
+
+    /* Apple HIG Elevation & Shadows */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.14), 0 24px 64px rgba(0, 0, 0, 0.10);
+
+    /* Apple HIG Radii Scale */
+    --radius-control: 12px;
+    --radius-card: 20px;
+    --radius-glass: 28px;
+    --radius-sheet: 24px;
+    --radius-pill: 9999px;
+
+    /* ==========================================================================
+     APPLE SEMANTIC COLOR TOKENS (LIGHT DEFAULT)
+     ========================================================================== */
+    --background: #ffffff;
+    --surface: #f2f2f7;
+    --surface-secondary: #e5e5ea;
+    --surface-elevated: #ffffff;
+
+    --foreground: #000000;
+    --text-secondary: #3c3c4399;
+    --text-tertiary: #3c3c4360;
+    --text-placeholder: #3c3c434d;
+
+    --border: #3c3c4349;
+    --separator: #3c3c4349;
+
+    --accent: #007aff;
+    --accent-hover: #0066d6;
+    --accent-foreground: #ffffff;
+
+    --success: #248a3d;
+    --warning: #c93400;
+    --error: #d70015;
+    --info: #007aff;
+
+    --control-background: #e5e5ea;
+    --focus-ring: #007aff;
+
+    /* Border Radius tokens mapped to Apple standard */
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    --radius-3xl: 28px;
     --radius-full: 9999px;
   }
+
+  /* .dark class for next-themes manual & system toggle */
+  .dark {
+    color-scheme: dark;
+
+    /* Backgrounds */
+    --background: #000000;
+    --surface: #1c1c1e;
+    --surface-secondary: #2c2c2e;
+    --surface-elevated: #2c2c2e;
+
+    /* Text */
+    --foreground: #ffffff;
+    --text-secondary: #ebebf599;
+    --text-tertiary: #ebebf566;
+    --text-placeholder: #ebebf54d;
+
+    /* Borders */
+    --border: #54545899;
+    --separator: #54545899;
+
+    /* Accent */
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --accent-foreground: #ffffff;
+
+    /* Semantic */
+    --success: #30d158;
+    --warning: #ff9f0a;
+    --error: #ff453a;
+    --info: #0a84ff;
+
+    /* Controls */
+    --control-background: #3a3a3c;
+    --focus-ring: #0a84ff;
+
+    /* Legacy semantic bridge */
+    --bg-main: var(--background);
+    --bg-app: var(--background);
+    --bg-surface: var(--surface);
+    --color-card: var(--surface);
+    --bg-container: var(--surface);
+    --bg-subtle: var(--surface-secondary);
+    --bg-surface-hover: #3a3a3c;
+    --text-primary: var(--foreground);
+    --color-text-main: var(--foreground);
+    --border-subtle: var(--border);
+    --color-border: var(--border);
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --separator: rgba(60, 60, 67, 0.60);
+      --label-2: rgba(60, 60, 67, 0.85);
+      --label-3: rgba(60, 60, 67, 0.60);
+    }
+  }
+
+  @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+    :root {
+      --separator: rgba(84, 84, 88, 1);
+      --label-2: rgba(235, 235, 245, 0.85);
+      --label-3: rgba(235, 235, 245, 0.60);
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-placeholder: var(--text-placeholder);
+  --color-border: var(--border);
+  --color-separator: var(--separator);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-control: var(--control-background);
+  --color-focus-ring: var(--focus-ring);
 }
 
 *,
 *::before,
 *::after {
+  font-family: 'SF Pro Display';
   border-color: var(--border-subtle);
   box-sizing: border-box;
 }
 
+html, body, button, input, select, textarea, kbd, code, pre, samp {
+  font-family: 'SF Pro Display';
+}
+
 body {
-  font-family: var(--font-family);
+  font-family: 'SF Pro Display';
   font-size: var(--body-font-size);
   color: var(--text-primary);
   background: var(--bg-app);
@@ -189,31 +376,41 @@ body {
 }
 
 /* ==========================================================================
-   HULY EXACT TYPOGRAPHY HIERARCHY
+   HULY EXACT TYPOGRAPHY HIERARCHY WITH APPLE OPTICAL TRACKING
+   (Negative tracking for large headings, neutral for body, slight positive for captions/caps)
    ========================================================================== */
-.font-regular-11 { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 400; line-height: 1rem; }
-.font-medium-11  { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 500; line-height: 1rem; }
-.font-regular-12 { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 400; line-height: 1rem; }
-.font-medium-12  { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 500; line-height: 1rem; }
-.font-caps-medium-12 { font-family: var(--font-family); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1rem; }
-.font-bold-12    { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 700; line-height: 1rem; }
-.font-regular-14 { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 400; line-height: 1.25rem; }
-.font-medium-14  { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 500; line-height: 1.25rem; }
-.font-bold-14    { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 700; line-height: 1.25rem; }
-.paragraph-regular-14 { font-family: var(--font-family); font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--text-secondary); }
-.heading-medium-16 { font-family: var(--font-family); font-size: 1rem;    font-weight: 500; line-height: 1.35rem; }
-.heading-bold-16   { font-family: var(--font-family); font-size: 1rem;    font-weight: 700; line-height: 1.35rem; }
-.heading-ui-H2     { font-family: var(--font-family); font-size: 1.125rem; font-weight: 600; line-height: 1.25rem; }
-.heading-medium-20 { font-family: var(--font-family); font-size: 1.25rem; font-weight: 500; line-height: 1.5rem; }
-.heading-bold-20   { font-family: var(--font-family); font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; }
+.font-regular-11 { font-family: 'SF Pro Display'; font-size: 0.6875rem; font-weight: 400; line-height: 1rem; letter-spacing: 0.01em; }
+.font-medium-11  { font-family: 'SF Pro Display'; font-size: 0.6875rem; font-weight: 500; line-height: 1rem; letter-spacing: 0.01em; }
+.font-regular-12 { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 400; line-height: 1rem; letter-spacing: 0; }
+.font-medium-12  { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 500; line-height: 1rem; letter-spacing: 0; }
+.font-caps-medium-12 { font-family: 'SF Pro Display'; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1rem; }
+.font-bold-12    { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 700; line-height: 1rem; letter-spacing: 0; }
+.font-regular-14 { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 400; line-height: 1.25rem; letter-spacing: -0.006em; }
+.font-medium-14  { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 500; line-height: 1.25rem; letter-spacing: -0.006em; }
+.font-bold-14    { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 700; line-height: 1.25rem; letter-spacing: -0.006em; }
+.paragraph-regular-14 { font-family: 'SF Pro Display'; font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--text-secondary); letter-spacing: -0.006em; }
+.heading-medium-16 { font-family: 'SF Pro Display'; font-size: 1rem;    font-weight: 500; line-height: 1.35rem; letter-spacing: -0.011em; }
+.heading-bold-16   { font-family: 'SF Pro Display'; font-size: 1rem;    font-weight: 700; line-height: 1.35rem; letter-spacing: -0.011em; }
+.heading-ui-H2     { font-family: 'SF Pro Display'; font-size: 1.125rem; font-weight: 600; line-height: 1.25rem; letter-spacing: -0.014em; }
+.heading-medium-20 { font-family: 'SF Pro Display'; font-size: 1.25rem; font-weight: 500; line-height: 1.5rem; letter-spacing: -0.017em; }
+.heading-bold-20   { font-family: 'SF Pro Display'; font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; letter-spacing: -0.017em; }
 
-/* Huly Monospace Code & Technical Data */
+/* Large Display typography with Apple optical sizing & negative tracking */
+.display-title {
+  font-family: 'SF Pro Display';
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-optical-sizing: auto;
+}
+
+/* Technical Data and Monospace elements */
 code, kbd, samp, pre, .font-mono {
-  font-family: var(--mono-font) !important;
+  font-family: 'SF Pro Display' !important;
 }
 
 /* ==========================================================================
-   HULY BUTTON & COMPONENT SYSTEM
+   HULY BUTTON & COMPONENT SYSTEM (WITH APPLE INSTANT FEEDBACK)
    ========================================================================== */
 .huly-btn {
   display: inline-flex;
@@ -225,9 +422,15 @@ code, kbd, samp, pre, .font-mono {
   font-size: var(--body-font-size);
   font-weight: 500;
   border-radius: var(--small-BorderRadius);
-  transition: background-color 0.15s var(--timing-main), border-color 0.15s var(--timing-main), color 0.15s var(--timing-main);
+  transition: transform 100ms ease-out, background-color 0.15s var(--timing-main), border-color 0.15s var(--timing-main), color 0.15s var(--timing-main);
   user-select: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Apple Design §1 & §10: Instant feedback on pointer-down / press */
+.huly-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .huly-btn:disabled {
@@ -505,19 +708,6 @@ code, kbd, samp, pre, .font-mono {
 }
 
 /* Preserve normal text selection and interactive cursors over contents */
-.draggable-table-container button,
-.draggable-table-container a,
-.draggable-table-container [role="button"],
-.draggable-table-container .cursor-pointer {
-  cursor: pointer;
-}
-
-.draggable-table-container input,
-.draggable-table-container select,
-.draggable-table-container textarea {
-  cursor: auto;
-}
-
 .draggable-table-container [title],
 .draggable-table-container p,
 .draggable-table-container span,
@@ -525,6 +715,31 @@ code, kbd, samp, pre, .font-mono {
 .draggable-table-container .font-caps-medium-12,
 .draggable-table-container .select-text {
   cursor: text;
+}
+
+/* Ensure buttons, links, icons, and interactive controls always maintain pointer cursor */
+.draggable-table-container button,
+.draggable-table-container a,
+.draggable-table-container [role="button"],
+.draggable-table-container .cursor-pointer,
+.draggable-table-container button *,
+.draggable-table-container a *,
+.draggable-table-container [role="button"] *,
+.draggable-table-container .cursor-pointer *,
+.draggable-table-container label,
+.draggable-table-container label * {
+  cursor: pointer !important;
+}
+
+.draggable-table-container svg,
+.draggable-table-container svg * {
+  pointer-events: none;
+}
+
+.draggable-table-container input,
+.draggable-table-container select,
+.draggable-table-container textarea {
+  cursor: auto;
 }
 
 .draggable-table-container th {
@@ -639,4 +854,125 @@ code, kbd, samp, pre, .font-mono {
 
 .animate-tooltip-out {
   animation: tooltipFadeOut 0s forwards;
+}
+
+/* ==========================================================================
+   APPLE HIG §6 & §7: MATERIALS, LIQUID GLASS & ELEVATION
+   ========================================================================== */
+.material-ultrathin {
+  background: var(--mat-ultrathin);
+  -webkit-backdrop-filter: blur(8px) saturate(160%);
+  backdrop-filter: blur(8px) saturate(160%);
+}
+
+.material-thin {
+  background: var(--mat-thin);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+}
+
+.material {
+  background: var(--mat-regular);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+.material-thick {
+  background: var(--mat-thick);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+
+/* Liquid Glass specification from Apple HIG §7.2 */
+.glass {
+  background: var(--mat-thin);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-xl);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass {
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* Hairline border */
+.hairline-b {
+  border-bottom: 0.5px solid var(--separator);
+}
+.hairline-t {
+  border-top: 0.5px solid var(--separator);
+}
+
+.apple-glass-chrome {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border-color: rgba(226, 232, 240, 0.8) !important;
+}
+
+.apple-glass-card {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+}
+
+/* ==========================================================================
+   APPLE DESIGN §14: ACCESSIBILITY & REDUCED MOTION / TRANSPARENCY
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-toast-in,
+  .animate-toast-out,
+  .animate-morph-modal,
+  .animate-morph-toast {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .huly-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .material,
+  .material-thin,
+  .material-thick,
+  .material-ultrathin,
+  .apple-glass-chrome,
+  .apple-glass-card {
+    background: var(--bg-elevated) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .material,
+  .material-thin,
+  .material-thick,
+  .material-ultrathin,
+  .apple-glass-chrome,
+  .apple-glass-card {
+    border-color: var(--separator) !important;
+  }
 }

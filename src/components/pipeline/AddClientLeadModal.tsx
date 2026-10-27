@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import CustomDropdown from './CustomDropdown';
-import { UserPlus } from 'lucide-react';
 
 interface AddClientLeadModalProps {
   isOpen: boolean;
@@ -104,7 +103,7 @@ export default function AddClientLeadModal({
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2 text-[var(--color-primary)]">
-            <UserPlus className="h-5 w-5" />
+            
             <DialogTitle className="text-lg font-bold">Add New Client Lead</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-[var(--text-muted)]">

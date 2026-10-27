@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCheck } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfXmark,
+  sfCheckmark,
+} from '@/components/icons';
 
 interface CalendarItemModalProps {
   isOpen: boolean;
@@ -97,9 +100,7 @@ function CalendarItemForm({
             type="button"
             onClick={onClose}
             className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
-          </button>
+          ><SFIcon icon={sfXmark} className="w-4 h-4" /></button>
         </div>
 
         {error && (
@@ -201,9 +202,7 @@ function CalendarItemForm({
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-            >
-              <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Saving...' : initialItem ? 'Update Post' : 'Add Content Plan'}</span>
+            ><SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" /><span>{isSubmitting ? 'Saving...' : initialItem ? 'Update Post' : 'Add Content Plan'}</span>
             </button>
           </div>
         </form>

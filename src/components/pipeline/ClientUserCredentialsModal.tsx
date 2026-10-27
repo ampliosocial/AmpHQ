@@ -15,20 +15,20 @@ import {
   getClientUserCredentialsAction,
   saveClientUserCredentialsAction,
 } from '@/actions/auth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faGear,
-  faEye,
-  faEyeSlash,
-  faCopy,
-  faCheck,
-  faPenToSquare,
-  faSpinner,
-  faUser,
-  faKey,
-  faBuilding,
-  faCheckCircle,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfKey,
+  sfBuilding,
+  sfCheckmarkCircleFill,
+  sfArrowClockwise,
+  sfPerson,
+  sfLock,
+  sfEye,
+  sfEyeSlash,
+  sfCheckmark,
+  sfDocOnDoc,
+  sfPencil,
+} from '@/components/icons';
 
 interface ClientUserCredentialsModalProps {
   isOpen: boolean;
@@ -179,7 +179,7 @@ export default function ClientUserCredentialsModal({
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center">
-              <FontAwesomeIcon icon={faGear} className="w-4 h-4" />
+              <SFIcon icon={sfKey} className="w-4 h-4" />
             </div>
             <div>
               <DialogTitle className="font-semibold text-base text-[var(--text-primary)]">
@@ -194,7 +194,7 @@ export default function ClientUserCredentialsModal({
 
         {/* Company indicator */}
         <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]">
-          <FontAwesomeIcon icon={faBuilding} className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+          <SFIcon icon={sfBuilding} className="w-3.5 h-3.5 text-[var(--text-muted)]" />
           <span className="font-medium-12 text-[var(--text-secondary)]">Company:</span>
           <span className="font-semibold text-xs text-[var(--text-primary)] truncate">
             {targetCompany}
@@ -210,7 +210,7 @@ export default function ClientUserCredentialsModal({
 
         {successMessage && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 font-medium-12">
-            <FontAwesomeIcon icon={faCheckCircle} className="w-3.5 h-3.5 flex-none" />
+            <SFIcon icon={sfCheckmarkCircleFill} className="w-4 h-4" />
             <span>{successMessage}</span>
           </div>
         )}
@@ -218,7 +218,7 @@ export default function ClientUserCredentialsModal({
         {/* Body */}
         {loading ? (
           <div className="py-8 flex flex-col items-center justify-center gap-2 text-[var(--text-muted)] font-regular-12">
-            <FontAwesomeIcon icon={faSpinner} className="w-5 h-5 animate-spin text-[var(--color-primary)]" />
+            <SFIcon icon={sfArrowClockwise} className="w-5 h-5 animate-spin" />
             <span>Loading credentials...</span>
           </div>
         ) : isEditing ? (
@@ -226,7 +226,7 @@ export default function ClientUserCredentialsModal({
           <form onSubmit={handleSave} className="space-y-4 pt-1">
             <div className="space-y-1.5">
               <label className="font-medium-12 text-[var(--text-secondary)] flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faUser} className="w-3 h-3" />
+                <SFIcon icon={sfPerson} className="w-3 h-3 text-[var(--text-muted)]" />
                 Username
               </label>
               <Input
@@ -245,7 +245,7 @@ export default function ClientUserCredentialsModal({
 
             <div className="space-y-1.5">
               <label className="font-medium-12 text-[var(--text-secondary)] flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faKey} className="w-3 h-3" />
+                <SFIcon icon={sfLock} className="w-3 h-3 text-[var(--text-muted)]" />
                 {exists ? 'New Password (leave blank to keep current)' : 'Password'}
               </label>
               <div className="relative">
@@ -263,7 +263,7 @@ export default function ClientUserCredentialsModal({
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   title={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="w-3.5 h-3.5" />
+                  <SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -290,7 +290,7 @@ export default function ClientUserCredentialsModal({
                 disabled={saving}
                 className="text-xs bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white flex items-center gap-1.5"
               >
-                {saving && <FontAwesomeIcon icon={faSpinner} className="w-3 h-3 animate-spin" />}
+                <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" />
                 {exists ? 'Save Changes' : 'Create Client User'}
               </Button>
             </div>
@@ -301,7 +301,7 @@ export default function ClientUserCredentialsModal({
             {/* Username Display */}
             <div className="space-y-1">
               <label className="font-medium-12 text-[var(--text-secondary)] flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faUser} className="w-3 h-3" />
+                <SFIcon icon={sfPerson} className="w-3 h-3 text-[var(--text-muted)]" />
                 Username
               </label>
               <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]">
@@ -314,10 +314,7 @@ export default function ClientUserCredentialsModal({
                   className="p-1 text-[var(--text-muted)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                   title="Copy username"
                 >
-                  <FontAwesomeIcon
-                    icon={copiedField === 'username' ? faCheck : faCopy}
-                    className="w-3.5 h-3.5"
-                  />
+                  <SFIcon icon={copiedField === 'username' ? sfCheckmark : sfDocOnDoc} className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -325,7 +322,7 @@ export default function ClientUserCredentialsModal({
             {/* Password Display */}
             <div className="space-y-1">
               <label className="font-medium-12 text-[var(--text-secondary)] flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faKey} className="w-3 h-3" />
+                <SFIcon icon={sfLock} className="w-3 h-3 text-[var(--text-muted)]" />
                 Password
               </label>
               <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]">
@@ -339,10 +336,7 @@ export default function ClientUserCredentialsModal({
                     className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     title={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    <FontAwesomeIcon
-                      icon={showPassword ? faEyeSlash : faEye}
-                      className="w-3.5 h-3.5"
-                    />
+                    <SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" />
                   </button>
                   {password && (
                     <button
@@ -351,10 +345,7 @@ export default function ClientUserCredentialsModal({
                       className="p-1 text-[var(--text-muted)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                       title="Copy password"
                     >
-                      <FontAwesomeIcon
-                        icon={copiedField === 'password' ? faCheck : faCopy}
-                        className="w-3.5 h-3.5"
-                      />
+                      <SFIcon icon={copiedField === 'password' ? sfCheckmark : sfDocOnDoc} className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -370,10 +361,7 @@ export default function ClientUserCredentialsModal({
                 onClick={handleCopyAll}
                 className="text-xs flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                <FontAwesomeIcon
-                  icon={copiedField === 'all' ? faCheck : faCopy}
-                  className="w-3 h-3 text-[var(--color-primary)]"
-                />
+                <SFIcon icon={copiedField === 'all' ? sfCheckmark : sfDocOnDoc} className="w-3.5 h-3.5" />
                 {copiedField === 'all' ? 'Copied All!' : 'Copy Login Details'}
               </Button>
 
@@ -385,7 +373,7 @@ export default function ClientUserCredentialsModal({
                   onClick={() => setIsEditing(true)}
                   className="text-xs flex items-center gap-1.5 bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/30 hover:bg-[var(--color-primary)]/20"
                 >
-                  <FontAwesomeIcon icon={faPenToSquare} className="w-3 h-3" />
+                  <SFIcon icon={sfPencil} className="w-3 h-3" />
                   Edit Credentials
                 </Button>
               </div>

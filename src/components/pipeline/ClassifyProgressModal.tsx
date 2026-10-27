@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faRobot,
-  faCheckCircle,
-  faCircleExclamation,
-  faSpinner,
-  faXmark,
-  faWindowMinimize,
-  faUpRightAndDownLeftFromCenter,
-  faExternalLinkAlt,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube } from '@fortawesome/free-brands-svg-icons';
+  SFIcon,
+  sfBolt,
+  sfChevronDown,
+  sfChevronUp,
+  sfXmark,
+  sfArrowClockwise,
+  sfCheckmarkCircleFill,
+  sfXmarkCircleFill,
+  sfPlayFill,
+  sfArrowUpRight,
+} from '@/components/icons';
 
 export interface ClassifyProgressItem {
   guestId: string;
@@ -95,11 +95,7 @@ export default function ClassifyProgressModal({
                 color: 'var(--color-primary)',
               }}
             >
-              {isProcessing ? (
-                <FontAwesomeIcon icon={faSpinner} className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <FontAwesomeIcon icon={faCheckCircle} className="w-3.5 h-3.5 text-emerald-500" />
-              )}
+              <SFIcon icon={sfBolt} className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between text-xs font-bold">
@@ -126,7 +122,7 @@ export default function ClassifyProgressModal({
               className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
               title="Maximize"
             >
-              <FontAwesomeIcon icon={faUpRightAndDownLeftFromCenter} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfChevronUp} className="w-3.5 h-3.5" />
             </button>
             {!isProcessing && (
               <button
@@ -135,7 +131,7 @@ export default function ClassifyProgressModal({
                 className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                 title="Close"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfXmark} className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -185,7 +181,7 @@ export default function ClassifyProgressModal({
                 color: 'var(--color-primary)',
               }}
             >
-              <FontAwesomeIcon icon={faRobot} className="w-5 h-5" />
+              <SFIcon icon={sfBolt} className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-[var(--color-table-title)]">
@@ -207,7 +203,7 @@ export default function ClassifyProgressModal({
               className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
               title="Minimize to notification"
             >
-              <FontAwesomeIcon icon={faWindowMinimize} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfChevronDown} className="w-4 h-4" />
             </button>
 
             {!isProcessing && (
@@ -217,7 +213,7 @@ export default function ClassifyProgressModal({
                 className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                 title="Close"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+                <SFIcon icon={sfXmark} className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -260,7 +256,7 @@ export default function ClassifyProgressModal({
                 className="w-8 h-8 rounded-full flex items-center justify-center flex-none"
                 style={{ backgroundColor: 'rgba(25, 162, 0, 0.15)', color: 'var(--color-primary)' }}
               >
-                <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 animate-spin" />
+                <SFIcon icon={sfArrowClockwise} className="w-4 h-4 animate-spin" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -275,9 +271,9 @@ export default function ClassifyProgressModal({
                       className="text-[10.5px] text-red-600 hover:text-red-700 hover:underline flex items-center gap-1 font-semibold truncate cursor-pointer transition-colors"
                       title="Open YouTube channel in new tab"
                     >
-                      <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5 flex-none" />
+                      <SFIcon icon={sfPlayFill} className="w-3 h-3 text-red-600 flex-none" />
                       <span className="truncate">{currentItem.youtubeUrl}</span>
-                      <FontAwesomeIcon icon={faExternalLinkAlt} className="w-2.5 h-2.5 flex-none opacity-70" />
+                      <SFIcon icon={sfArrowUpRight} className="w-2.5 h-2.5 flex-none" />
                     </a>
                   )}
                 </div>
@@ -351,22 +347,13 @@ export default function ClassifyProgressModal({
                 >
                   <div className="flex items-center gap-2 min-w-0 pr-2">
                     {item.status === 'processing' && (
-                      <FontAwesomeIcon
-                        icon={faSpinner}
-                        className="w-3.5 h-3.5 text-green-500 animate-spin flex-none"
-                      />
+                      <SFIcon icon={sfArrowClockwise} className="w-3.5 h-3.5 animate-spin text-green-500 flex-none" />
                     )}
                     {item.status === 'success' && (
-                      <FontAwesomeIcon
-                        icon={faCheckCircle}
-                        className="w-3.5 h-3.5 text-emerald-500 flex-none"
-                      />
+                      <SFIcon icon={sfCheckmarkCircleFill} className="w-3.5 h-3.5 text-emerald-500 flex-none" />
                     )}
                     {item.status === 'error' && (
-                      <FontAwesomeIcon
-                        icon={faCircleExclamation}
-                        className="w-3.5 h-3.5 text-red-500 flex-none"
-                      />
+                      <SFIcon icon={sfXmarkCircleFill} className="w-3.5 h-3.5 text-red-500 flex-none" />
                     )}
                     {item.status === 'pending' && (
                       <div className="w-3.5 h-3.5 rounded-full border border-dashed border-gray-400 flex-none" />
@@ -386,7 +373,7 @@ export default function ClassifyProgressModal({
                         className="text-red-500 hover:text-red-600 p-1"
                         title="Open channel"
                       >
-                        <FontAwesomeIcon icon={faYoutube} className="w-3 h-3" />
+                        <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
                       </a>
                     )}
                     {item.status === 'success' && item.tier && (

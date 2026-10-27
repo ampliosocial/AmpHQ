@@ -1,8 +1,15 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faLayerGroup, faPlus, faFileCsv, faFileExcel, faUpload, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfFolderBadgePlus,
+  sfXmark,
+  sfArrowDownToLine,
+  sfTextDocument,
+  sfTablecells,
+  sfPlus,
+} from '@/components/icons';
 
 interface CreateSetModalProps {
   isOpen: boolean;
@@ -91,7 +98,7 @@ export default function CreateSetModal({
               className="w-8 h-8 rounded-[var(--small-BorderRadius)] flex items-center justify-center"
               style={{ backgroundColor: 'var(--color-primary-subtle)', color: 'var(--color-primary)' }}
             >
-              <FontAwesomeIcon icon={faLayerGroup} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfFolderBadgePlus} className="w-4 h-4" />
             </div>
             <div>
               <h2 className="heading-bold-16" style={{ color: 'var(--text-primary)' }}>
@@ -106,7 +113,7 @@ export default function CreateSetModal({
             onClick={onClose}
             className="p-1.5 rounded-[var(--extra-small-BorderRadius)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
@@ -172,7 +179,7 @@ export default function CreateSetModal({
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  <FontAwesomeIcon icon={faUpload} className="w-3 h-3 text-[var(--color-primary)]" />
+                  <SFIcon icon={sfArrowDownToLine} className="w-4 h-4 text-[var(--color-primary)]" />
                   <span>Choose a CSV or Excel (.xlsx) file to import</span>
                 </label>
               ) : (
@@ -184,10 +191,7 @@ export default function CreateSetModal({
                   }}
                 >
                   <div className="flex items-center gap-2 truncate min-w-0">
-                    <FontAwesomeIcon
-                      icon={isExcel ? faFileExcel : faFileCsv}
-                      className={`w-3.5 h-3.5 flex-shrink-0 ${isExcel ? 'text-emerald-500' : 'text-sky-500'}`}
-                    />
+                    <SFIcon icon={isExcel ? sfTablecells : sfTextDocument} className={`w-4 h-4 flex-shrink-0 ${isExcel ? 'text-emerald-500' : 'text-blue-500'}`} />
                     <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
                       {selectedFile.name}
                     </span>
@@ -201,7 +205,7 @@ export default function CreateSetModal({
                     className="p-1 text-[var(--text-muted)] hover:text-red-500 rounded cursor-pointer"
                     title="Remove file"
                   >
-                    <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                    <SFIcon icon={sfXmark} className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
@@ -245,7 +249,7 @@ export default function CreateSetModal({
               disabled={loading || !setName.trim()}
               className="huly-btn size-sm btn-primary flex items-center gap-1.5 px-4 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all disabled:opacity-50"
             >
-              <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
+              <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
               <span>
                 {loading
                   ? 'Saving...'

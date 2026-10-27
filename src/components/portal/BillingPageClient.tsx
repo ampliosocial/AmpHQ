@@ -3,13 +3,13 @@
 import React, { useState } from 'react';
 import { ClientInvoice, ClientActiveProfile } from '@/types/portal';
 import { useDraggableTable } from '@/hooks/useDraggableTable';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCreditCard,
-  faDownload,
-  faLock,
-  faReceipt,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfLock,
+  sfCreditcard,
+  sfReceipt,
+  sfArrowDownToLine,
+} from '@/components/icons';
 
 interface BillingPageClientProps {
   initialInvoices: ClientInvoice[];
@@ -42,9 +42,7 @@ export default function BillingPageClient({ initialInvoices, companyName, client
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-            <FontAwesomeIcon icon={faLock} className="w-2.5 h-2.5" />
-            Stripe Secure Billing
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"><SFIcon icon={sfLock} className="w-2.5 h-2.5" />Stripe Secure Billing
           </span>
         </div>
       </div>
@@ -82,9 +80,7 @@ export default function BillingPageClient({ initialInvoices, companyName, client
           <span className="text-xs font-semibold text-[var(--text-muted)] block mb-1">
             Payment Method
           </span>
-          <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-            <FontAwesomeIcon icon={faCreditCard} className="w-4 h-4 text-[var(--color-primary)]" />
-            <span>Automated Invoicing</span>
+          <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]"><SFIcon icon={sfCreditcard} className="w-4 h-4 text-[var(--color-primary)]" /><span>Automated Invoicing</span>
           </div>
           <p className="text-[11px] text-[var(--text-muted)] mt-1">Processed monthly via primary client account</p>
         </div>
@@ -93,9 +89,7 @@ export default function BillingPageClient({ initialInvoices, companyName, client
       {/* Invoices List Table */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden shadow-xs">
         <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex items-center justify-between">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-            <FontAwesomeIcon icon={faReceipt} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-            Invoice History & Receipts
+          <h3 className="font-bold text-xs uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2"><SFIcon icon={sfReceipt} className="w-3.5 h-3.5 text-[var(--color-primary)]" />Invoice History & Receipts
           </h3>
           <span className="text-xs text-[var(--text-muted)]">{invoices.length} total records</span>
         </div>
@@ -148,9 +142,7 @@ export default function BillingPageClient({ initialInvoices, companyName, client
                         onClick={() => alert(`Downloading PDF invoice: ${inv.invoiceNumber}`)}
                         className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                         title="Download Receipt PDF"
-                      >
-                        <FontAwesomeIcon icon={faDownload} className="w-3.5 h-3.5" />
-                      </button>
+                      ><SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" /></button>
                     </td>
                   </tr>
                 ))}

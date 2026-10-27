@@ -19,8 +19,6 @@ const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModa
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
 const ClassifyProgressModal = dynamic(() => import('@/components/pipeline/ClassifyProgressModal'), { ssr: false });
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { ClassifyProgressItem } from '@/components/pipeline/ClassifyProgressModal';
 
 interface YtSortingViewProps {
@@ -664,7 +662,7 @@ export default function YtSortingView({
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             title="Dismiss"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+            
           </button>
         </div>
       )}

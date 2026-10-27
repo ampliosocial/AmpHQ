@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { Guest } from '@/types/crm';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { SFIcon, sfExclamationmarkWarninglightFill, sfXmark } from '@/components/icons';
 
 interface DuplicateConfirmModalProps {
   isOpen: boolean;
@@ -60,7 +59,7 @@ export default function DuplicateConfirmModal({
                 color: '#f59e0b',
               }}
             >
-              <FontAwesomeIcon icon={faTriangleExclamation} className="w-4 h-4" />
+              <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-[var(--text-primary)]">
@@ -78,7 +77,7 @@ export default function DuplicateConfirmModal({
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             title="Cancel and close"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 

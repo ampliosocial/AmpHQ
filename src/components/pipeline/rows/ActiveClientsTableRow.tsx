@@ -5,16 +5,17 @@ import { Guest } from '@/types/crm';
 import { ICP_TIERS, OUTREACH_CHANNELS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faGlobe,
-  faNoteSticky,
-  faTrashCan,
-  faAddressCard,
-  faUserCheck,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import { CompanyGroup } from './CompanyTableRow';
+import {
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfPersonCropCircle,
+  sfPerson2,
+  sfPencil,
+  sfTrash,
+  sfCheckmarkCircleFill,
+} from '@/components/icons';
 
 interface ActiveClientsTableRowProps {
   companyGroup: CompanyGroup;
@@ -119,7 +120,7 @@ export function ActiveClientsTableRow({
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="truncate">{companyName}</span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <FontAwesomeIcon icon={faUserCheck} className="w-2.5 h-2.5" />
+            <SFIcon icon={sfCheckmarkCircleFill} className="w-2.5 h-2.5 text-emerald-500" />
             Active
           </span>
         </div>
@@ -142,11 +143,11 @@ export function ActiveClientsTableRow({
               style={{ color: 'var(--text-secondary)' }}
               title={webUrl}
             >
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -159,11 +160,11 @@ export function ActiveClientsTableRow({
               style={{ color: BRAND_COLORS.youtube }}
               title={ytUrl}
             >
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -176,11 +177,11 @@ export function ActiveClientsTableRow({
               style={{ color: BRAND_COLORS.linkedin }}
               title={liUrl}
             >
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -198,7 +199,7 @@ export function ActiveClientsTableRow({
           }}
           title="View contacts for this company in People tab"
         >
-          <FontAwesomeIcon icon={faAddressCard} className="w-3 h-3 text-[var(--color-primary)] flex-none" />
+          <SFIcon icon={sfPerson2} className="w-3 h-3 text-[var(--color-primary)]" />
           <span className="font-semibold truncate max-w-[110px]">{pocName || 'No Contact'}</span>
           {peopleCount > 1 && pocName && (
             <span className="text-[10px] px-1 py-0.2 rounded font-bold bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
@@ -251,7 +252,7 @@ export function ActiveClientsTableRow({
           }}
           title={hasNotes ? cleanNotesStr : 'Add client notes / brief'}
         >
-          <FontAwesomeIcon icon={faNoteSticky} className="w-3 h-3 flex-none" />
+          <SFIcon icon={sfPencil} className="w-2.5 h-2.5" />
           <span className="truncate max-w-[90px]">{hasNotes ? 'View Notes' : 'Add Notes'}</span>
         </button>
       </td>
@@ -265,7 +266,7 @@ export function ActiveClientsTableRow({
             className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
             title="Delete client"
           >
-            <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
           </button>
         )}
       </td>

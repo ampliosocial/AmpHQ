@@ -1,27 +1,27 @@
 'use client';
 
+import {
+  SFIcon,
+  sfMagnifyingglass,
+  sfChartBar,
+  sfChartBarXaxis,
+  sfFolderFill,
+  sfFolderBadgePlus,
+  sfGrid,
+  sfPerson2,
+  sfPerson2Fill,
+  sfPersonBadgeCheckmark,
+  sfPersonBadgeCheckmarkFill,
+  sfChevronDown,
+  sfChevronLeft,
+  sfLine3Horizontal
+} from '@/components/icons';
+
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { APP_CONFIG } from '@/lib/constants';
 import { Logo } from '@/components/ui/Logo';
-import {
-  BsSearch,
-  BsBarChart,
-  BsBarChartFill,
-  BsFilterCircle,
-  BsFilterCircleFill,
-  BsFolderPlus,
-  BsFolderFill,
-  BsTable,
-  BsPeople,
-  BsPeopleFill,
-  BsPersonCheck,
-  BsPersonFillCheck,
-  BsChevronDown,
-  BsChevronLeft,
-  BsList,
-} from 'react-icons/bs';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -142,7 +142,7 @@ export default function DashboardSidebar({
             }}
             title={mobileOpen ? 'Close Menu' : 'Collapse Sidebar'}
           >
-            <BsChevronLeft className="w-3.5 h-3.5" />
+            <SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" />
           </button>
         ) : (
           <button
@@ -154,7 +154,7 @@ export default function DashboardSidebar({
             }}
             title="Expand Sidebar"
           >
-            <BsList className="w-4 h-4" />
+            <SFIcon icon={sfLine3Horizontal} className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -169,7 +169,7 @@ export default function DashboardSidebar({
               onClick={() => searchInputRef.current?.focus()}
             >
               <div className="w-4 h-4 flex-none flex items-center justify-center mr-2.5">
-                <BsSearch className="w-3.5 h-3.5 text-[var(--text-secondary)] opacity-70 group-focus-within:opacity-100 group-focus-within:text-[var(--text-primary)] transition-all" />
+                <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-secondary)] opacity-70 group-focus-within:opacity-100 group-focus-within:text-[var(--text-primary)] transition-all" />
               </div>
               <input
                 ref={searchInputRef}
@@ -194,7 +194,7 @@ export default function DashboardSidebar({
               title="Search (/)"
             >
               <div className="w-4 h-4 flex-none flex items-center justify-center">
-                <BsSearch className="w-3.5 h-3.5" />
+                <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5" />
               </div>
             </button>
           )}
@@ -222,11 +222,7 @@ export default function DashboardSidebar({
           title={collapsed ? 'Dashboard' : undefined}
         >
           <div className="w-4 h-4 flex-none flex items-center justify-center">
-            {isDashboardActive ? (
-              <BsBarChartFill className="w-3.5 h-3.5" />
-            ) : (
-              <BsBarChart className="w-3.5 h-3.5" />
-            )}
+            <SFIcon icon={isDashboardActive ? sfChartBarXaxis : sfChartBar} className="w-3.5 h-3.5" />
           </div>
           <span
             className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -253,10 +249,8 @@ export default function DashboardSidebar({
               >
                 CLASSIFY
               </span>
-              <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${classifyOpen ? 'rotate-180' : ''
-                  }`}
-              />
+              <SFIcon icon={sfChevronDown} className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${classifyOpen ? 'rotate-180' : ''
+                  }`} />
             </button>
           ) : (
             <div className="h-5 w-full flex items-center justify-center">
@@ -290,11 +284,7 @@ export default function DashboardSidebar({
                 title={collapsed ? 'Sorting Library' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  {isYtSortingSetLibraryActive ? (
-                    <BsFolderFill className="w-3.5 h-3.5" />
-                  ) : (
-                    <BsFolderPlus className="w-3.5 h-3.5" />
-                  )}
+                  <SFIcon icon={isYtSortingSetLibraryActive ? sfFolderFill : sfFolderBadgePlus} className="w-3.5 h-3.5" />
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -324,10 +314,8 @@ export default function DashboardSidebar({
               >
                 OUTREACH
               </span>
-              <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${outreachOpen ? 'rotate-180' : ''
-                  }`}
-              />
+              <SFIcon icon={sfChevronDown} className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${outreachOpen ? 'rotate-180' : ''
+                  }`} />
             </button>
           ) : (
             <div className="h-5 w-full flex items-center justify-center">
@@ -361,11 +349,7 @@ export default function DashboardSidebar({
                 title={collapsed ? 'Lead Sets' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  {isPipelineSetLibraryActive ? (
-                    <BsFolderFill className="w-3.5 h-3.5" />
-                  ) : (
-                    <BsFolderPlus className="w-3.5 h-3.5" />
-                  )}
+                  <SFIcon icon={isPipelineSetLibraryActive ? sfFolderFill : sfFolderBadgePlus} className="w-3.5 h-3.5" />
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -399,11 +383,7 @@ export default function DashboardSidebar({
                   title={collapsed ? 'Editor Pipeline' : undefined}
                 >
                   <div className="w-4 h-4 flex-none flex items-center justify-center">
-                    {isEditorsActive ? (
-                      <BsPeopleFill className="w-3.5 h-3.5" />
-                    ) : (
-                      <BsPeople className="w-3.5 h-3.5" />
-                    )}
+                    <SFIcon icon={isEditorsActive ? sfPerson2Fill : sfPerson2} className="w-3.5 h-3.5" />
                   </div>
                   <span
                     className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -434,10 +414,8 @@ export default function DashboardSidebar({
               >
                 CLIENT
               </span>
-              <BsChevronDown
-                className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${clientOpen ? 'rotate-180' : ''
-                  }`}
-              />
+              <SFIcon icon={sfChevronDown} className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${clientOpen ? 'rotate-180' : ''
+                  }`} />
             </button>
           ) : (
             <div className="h-5 w-full flex items-center justify-center">
@@ -471,7 +449,7 @@ export default function DashboardSidebar({
                 title={collapsed ? 'Leads' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  <BsTable className="w-3.5 h-3.5" />
+                  <SFIcon icon={sfGrid} className="w-3.5 h-3.5" />
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -504,11 +482,7 @@ export default function DashboardSidebar({
                 title={collapsed ? 'Active Users' : undefined}
               >
                 <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  {isClientActiveUsersActive ? (
-                    <BsPersonFillCheck className="w-3.5 h-3.5" />
-                  ) : (
-                    <BsPersonCheck className="w-3.5 h-3.5" />
-                  )}
+                  <SFIcon icon={isClientActiveUsersActive ? sfPersonBadgeCheckmarkFill : sfPersonBadgeCheckmark} className="w-3.5 h-3.5" />
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'

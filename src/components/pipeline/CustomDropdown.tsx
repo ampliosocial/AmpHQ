@@ -2,8 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { SFIcon, sfChevronDown } from '@/components/icons';
 
 export interface DropdownOption {
   value: string;
@@ -146,12 +145,7 @@ export default function CustomDropdown({
         }}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder || 'Select'}</span>
-        {!disabled && (
-          <FontAwesomeIcon
-            icon={faChevronDown}
-            className={`w-1.5 h-1.5 sm:w-2 sm:h-2 opacity-60 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
-          />
-        )}
+        <SFIcon icon={sfChevronDown} className="w-3 h-3 opacity-60 flex-none" />
       </button>
 
       {isOpen && mounted &&

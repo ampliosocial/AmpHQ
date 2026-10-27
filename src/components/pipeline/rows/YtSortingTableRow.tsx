@@ -6,14 +6,16 @@ import { POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, BRAND_COLORS, sanitiz
 import { formatCompactNumber } from '@/lib/utils';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faGlobe,
-  faNoteSticky,
-  faTrashCan,
-  faPenToSquare,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfPencil,
+  sfTrash,
+  sfNoteText,
+  sfPlus,
+  sfPersonCropCircle,
+} from '@/components/icons';
 
 interface YtSortingTableRowProps {
   guest: Guest;
@@ -104,11 +106,11 @@ function YtSortingTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.youtube }}
             >
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -122,11 +124,11 @@ function YtSortingTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.linkedin }}
             >
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -139,11 +141,11 @@ function YtSortingTableRowComponent({
               title="Website"
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
             >
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -288,7 +290,7 @@ function YtSortingTableRowComponent({
                       color: 'var(--color-button-text)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2" />
+                    <SFIcon icon={sfNoteText} className="w-2.5 h-2.5" />
                     <span>View</span>
                   </span>
                 </>
@@ -308,7 +310,7 @@ function YtSortingTableRowComponent({
                       color: 'var(--text-secondary)',
                     }}
                   >
-                    <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-70" />
+                    <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
                     <span>Add</span>
                   </span>
                 </>
@@ -329,7 +331,7 @@ function YtSortingTableRowComponent({
                 className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                 title="Edit Lead"
               >
-                <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPencil} className="w-3 h-3" />
               </button>
             )}
             <button
@@ -338,7 +340,7 @@ function YtSortingTableRowComponent({
               className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
               title="Delete Lead"
             >
-              <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfTrash} className="w-3 h-3" />
             </button>
           </div>
         )}

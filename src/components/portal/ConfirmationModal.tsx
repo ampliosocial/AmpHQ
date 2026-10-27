@@ -1,8 +1,12 @@
 'use client';
 
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faXmark, faTrash } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfExclamationmarkWarninglightFill,
+  sfTrash,
+  sfXmark,
+} from '@/components/icons';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -58,10 +62,7 @@ export default function ConfirmationModal({
                 : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
             }`}
           >
-            <FontAwesomeIcon
-              icon={isDestructive ? faTriangleExclamation : faTriangleExclamation}
-              className="w-5 h-5"
-            />
+            <SFIcon icon={isDestructive ? sfTrash : sfExclamationmarkWarninglightFill} className="w-5 h-5" />
           </div>
 
           <div className="flex-1 min-w-0 pr-6">
@@ -77,9 +78,7 @@ export default function ConfirmationModal({
             type="button"
             onClick={onClose}
             className="absolute top-4 right-4 p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
-          </button>
+          ><SFIcon icon={sfXmark} className="w-3.5 h-3.5" /></button>
         </div>
 
         <div className="mt-5 flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
@@ -102,7 +101,7 @@ export default function ConfirmationModal({
                 : 'bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90'
             }`}
           >
-            {isDestructive && <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />}
+            
             <span>{isProcessing ? 'Processing...' : confirmLabel}</span>
           </button>
         </div>

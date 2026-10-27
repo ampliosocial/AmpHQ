@@ -17,8 +17,6 @@ const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsMo
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
 const LeadLinksModal = dynamic(() => import('@/components/pipeline/LeadLinksModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
 
 interface EditorsPipelineViewProps {
   initialGuests: Guest[];
@@ -67,11 +65,8 @@ export default function EditorsPipelineView({
     handleUpdateField,
     handleDelete,
     handleBulkDelete,
-    handleSelectAll,
     handleClearSelection,
     handleSelectOne,
-    isAllFilteredSelected,
-    isSomeFilteredSelected,
     importLeadsFromFile,
     importPOCsFromFile,
     handleExportExcel,
@@ -574,7 +569,7 @@ export default function EditorsPipelineView({
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             title="Dismiss"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+            
           </button>
         </div>
       )}

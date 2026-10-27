@@ -1,21 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { loginAction } from '@/actions/auth';
 import { Logo } from '@/components/ui/Logo';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faLock,
-  faEnvelope,
-  faCircleExclamation,
-  faEye,
-  faEyeSlash,
-  faArrowRight,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfEnvelope,
+  sfLock,
+  sfEye,
+  sfEyeSlash,
+  sfArrowRight,
+} from '@/components/icons';
 
 export default function LoginPage() {
-  const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -127,7 +124,7 @@ export default function LoginPage() {
             {/* Error Alert */}
             {errorMessage && (
               <div className="mb-5 p-3 rounded-[var(--radius-md)] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2 animate-in fade-in duration-150">
-                <FontAwesomeIcon icon={faCircleExclamation} className="w-3.5 h-3.5 flex-none mt-0.5 text-rose-600" />
+                
                 <span className="font-medium">{errorMessage}</span>
               </div>
             )}
@@ -142,12 +139,7 @@ export default function LoginPage() {
                 >
                   Username or Email
                 </label>
-                <div className="relative">
-                  <FontAwesomeIcon
-                    icon={faEnvelope}
-                    className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    style={{ color: 'var(--text-muted)' }}
-                  />
+                <div className="relative"><SFIcon icon={sfEnvelope} className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]" />
                   <input
                     id="username"
                     name="username"
@@ -193,12 +185,7 @@ export default function LoginPage() {
                 >
                   Password
                 </label>
-                <div className="relative flex items-center">
-                  <FontAwesomeIcon
-                    icon={faLock}
-                    className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    style={{ color: 'var(--text-muted)' }}
-                  />
+                <div className="relative flex items-center"><SFIcon icon={sfLock} className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]" />
                   <input
                     id="password"
                     name="password"
@@ -221,9 +208,7 @@ export default function LoginPage() {
                     className="absolute right-3 p-1 transition-colors cursor-pointer"
                     style={{ color: 'var(--text-muted)' }}
                     title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="w-3.5 h-3.5" />
-                  </button>
+                  ><SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" /></button>
                 </div>
 
                 {/* Custom Tooltip Validation Message */}
@@ -267,16 +252,16 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 flex items-center justify-center gap-2 py-3 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-60 text-white text-xs font-bold rounded-[var(--radius-md)] transition-all cursor-pointer shadow-sm active:scale-[0.99]"
+                className="w-full mt-2 min-h-[44px] flex items-center justify-center gap-2 py-3 px-5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none text-white text-[15px] font-semibold rounded-[var(--radius-control, 12px)] transition-all cursor-pointer shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
               >
                 {loading ? (
                   <div
-                    className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
+                    className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
                   />
                 ) : (
                   <>
                     <span>Log in</span>
-                    <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+                    <SFIcon icon={sfArrowRight} className="w-3.5 h-3.5" />
                   </>
                 )}
               </button>

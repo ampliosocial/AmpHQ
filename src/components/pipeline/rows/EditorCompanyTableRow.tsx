@@ -6,16 +6,16 @@ import { BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
 import { CompanyGroup } from './CompanyTableRow';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faGlobe,
-  faLink,
-  faArrowUpRightFromSquare,
-  faNoteSticky,
-  faAddressCard,
-  faPenToSquare,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfPencil,
+  sfLink,
+  sfArrowUpRight,
+  sfPerson2,
+  sfPersonCropCircle,
+} from '@/components/icons';
 
 interface EditorCompanyTableRowProps {
   companyGroup: CompanyGroup;
@@ -120,11 +120,11 @@ function EditorCompanyTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.youtube }}
             >
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -138,11 +138,11 @@ function EditorCompanyTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.linkedin }}
             >
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -155,11 +155,11 @@ function EditorCompanyTableRowComponent({
               title="Website"
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
             >
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -222,7 +222,7 @@ function EditorCompanyTableRowComponent({
               }}
               title={displayNotes ? displayNotes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
             >
-              <FontAwesomeIcon icon={faNoteSticky} className="w-2.5 h-2.5" />
+              
               <span>{displayNotes ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
             </button>
           );
@@ -243,7 +243,7 @@ function EditorCompanyTableRowComponent({
             }}
             title={primaryLead.episode_link?.trim() ? primaryLead.episode_link : isReadOnlyEditorTable ? 'No link provided' : 'Click to add Drive/Delivery link'}
           >
-            <FontAwesomeIcon icon={faLink} className="w-2.5 h-2.5" />
+            <SFIcon icon={sfLink} className="w-3 h-3 flex-none" />
             <span>
               {primaryLead.episode_link?.trim()
                 ? 'Drive Link'
@@ -261,7 +261,7 @@ function EditorCompanyTableRowComponent({
               title="Open Drive/Deliverable Link in new tab"
               onClick={(e) => e.stopPropagation()}
             >
-              <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
+              <SFIcon icon={sfArrowUpRight} className="w-3 h-3" />
             </a>
           )}
         </div>
@@ -288,7 +288,7 @@ function EditorCompanyTableRowComponent({
                 className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer relative group"
                 title={`View people for ${companyName} (${actualPeopleCount} person/people)`}
               >
-                <FontAwesomeIcon icon={faAddressCard} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPerson2} className="w-3.5 h-3.5" />
                 <span
                   className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center border"
                   style={{
@@ -310,7 +310,7 @@ function EditorCompanyTableRowComponent({
               className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
               title={`Edit ${companyName}`}
             >
-              <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPencil} className="w-3 h-3" />
             </button>
           )}
         </div>

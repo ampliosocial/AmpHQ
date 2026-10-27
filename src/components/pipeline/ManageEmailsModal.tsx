@@ -1,8 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faPlus, faTrashCan, faEnvelope, faCheck, faCopy, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfEnvelope,
+  sfXmark,
+  sfExclamationmarkWarninglightFill,
+  sfDocOnDoc,
+  sfCheckmark,
+  sfTrash,
+  sfPlus,
+} from '@/components/icons';
 
 interface ManageEmailsModalProps {
   isOpen: boolean;
@@ -103,7 +111,7 @@ export default function ManageEmailsModal({
               className="w-7 h-7 rounded-full flex items-center justify-center"
               style={{ backgroundColor: 'var(--color-primary-subtle)', color: 'var(--color-primary)' }}
             >
-              <FontAwesomeIcon icon={faEnvelope} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
             </div>
             <div>
               <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -118,7 +126,7 @@ export default function ManageEmailsModal({
             onClick={onClose}
             className="p-1.5 rounded-md hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
@@ -135,7 +143,7 @@ export default function ManageEmailsModal({
                 color: '#dc2626',
               }}
             >
-              <FontAwesomeIcon icon={faTriangleExclamation} className="w-3 h-3 flex-shrink-0" />
+              <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-4 h-4 flex-shrink-0" />
               <span>Duplicate email detected — remove or change highlighted entries before saving.</span>
             </div>
           )}
@@ -186,7 +194,7 @@ export default function ManageEmailsModal({
                       }}
                       title="Copy this email"
                     >
-                      <FontAwesomeIcon icon={copiedIndex === idx ? faCheck : faCopy} className="w-3 h-3" />
+                      <SFIcon icon={copiedIndex === idx ? sfCheckmark : sfDocOnDoc} className="w-3.5 h-3.5" />
                     </button>
                   )}
 
@@ -198,7 +206,7 @@ export default function ManageEmailsModal({
                       className="p-2 text-xs text-[var(--text-muted)] hover:text-red-500 hover:bg-red-50 rounded-[var(--radius-md)] cursor-pointer transition-colors"
                       title="Remove email"
                     >
-                      <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                      <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -213,7 +221,7 @@ export default function ManageEmailsModal({
             className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer py-1 px-2 rounded hover:bg-[var(--color-primary-subtle)] transition-colors"
             style={{ color: 'var(--color-primary)' }}
           >
-            <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
+            <SFIcon icon={sfPlus} className="w-3 h-3" />
             <span>Add another email</span>
           </button>
 

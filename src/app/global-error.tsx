@@ -57,7 +57,7 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
           </div>
 
           <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: '0 0 8px', color: '#ffffff' }}>
-            This page couldn't load
+            This page couldn&apos;t load
           </h2>
 
           <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px', lineHeight: 1.5 }}>

@@ -3,18 +3,18 @@
 import React from 'react';
 import Link from 'next/link';
 import { ClientPortalContextData } from '@/actions/portal';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCalendarCheck,
-  faCreditCard,
-  faCheckCircle,
-  faExclamationCircle,
-  faArrowRight,
-  faVideo,
-  faImage,
-  faMicrophone,
-  faBolt,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfCheckmarkCircleFill,
+  sfCreditcard,
+  sfMicrophone,
+  sfVideo,
+  sfBolt,
+  sfPhoto,
+  sfExclamationmarkWarninglightFill,
+  sfArrowRight,
+  sfCalendarBadgeClock
+} from '@/components/icons';
 
 interface ClientOverviewViewProps {
   data: ClientPortalContextData;
@@ -60,7 +60,7 @@ export default function ClientOverviewView({
         due: isOverdue ? `${r.submittedDate} (Overdue)` : 'Due for Review',
         isOverdue,
         time: r.duration || 'Video Cut',
-        icon: r.title.toLowerCase().includes('thumbnail') ? faImage : faVideo,
+        icon: r.title.toLowerCase().includes('thumbnail') ? sfPhoto : sfVideo,
         actionUrl: `${basePath}/reviews`,
         buttonLabel: 'Review Cut',
         badge: isOverdue ? 'Action Needed' : 'Pending',
@@ -92,7 +92,7 @@ export default function ClientOverviewView({
                 isPaid ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'
               }`}
             >
-              <FontAwesomeIcon icon={isPaid ? faCheckCircle : faCreditCard} className="w-3 h-3" />
+              <SFIcon icon={isPaid ? sfCheckmarkCircleFill : sfCreditcard} className="w-3.5 h-3.5" />
             </div>
             <div className="flex items-center gap-2 text-xs">
               <span className="font-semibold text-[var(--text-muted)]">Retainer:</span>
@@ -143,7 +143,7 @@ export default function ClientOverviewView({
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                      <FontAwesomeIcon icon={faMicrophone} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfMicrophone} className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <h3 className="font-bold text-xs text-[var(--text-primary)]">Podcasts</h3>
@@ -182,7 +182,7 @@ export default function ClientOverviewView({
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                      <FontAwesomeIcon icon={faVideo} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfVideo} className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <h3 className="font-bold text-xs text-[var(--text-primary)]">Long-Form</h3>
@@ -221,7 +221,7 @@ export default function ClientOverviewView({
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-pink-500/10 text-pink-500 flex items-center justify-center">
-                      <FontAwesomeIcon icon={faBolt} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfBolt} className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <h3 className="font-bold text-xs text-[var(--text-primary)]">Short-Form</h3>
@@ -260,7 +260,7 @@ export default function ClientOverviewView({
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                      <FontAwesomeIcon icon={faImage} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfPhoto} className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <h3 className="font-bold text-xs text-[var(--text-primary)]">Thumbnails</h3>
@@ -302,7 +302,7 @@ export default function ClientOverviewView({
         <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.03] shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-amber-500/20">
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faExclamationCircle} className="w-4 h-4 text-amber-500" />
+              <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-4 h-4 text-amber-500" />
               <h2 className="font-extrabold text-sm text-[var(--text-primary)]">
                 Action Required: Check & Approve
               </h2>
@@ -319,7 +319,7 @@ export default function ClientOverviewView({
           <div className="space-y-3">
             {pendingApprovals.length === 0 ? (
               <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-xs text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faCheckCircle} className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
+                <SFIcon icon={sfCheckmarkCircleFill} className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
                 <p className="font-semibold text-[var(--text-primary)]">All Caught Up!</p>
                 <p className="mt-1">No items currently requiring review or approval from the client.</p>
               </div>
@@ -331,7 +331,7 @@ export default function ClientOverviewView({
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
-                      <FontAwesomeIcon icon={item.icon} className="w-3.5 h-3.5" />
+                      <SFIcon icon={item.icon} className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
@@ -352,7 +352,7 @@ export default function ClientOverviewView({
                       className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
                       <span>{item.buttonLabel}</span>
-                      <FontAwesomeIcon icon={faArrowRight} className="w-2.5 h-2.5" />
+                      <SFIcon icon={sfArrowRight} className="w-2.5 h-2.5" />
                     </Link>
                   </div>
                 </div>
@@ -365,7 +365,7 @@ export default function ClientOverviewView({
         <div className="p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faCalendarCheck} className="w-4 h-4 text-emerald-500" />
+              <SFIcon icon={sfCalendarBadgeClock} className="w-4 h-4 text-emerald-500" />
               <h2 className="font-extrabold text-sm text-[var(--text-primary)]">
                 Content Upload Schedule
               </h2>
@@ -375,7 +375,7 @@ export default function ClientOverviewView({
               className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1"
             >
               Full Calendar
-              <FontAwesomeIcon icon={faArrowRight} className="w-2.5 h-2.5" />
+              <SFIcon icon={sfArrowRight} className="w-2.5 h-2.5" />
             </Link>
           </div>
 
@@ -386,7 +386,7 @@ export default function ClientOverviewView({
           <div className="space-y-2.5">
             {upcomingContentItems.length === 0 ? (
               <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-center text-xs text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faCalendarCheck} className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
+                <SFIcon icon={sfCalendarBadgeClock} className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
                 <p className="font-semibold text-[var(--text-primary)]">No Upcoming Uploads Scheduled</p>
                 <p className="mt-1">All content assets for this period are up to date.</p>
               </div>

@@ -8,18 +8,18 @@ import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { ClientLeadsTableRow } from './rows/ClientLeadsTableRow';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import dynamic from 'next/dynamic';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faMagnifyingGlass,
-  faChevronLeft,
-  faChevronRight,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
 
 const AddClientLeadModal = dynamic(() => import('@/components/pipeline/AddClientLeadModal'), { ssr: false });
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
+import {
+  SFIcon,
+  sfMagnifyingglass,
+  sfXmark,
+  sfChevronLeft,
+  sfChevronRight,
+} from '@/components/icons';
 
 interface ClientLeadsViewProps {
   initialGuests: Guest[];
@@ -220,11 +220,7 @@ export default function ClientLeadsView({
               width: 'clamp(120px, 10vw, 160px)',
             }}
           >
-            <FontAwesomeIcon
-              icon={faMagnifyingGlass}
-              className="w-2.5 h-2.5 mr-1 flex-none"
-              style={{ color: 'var(--text-muted)' }}
-            />
+            <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-muted)] mr-1.5 flex-none" />
             <input
               type="text"
               value={searchQuery}
@@ -238,7 +234,7 @@ export default function ClientLeadsView({
                 onClick={() => setSearchQuery('')}
                 className="text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-1"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfXmark} className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -259,7 +255,7 @@ export default function ClientLeadsView({
               style={{ color: 'var(--text-secondary)' }}
               title="Previous page"
             >
-              <FontAwesomeIcon icon={faChevronLeft} className="w-2 h-2" />
+              <SFIcon icon={sfChevronLeft} className="w-3 h-3" />
             </button>
             <span className="text-[10px] font-bold px-0.5 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
               {currentPage}/{totalPages || 1}
@@ -272,7 +268,7 @@ export default function ClientLeadsView({
               style={{ color: 'var(--text-secondary)' }}
               title="Next page"
             >
-              <FontAwesomeIcon icon={faChevronRight} className="w-2 h-2" />
+              <SFIcon icon={sfChevronRight} className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -487,7 +483,7 @@ export default function ClientLeadsView({
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             title="Dismiss"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+            
           </button>
         </div>
       )}

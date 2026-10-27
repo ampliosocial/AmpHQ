@@ -3,31 +3,22 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClientContentCalendarItem } from '@/types/portal';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faChevronLeft,
-  faChevronRight,
-  faXmark,
-  faArrowUpRightFromSquare,
-  faDownload,
-  faCloudArrowUp,
-  faCopy,
-  faCheckCircle,
-  faPlus,
-  faPenToSquare,
-  faTrash,
-  faArrowLeft,
-  faGripVertical,
-} from '@fortawesome/free-solid-svg-icons';
-import {
-  faYoutube,
-  faInstagram,
-  faTiktok,
-  faLinkedin,
-  faXTwitter,
-} from '@fortawesome/free-brands-svg-icons';
 import CalendarItemModal from './CalendarItemModal';
 import ConfirmationModal from './ConfirmationModal';
+import {
+  SFIcon,
+  sfChevronLeft,
+  sfChevronRight,
+  sfPlus,
+  sfPencil,
+  sfTrash,
+  sfXmark,
+  sfDocOnDoc,
+  sfCheckmark,
+  sfArrowDownToLine,
+  sfArrowUpRight,
+  sfCalendar,
+} from '@/components/icons';
 
 interface ContentCalendarPageClientProps {
   initialContent: ClientContentCalendarItem[];
@@ -42,6 +33,7 @@ interface ContentCalendarPageClientProps {
 
 export default function ContentCalendarPageClient({
   initialContent,
+  clientId,
   canManage = false,
   availableFiles = [],
   onAddPost,
@@ -220,7 +212,6 @@ export default function ContentCalendarPageClient({
       case 'youtube':
         return {
           label: 'YouTube',
-          icon: faYoutube,
           color: '#ef4444',
           bg: 'rgba(239, 68, 68, 0.1)',
           border: 'rgba(239, 68, 68, 0.25)',
@@ -228,7 +219,6 @@ export default function ContentCalendarPageClient({
       case 'instagram':
         return {
           label: 'Instagram',
-          icon: faInstagram,
           color: '#ec4899',
           bg: 'rgba(236, 72, 153, 0.1)',
           border: 'rgba(236, 72, 153, 0.25)',
@@ -236,7 +226,6 @@ export default function ContentCalendarPageClient({
       case 'tiktok':
         return {
           label: 'TikTok',
-          icon: faTiktok,
           color: '#06b6d4',
           bg: 'rgba(6, 182, 212, 0.1)',
           border: 'rgba(6, 182, 212, 0.25)',
@@ -244,7 +233,6 @@ export default function ContentCalendarPageClient({
       case 'linkedin':
         return {
           label: 'LinkedIn',
-          icon: faLinkedin,
           color: '#0284c7',
           bg: 'rgba(2, 132, 199, 0.1)',
           border: 'rgba(2, 132, 199, 0.25)',
@@ -253,7 +241,6 @@ export default function ContentCalendarPageClient({
       case 'twitter':
         return {
           label: 'X / Twitter',
-          icon: faXTwitter,
           color: '#71717a',
           bg: 'rgba(113, 113, 122, 0.1)',
           border: 'rgba(113, 113, 122, 0.25)',
@@ -261,7 +248,6 @@ export default function ContentCalendarPageClient({
       default:
         return {
           label: platform,
-          icon: faCloudArrowUp,
           color: 'var(--color-primary)',
           bg: 'var(--color-primary-subtle)',
           border: 'var(--color-primary)',
@@ -366,7 +352,7 @@ export default function ContentCalendarPageClient({
               onClick={() => setViewMode('month')}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3" />
+              <SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" />
               <span>Back to Month</span>
             </button>
           ) : (
@@ -400,7 +386,7 @@ export default function ContentCalendarPageClient({
               className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-l-xl"
               title={viewMode === 'day' ? 'Previous Day' : 'Previous Month'}
             >
-              <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" />
+              <SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" />
             </button>
 
             <span className="px-3 text-xs font-bold font-mono text-[var(--text-primary)]">
@@ -429,7 +415,7 @@ export default function ContentCalendarPageClient({
               className="p-1.5 px-2 hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer rounded-r-xl"
               title={viewMode === 'day' ? 'Next Day' : 'Next Month'}
             >
-              <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" />
+              <SFIcon icon={sfChevronRight} className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -587,13 +573,8 @@ export default function ContentCalendarPageClient({
                             }}
                           >
                             {/* Dotted pattern grip handle */}
-                            {canManage && (
-                              <FontAwesomeIcon
-                                icon={faGripVertical}
-                                className="w-2 h-2 opacity-50 shrink-0 hover:opacity-100"
-                              />
-                            )}
-                            <FontAwesomeIcon icon={meta.icon} className="w-2.5 h-2.5 shrink-0" />
+                            
+                            
                             <span className="truncate">{item.title}</span>
                           </div>
                         );
@@ -791,10 +772,10 @@ export default function ContentCalendarPageClient({
                           {/* Dotted pattern grip handle */}
                           {canManage && (
                             <div className="flex items-center text-current opacity-40 hover:opacity-100 pr-0.5">
-                              <FontAwesomeIcon icon={faGripVertical} className="w-2.5 h-3.5" />
+                              
                             </div>
                           )}
-                          <FontAwesomeIcon icon={meta.icon} className="w-4 h-4 shrink-0" />
+                          
                           <div className="min-w-0">
                             <p className="font-bold text-xs truncate">{item.title}</p>
                             <div className="flex items-center gap-2 mt-0.5 text-[10px] opacity-80 font-mono">
@@ -809,7 +790,7 @@ export default function ContentCalendarPageClient({
 
                     {canManage && !isPastHour && (
                       <div className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-[var(--border-subtle)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 select-none transition-colors">
-                        <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5 text-[var(--color-primary)]" />
+                        <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                         <span className="font-medium text-xs">Add Task</span>
                       </div>
                     )}
@@ -836,7 +817,7 @@ export default function ContentCalendarPageClient({
                       color: getPlatformMeta(activeItem.platform).color,
                     }}
                   >
-                    <FontAwesomeIcon icon={getPlatformMeta(activeItem.platform).icon} className="w-2.5 h-2.5" />
+                    <SFIcon icon={sfCalendar} className="w-3 h-3" />
                     {getPlatformMeta(activeItem.platform).label}
                   </span>
                   {(() => {
@@ -865,7 +846,7 @@ export default function ContentCalendarPageClient({
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                       title="Edit Post"
                     >
-                      <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
@@ -876,7 +857,7 @@ export default function ContentCalendarPageClient({
                       className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
                       title="Delete Post"
                     >
-                      <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" />
+                      <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
                     </button>
                   </>
                 )}
@@ -885,7 +866,7 @@ export default function ContentCalendarPageClient({
                   onClick={() => setActiveItem(null)}
                   className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                 >
-                  <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+                  <SFIcon icon={sfXmark} className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -926,10 +907,7 @@ export default function ContentCalendarPageClient({
                     onClick={() => handleCopyText('caption', activeItem.caption || '')}
                     className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors cursor-pointer inline-flex items-center gap-1"
                   >
-                    <FontAwesomeIcon
-                      icon={copiedKey === 'caption' ? faCheckCircle : faCopy}
-                      className={`w-2.5 h-2.5 ${copiedKey === 'caption' ? 'text-emerald-500' : ''}`}
-                    />
+                    <SFIcon icon={copiedKey === 'caption' ? sfCheckmark : sfDocOnDoc} className="w-3 h-3" />
                     <span>{copiedKey === 'caption' ? 'Copied' : 'Copy Caption'}</span>
                   </button>
                 </div>
@@ -951,10 +929,7 @@ export default function ContentCalendarPageClient({
                     onClick={() => handleCopyText('tags', (activeItem.hashtags || []).join(' '))}
                     className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors cursor-pointer inline-flex items-center gap-1"
                   >
-                    <FontAwesomeIcon
-                      icon={copiedKey === 'tags' ? faCheckCircle : faCopy}
-                      className={`w-2.5 h-2.5 ${copiedKey === 'tags' ? 'text-emerald-500' : ''}`}
-                    />
+                    <SFIcon icon={copiedKey === 'tags' ? sfCheckmark : sfDocOnDoc} className="w-3 h-3" />
                     <span>{copiedKey === 'tags' ? 'Copied' : 'Copy Tags'}</span>
                   </button>
                 </div>
@@ -988,7 +963,7 @@ export default function ContentCalendarPageClient({
                     download
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors inline-flex items-center gap-1.5 shadow-2xs"
                   >
-                    <FontAwesomeIcon icon={faDownload} className="w-3 h-3" />
+                    <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
                     <span>Download</span>
                   </a>
                 )}
@@ -1008,15 +983,24 @@ export default function ContentCalendarPageClient({
               <button
                 type="button"
                 onClick={() => {
-                  if (activeItem.fileId) {
-                    router.push(`/portal/files?fileId=${activeItem.fileId}`);
+                  const basePath = clientId ? `/clients/${clientId}/files` : '/portal/files';
+                  // Find matched file by ID, file name, or task title
+                  const matchedFile = 
+                    (activeItem.fileId ? availableFiles.find((f) => f.id === activeItem.fileId) : null) ||
+                    (activeItem.fileName ? availableFiles.find((f) => f.name.toLowerCase().trim() === activeItem.fileName?.toLowerCase().trim()) : null) ||
+                    (activeItem.title ? availableFiles.find((f) => f.name.toLowerCase().trim() === activeItem.title.toLowerCase().trim() || f.name.toLowerCase().includes(activeItem.title.toLowerCase()) || activeItem.title.toLowerCase().includes(f.name.toLowerCase())) : null) ||
+                    (availableFiles.length > 0 ? availableFiles[0] : null);
+
+                  const targetId = matchedFile?.id || activeItem.fileId || activeItem.fileName;
+                  if (targetId) {
+                    router.push(`${basePath}?fileId=${encodeURIComponent(targetId)}`);
                   } else {
-                    router.push('/portal/files');
+                    router.push(basePath);
                   }
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98]"
               >
-                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-3 h-3" />
+                <SFIcon icon={sfArrowUpRight} className="w-3.5 h-3.5" />
                 <span>Go to Deliverable & Files Page</span>
               </button>
             </div>

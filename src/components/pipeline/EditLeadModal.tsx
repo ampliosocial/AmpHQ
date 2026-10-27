@@ -21,9 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import CustomDropdown from './CustomDropdown';
 import { Guest, LeadSet } from '@/types/crm';
-import { Edit2 } from 'lucide-react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+import { SFIcon, sfPlayFill, sfPersonCropCircle } from '@/components/icons';
 
 interface EditLeadModalProps {
   isOpen: boolean;
@@ -149,7 +147,7 @@ export default function EditLeadModal({
       <DialogContent className="max-w-xl p-6 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2 text-[var(--color-primary)]">
-            <Edit2 className="w-5 h-5" />
+            
             <DialogTitle className="text-lg font-bold">Edit Lead</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-[var(--text-muted)]">
@@ -224,7 +222,7 @@ export default function EditLeadModal({
 
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5 text-rose-600" />
+                <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5 text-red-500" />
                 <span>YouTube</span>
               </label>
               <Input
@@ -236,7 +234,7 @@ export default function EditLeadModal({
 
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5 text-sky-600" />
+                <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5 text-[#0077b5]" />
                 <span>LinkedIn</span>
               </label>
               <Input

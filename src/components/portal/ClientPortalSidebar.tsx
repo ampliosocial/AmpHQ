@@ -5,20 +5,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { APP_CONFIG } from '@/lib/constants';
 import { Logo } from '@/components/ui/Logo';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faHouse,
-  faCalendarDays,
-  faCircleCheck,
-  faBoxArchive,
-  faCreditCard,
-  faGift,
-} from '@fortawesome/free-solid-svg-icons';
-import {
-  BsChevronLeft,
-  BsList,
-  BsBuilding,
-} from 'react-icons/bs';
+  SFIcon,
+  sfHouse,
+  sfCalendar,
+  sfCheckmarkCircle,
+  sfArchivebox,
+  sfCreditcard,
+  sfGift,
+  sfChevronLeft,
+  sfLine3Horizontal,
+  sfBuilding,
+} from '@/components/icons';
 
 import { usePortalCounts } from '@/context/PortalCountsContext';
 
@@ -40,37 +38,37 @@ export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCount
   {
     name: 'Overview',
     href: basePath,
-    icon: faHouse,
+    icon: sfHouse,
     badge: undefined,
   },
   {
     name: 'Content Calendar',
     href: `${basePath}/content-calendar`,
-    icon: faCalendarDays,
+    icon: sfCalendar,
     badge: undefined,
   },
   {
     name: 'Reviews & Approvals',
     href: `${basePath}/reviews`,
-    icon: faCircleCheck,
+    icon: sfCheckmarkCircle,
     badge: navCounts?.pendingReviewsCount ? `${navCounts.pendingReviewsCount} New` : undefined,
   },
   {
     name: 'Files & Deliverables',
     href: `${basePath}/files`,
-    icon: faBoxArchive,
+    icon: sfArchivebox,
     badge: undefined,
   },
   {
     name: 'Billing & Payments',
     href: `${basePath}/billing`,
-    icon: faCreditCard,
+    icon: sfCreditcard,
     badge: navCounts?.pendingInvoicesCount ? 'Due' : undefined,
   },
   {
     name: 'Refer & Discounts',
     href: `${basePath}/refer-and-discounts`,
-    icon: faGift,
+    icon: sfGift,
     badge: undefined,
   },
 ];
@@ -128,10 +126,7 @@ export default function ClientPortalSidebar({
             >
               {APP_CONFIG.productName}
             </span>
-            <span className="text-[10px] font-bold text-[var(--color-primary)] truncate flex items-center gap-1">
-              <BsBuilding className="w-2.5 h-2.5 shrink-0" />
-              {companyName || 'Client Portal'}
-            </span>
+            <span className="text-[10px] font-bold text-[var(--color-primary)] truncate flex items-center gap-1"><SFIcon icon={sfBuilding} className="w-2.5 h-2.5 shrink-0" />{companyName || 'Client Portal'}</span>
           </div>
         </div>
 
@@ -145,9 +140,7 @@ export default function ClientPortalSidebar({
               color: 'var(--text-secondary)',
             }}
             title={mobileOpen ? 'Close Menu' : 'Collapse Sidebar'}
-          >
-            <BsChevronLeft className="w-3.5 h-3.5" />
-          </button>
+          ><SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" /></button>
         ) : (
           <button
             type="button"
@@ -157,9 +150,7 @@ export default function ClientPortalSidebar({
               color: 'var(--text-secondary)',
             }}
             title="Expand Sidebar"
-          >
-            <BsList className="w-4 h-4" />
-          </button>
+          ><SFIcon icon={sfLine3Horizontal} className="w-4 h-4" /></button>
         )}
       </div>
 
@@ -194,12 +185,7 @@ export default function ClientPortalSidebar({
               }}
               title={collapsed ? item.name : undefined}
             >
-              <div className="w-4 h-4 flex-none flex items-center justify-center">
-                <FontAwesomeIcon
-                  icon={item.icon}
-                  className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-[var(--text-secondary)]'}`}
-                />
-              </div>
+              <div className="w-4 h-4 flex-none flex items-center justify-center"><SFIcon icon={item.icon} className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-[var(--text-secondary)]"}`} /></div>
 
               <span
                 className={`flex-1 whitespace-nowrap font-medium-12 truncate transition-opacity duration-200 ${

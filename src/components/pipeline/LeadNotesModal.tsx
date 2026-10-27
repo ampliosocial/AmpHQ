@@ -2,12 +2,7 @@
 
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faXmark,
-  faNoteSticky,
-  faCheck,
-} from '@fortawesome/free-solid-svg-icons';
+import { SFIcon, sfNoteText, sfXmark, type IconDefinition } from '@/components/icons';
 
 interface LeadNotesModalProps {
   isOpen: boolean;
@@ -19,7 +14,7 @@ interface LeadNotesModalProps {
   subtitle?: string;
   fieldLabel?: string;
   placeholder?: string;
-  icon?: any;
+  icon?: IconDefinition;
   onClose: () => void;
   onSave?: (notes: string) => Promise<void>;
 }
@@ -34,7 +29,7 @@ export default function LeadNotesModal({
   subtitle,
   fieldLabel = 'Prospect Notes & Talking Points',
   placeholder = 'Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes...',
-  icon = faNoteSticky,
+  icon,
   onClose,
   onSave,
 }: LeadNotesModalProps) {
@@ -85,7 +80,7 @@ export default function LeadNotesModal({
                 color: 'var(--color-primary)',
               }}
             >
-              <FontAwesomeIcon icon={icon} className="w-3.5 h-3.5" />
+              <SFIcon icon={icon || sfNoteText} className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -101,7 +96,7 @@ export default function LeadNotesModal({
             onClick={onClose}
             className="p-1.5 rounded-md hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
@@ -166,7 +161,7 @@ export default function LeadNotesModal({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
                 style={{ backgroundColor: 'var(--color-primary)' }}
               >
-                <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+                
                 <span>{loading ? 'Saving...' : 'Save Notes'}</span>
               </button>
             )}

@@ -42,34 +42,42 @@ export function PortalCountsProvider({
     }
   }, [companyName]);
 
-  const setPendingReviewsCount = (count: number) => {
-    setNavCounts((prev) => ({
-      ...prev,
-      pendingReviewsCount: count > 0 ? count : undefined,
-    }));
-  };
+  const setPendingReviewsCount = React.useCallback((count: number) => {
+    setNavCounts((prev) => {
+      const nextVal = count > 0 ? count : undefined;
+      if (prev.pendingReviewsCount === nextVal) return prev;
+      return {
+        ...prev,
+        pendingReviewsCount: nextVal,
+      };
+    });
+  }, []);
 
-  const decrementPendingReviews = () => {
+  const decrementPendingReviews = React.useCallback(() => {
     setNavCounts((prev) => {
       const current = prev.pendingReviewsCount ?? 0;
       const next = Math.max(0, current - 1);
+      const nextVal = next > 0 ? next : undefined;
+      if (prev.pendingReviewsCount === nextVal) return prev;
       return {
         ...prev,
-        pendingReviewsCount: next > 0 ? next : undefined,
+        pendingReviewsCount: nextVal,
       };
     });
-  };
+  }, []);
 
-  const incrementPendingReviews = () => {
+  const incrementPendingReviews = React.useCallback(() => {
     setNavCounts((prev) => {
       const current = prev.pendingReviewsCount ?? 0;
       const next = current + 1;
+      const nextVal = next > 0 ? next : undefined;
+      if (prev.pendingReviewsCount === nextVal) return prev;
       return {
         ...prev,
-        pendingReviewsCount: next > 0 ? next : undefined,
+        pendingReviewsCount: nextVal,
       };
     });
-  };
+  }, []);
 
   return (
     <PortalCountsContext.Provider

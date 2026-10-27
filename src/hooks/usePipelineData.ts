@@ -19,7 +19,6 @@ import {
   buildPipelineExportData,
   exportToCSVFile,
 } from '@/lib/exporters/pipelineExporter';
-import { EMAIL_SEQUENCE_STEPS, LINKEDIN_SEQUENCE_STEPS } from '@/lib/constants';
 import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
 
 export const PIPELINE_PAGE_SIZE = 20;

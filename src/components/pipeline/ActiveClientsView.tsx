@@ -7,19 +7,18 @@ import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { ClientLeadsTableRow } from './rows/ClientLeadsTableRow';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import dynamic from 'next/dynamic';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faMagnifyingGlass,
-  faChevronLeft,
-  faChevronRight,
-  faXmark,
-  faUserCheck,
-} from '@fortawesome/free-solid-svg-icons';
 
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
 const ClientUserCredentialsModal = dynamic(() => import('@/components/pipeline/ClientUserCredentialsModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
+import {
+  SFIcon,
+  sfMagnifyingglass,
+  sfXmark,
+  sfChevronLeft,
+  sfChevronRight,
+} from '@/components/icons';
 
 interface ActiveClientsViewProps {
   initialGuests: Guest[];
@@ -158,7 +157,7 @@ export default function ActiveClientsView({
         <div className="flex items-center gap-2 overflow-x-auto min-w-0 py-0.5 no-scrollbar">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <FontAwesomeIcon icon={faUserCheck} className="w-3 h-3" />
+              
               <span>Active Clients</span>
             </span>
             <span
@@ -184,11 +183,7 @@ export default function ActiveClientsView({
               width: 'clamp(120px, 10vw, 160px)',
             }}
           >
-            <FontAwesomeIcon
-              icon={faMagnifyingGlass}
-              className="w-2.5 h-2.5 mr-1 flex-none"
-              style={{ color: 'var(--text-muted)' }}
-            />
+            <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-muted)] mr-1.5 flex-none" />
             <input
               type="text"
               value={searchQuery}
@@ -202,7 +197,7 @@ export default function ActiveClientsView({
                 onClick={() => setSearchQuery('')}
                 className="text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-1"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfXmark} className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -223,7 +218,7 @@ export default function ActiveClientsView({
               style={{ color: 'var(--text-secondary)' }}
               title="Previous page"
             >
-              <FontAwesomeIcon icon={faChevronLeft} className="w-2 h-2" />
+              <SFIcon icon={sfChevronLeft} className="w-3 h-3" />
             </button>
             <span className="text-[10px] font-bold px-0.5 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
               {currentPage}/{totalPages || 1}
@@ -236,7 +231,7 @@ export default function ActiveClientsView({
               style={{ color: 'var(--text-secondary)' }}
               title="Next page"
             >
-              <FontAwesomeIcon icon={faChevronRight} className="w-2 h-2" />
+              <SFIcon icon={sfChevronRight} className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -450,7 +445,7 @@ export default function ActiveClientsView({
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             title="Dismiss"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+            
           </button>
         </div>
       )}

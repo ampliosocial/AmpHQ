@@ -13,7 +13,19 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
+import { createClient } from '@/lib/supabase/server';
+import { getOrCreateProfile } from '@/lib/profiles';
+
 export default async function PortalReviewsPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const profile = user ? await getOrCreateProfile(supabase, user) : null;
+  const userRole = profile?.role || 'agency_owner';
+  const isClientRole = userRole === 'client';
+
   const data = await getClientPortalDataAction();
   const clientId = data.activeLeadId || '';
 
@@ -46,7 +58,8 @@ export default async function PortalReviewsPage() {
       initialReviews={data.reviews}
       companyName={data.companyName}
       clientId={clientId}
-      canManage={true}
+      canManage={!isClientRole}
+      isClientView={isClientRole}
       onAddReview={handleAddReview}
       onEditReview={handleEditReview}
       onDeleteReview={handleDeleteReview}

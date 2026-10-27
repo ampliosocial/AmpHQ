@@ -3,15 +3,16 @@
 import React from 'react';
 import { PIPELINE_TABS, POTENTIAL_OPTIONS } from '@/lib/constants';
 import CustomDropdown from './CustomDropdown';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faMagnifyingGlass,
-  faChevronLeft,
-  faChevronRight,
-  faUserPlus,
-  faArrowRightToBracket,
-} from '@fortawesome/free-solid-svg-icons';
 import { Guest } from '@/types/crm';
+import {
+  SFIcon,
+  sfMagnifyingglass,
+  sfChevronLeft,
+  sfChevronRight,
+  sfPersonBadgePlus,
+  sfArrowRight,
+  sfXmark,
+} from '@/components/icons';
 
 interface PipelineFilterBarProps {
   isYtSorting: boolean;
@@ -333,11 +334,7 @@ export default function PipelineFilterBar({
             width: 'clamp(120px, 12vw, 180px)',
           }}
         >
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
-            className="w-2.5 h-2.5 mr-1 flex-none"
-            style={{ color: 'var(--text-muted)' }}
-          />
+          <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-muted)] mr-1.5 flex-none" />
           <input
             type="text"
             value={searchQuery}
@@ -352,7 +349,7 @@ export default function PipelineFilterBar({
               className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors ml-1 p-0.5 cursor-pointer flex-none"
               title="Clear search"
             >
-              ✕
+              <SFIcon icon={sfXmark} className="w-3 h-3" />
             </button>
           )}
         </div>
@@ -370,7 +367,7 @@ export default function PipelineFilterBar({
             }}
             title="Copy selected rows or all rows from this view to Lead Pipeline in a new Set"
           >
-            <FontAwesomeIcon icon={faArrowRightToBracket} className="w-2.5 h-2.5" />
+            <SFIcon icon={sfArrowRight} className="w-3 h-3" />
             <span>Copy to Leads</span>
           </button>
         )}
@@ -396,7 +393,7 @@ export default function PipelineFilterBar({
               }}
               title="Import POCs/People for companies in this set"
             >
-              <FontAwesomeIcon icon={faUserPlus} className="w-2.5 h-2.5" />
+              <SFIcon icon={sfPersonBadgePlus} className="w-3.5 h-3.5" />
               <span>Add POCs</span>
             </button>
           </>
@@ -416,9 +413,19 @@ export default function PipelineFilterBar({
           />
         )}
 
-
-
-        {/* Pagination Controls */}
+        {/* Status Filter for Lead & Editor Pipelines */}
+        {!isYtSorting && activeStatuses && activeStatuses.length > 0 && (
+          <CustomDropdown
+            value={statusFilter}
+            options={[
+              { value: 'all', label: 'All Statuses' },
+              ...activeStatuses,
+            ]}
+            isStatus={true}
+            onChange={(val) => onStatusChange(val)}
+            width="120px"
+          />
+        )}
         <div
           className="h-7 flex items-center gap-0.5 border rounded-[var(--radius-sm)] px-1 flex-shrink-0"
           style={{
@@ -434,7 +441,7 @@ export default function PipelineFilterBar({
             style={{ color: 'var(--text-secondary)' }}
             title="Previous 20 rows"
           >
-            <FontAwesomeIcon icon={faChevronLeft} className="w-2 h-2" />
+            <SFIcon icon={sfChevronLeft} className="w-3 h-3" />
           </button>
           <span className="text-[10px] font-bold px-0.5 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
             {currentPage}/{totalPages}
@@ -447,7 +454,7 @@ export default function PipelineFilterBar({
             style={{ color: 'var(--text-secondary)' }}
             title="Next 20 rows"
           >
-            <FontAwesomeIcon icon={faChevronRight} className="w-2 h-2" />
+            <SFIcon icon={sfChevronRight} className="w-3 h-3" />
           </button>
         </div>
       </div>

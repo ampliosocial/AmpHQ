@@ -3,19 +3,18 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 import { EXTERNAL_LINKS } from '@/lib/constants';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUsers,
-  faPaperPlane,
-  faCalendarCheck,
-  faCircleCheck,
-  faArrowRight,
-  faWandMagicSparkles,
-  faTableColumns,
-  faRobot,
-  faArrowUpRightFromSquare,
-} from '@fortawesome/free-solid-svg-icons';
 import type { Metadata } from 'next';
+import {
+  SFIcon,
+  sfPerson2,
+  sfPaperplane,
+  sfCalendarBadgeClock,
+  sfCheckmarkCircleFill,
+  sfArrowRight,
+  sfFolder,
+  sfArrowUpRight,
+  sfBolt,
+} from '@/components/icons';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -63,30 +62,30 @@ export default async function DashboardPage() {
     {
       title: 'Total Pipeline',
       value: totalLeads,
-      icon: faUsers,
       trend: `${guests.filter((g) => g.status === 'new').length} new prospects`,
       color: 'var(--color-primary)',
+      icon: sfPerson2,
     },
     {
       title: 'Outreach Active',
       value: contactedLeads,
-      icon: faPaperPlane,
       trend: `${Math.round((contactedLeads / (totalLeads || 1)) * 100)}% contact rate`,
       color: '#6366f1',
+      icon: sfPaperplane,
     },
     {
       title: 'Meetings Booked',
       value: meetingsSet,
-      icon: faCalendarCheck,
       trend: 'Ready for production calls',
       color: '#3b82f6',
+      icon: sfCalendarBadgeClock,
     },
     {
       title: 'Closed Deals',
       value: closedLeads,
-      icon: faCircleCheck,
       trend: `${conversionRate}% pipeline close rate`,
       color: '#10b981',
+      icon: sfCheckmarkCircleFill,
     },
   ];
 
@@ -124,7 +123,7 @@ export default async function DashboardPage() {
                   color: stat.color,
                 }}
               >
-                <FontAwesomeIcon icon={stat.icon} className="w-3.5 h-3.5" />
+                <SFIcon icon={stat.icon} className="w-4 h-4" />
               </div>
             </div>
             <div
@@ -184,7 +183,7 @@ export default async function DashboardPage() {
               style={{ color: 'var(--color-primary)' }}
             >
               <span>View full pipeline</span>
-              <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" />
+              <SFIcon icon={sfArrowRight} className="w-3 h-3" />
             </Link>
           </div>
 
@@ -243,7 +242,7 @@ export default async function DashboardPage() {
         >
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <FontAwesomeIcon icon={faWandMagicSparkles} className="w-3.5 h-3.5" style={{ color: 'var(--color-primary)' }} />
+              <SFIcon icon={sfBolt} className="w-4 h-4 text-[var(--color-primary)]" />
               <h2
                 style={{
                   fontSize: 'var(--text-sm)',
@@ -268,10 +267,10 @@ export default async function DashboardPage() {
                 }}
               >
                 <div className="flex items-center gap-2">
-                  <FontAwesomeIcon icon={faTableColumns} className="w-3.5 h-3.5" style={{ color: 'var(--color-primary)' }} />
+                  <SFIcon icon={sfFolder} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                   <span>Open Lead Pipeline</span>
                 </div>
-                <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                <SFIcon icon={sfArrowRight} className="w-3 h-3 text-[var(--text-muted)]" />
               </Link>
 
               <a
@@ -285,10 +284,10 @@ export default async function DashboardPage() {
                 }}
               >
                 <div className="flex items-center gap-2">
-                  <FontAwesomeIcon icon={faRobot} className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+                  <SFIcon icon={sfArrowUpRight} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                   <span>Open Scraper Bot</span>
                 </div>
-                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                <SFIcon icon={sfArrowRight} className="w-3 h-3 text-[var(--text-muted)]" />
               </a>
             </div>
           </div>

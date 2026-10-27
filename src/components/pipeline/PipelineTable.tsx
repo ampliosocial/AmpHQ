@@ -8,8 +8,12 @@ import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSort, faSortUp, faSortDown } from '@fortawesome/free-solid-svg-icons';
+import {
+  SFIcon,
+  sfArrowUpAndDown,
+  sfChevronUp,
+  sfChevronDown,
+} from '@/components/icons';
 
 interface PipelineTableProps {
   isYtSorting: boolean;
@@ -459,7 +463,7 @@ export default function PipelineTable({
       container.scrollLeft = dragStartRef.current.scrollLeft - deltaX;
     };
 
-    const handleMouseUp = (e: MouseEvent) => {
+    const handleMouseUp = () => {
       setIsDragging(false);
 
       // Prevent accidental clicks on child elements only if a real drag occurred
@@ -562,9 +566,15 @@ export default function PipelineTable({
                           }}
                           title={`Sort by Subscribers: ${subCountSort === 'original' ? 'Original' : subCountSort === 'asc' ? 'Ascending (lowest first)' : 'Descending (highest first)'} (Click to change)`}
                         >
-                          <FontAwesomeIcon
-                            icon={subCountSort === 'asc' ? faSortUp : subCountSort === 'desc' ? faSortDown : faSort}
-                            className="w-2.5 h-2.5"
+                          <SFIcon
+                            icon={
+                              subCountSort === 'asc'
+                                ? sfChevronUp
+                                : subCountSort === 'desc'
+                                ? sfChevronDown
+                                : sfArrowUpAndDown
+                            }
+                            className="w-3 h-3"
                           />
                         </button>
                       )}

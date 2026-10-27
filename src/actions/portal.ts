@@ -53,12 +53,6 @@ interface DbLead {
   [key: string]: unknown;
 }
 
-interface DbProfile {
-  id?: string;
-  full_name?: string;
-  role?: string;
-}
-
 interface DbProject {
   id: string;
   title: string;
@@ -115,6 +109,7 @@ interface DbFile {
   uploaded_by?: string;
   file_type?: ClientFileItem['fileType'];
   file_url?: string;
+  deliverables?: ClientFileItem['deliverables'];
 }
 
 interface DbThread {
@@ -423,21 +418,53 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
 
       if (dbFiles && Array.isArray(dbFiles)) {
         (dbFiles as unknown as DbFile[]).forEach((f) => {
+          let parsedDeliverables = f.deliverables || undefined;
+          let displaySize = f.size || '0 MB';
+
+          if (typeof f.size === 'string' && f.size.startsWith('__DELIV__:')) {
+            try {
+              parsedDeliverables = JSON.parse(f.size.slice(9));
+              displaySize = `${parsedDeliverables?.length || 0} ${(parsedDeliverables?.length || 0) === 1 ? 'file' : 'files'}`;
+            } catch {
+              // Ignore parse error and keep default
+            }
+          }
+
           files.push({
             id: f.id,
             name: f.name,
             category: f.category || 'General',
-            size: f.size || '0 MB',
+            size: displaySize,
             updatedAt: new Date(f.updated_at || f.created_at || Date.now()).toLocaleDateString(),
             uploadedBy: f.uploaded_by || 'Editor',
             fileType: f.file_type || 'video',
             fileUrl: f.file_url || '',
+            deliverables: parsedDeliverables,
           });
         });
       }
     }
   } catch (err) {
     console.warn('portal_files query skipped or not yet migrated:', err);
+  }
+
+  // Also include files stored in guest notes metadata (for instant fallback / custom leads)
+  if (leadMeta && (leadMeta as unknown as { client_files?: ClientFileItem[] }).client_files) {
+    const metaFiles = (leadMeta as unknown as { client_files?: ClientFileItem[] }).client_files || [];
+    metaFiles.forEach((mf) => {
+      const existing = files.find((e) => e.id === mf.id || e.name.toLowerCase() === mf.name.toLowerCase());
+      if (existing) {
+        // If the database row didn't have deliverables, enrich it from metadata
+        if ((!existing.deliverables || existing.deliverables.length === 0) && mf.deliverables && mf.deliverables.length > 0) {
+          existing.deliverables = mf.deliverables;
+        }
+        if (!existing.fileUrl && mf.fileUrl) {
+          existing.fileUrl = mf.fileUrl;
+        }
+      } else {
+        files.push(mf);
+      }
+    });
   }
 
   // 7. Fetch Real Content & Publishing Calendar (Upload Schedule for Client)
@@ -453,7 +480,11 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
 
       if (dbContent && Array.isArray(dbContent)) {
         (dbContent as unknown as DbContentCalendar[]).forEach((c) => {
-          const matchedFile = files.find((f) => f.id === c.file_id);
+          const matchedFile = files.find((f) => 
+            (c.file_id && f.id === c.file_id) || 
+            (c.title && f.name.toLowerCase().trim() === c.title.toLowerCase().trim()) ||
+            (c.project && f.name.toLowerCase().trim() === c.project.toLowerCase().trim())
+          );
           contentCalendar.push({
             id: c.id,
             title: c.title,
@@ -462,7 +493,7 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
             platform: c.platform || 'youtube',
             contentType: c.content_type || 'YouTube Long-Form',
             status: c.status || 'ready_to_upload',
-            fileId: c.file_id || undefined,
+            fileId: c.file_id || matchedFile?.id || undefined,
             fileName: matchedFile?.name,
             fileSize: matchedFile?.size,
             fileType: matchedFile?.fileType,
@@ -936,6 +967,11 @@ export async function saveClientCalendarItemAction(
       instructions: calendarData.instructions || '',
       project: calendarData.project || '',
       thumbnailUrl: calendarData.thumbnailUrl || '',
+      fileId: calendarData.fileId || undefined,
+      fileName: calendarData.fileName || undefined,
+      fileSize: calendarData.fileSize || undefined,
+      fileType: calendarData.fileType || undefined,
+      downloadUrl: calendarData.downloadUrl || undefined,
     };
 
     if (supabaseUrl && serviceRoleKey) {
@@ -945,35 +981,30 @@ export async function saveClientCalendarItemAction(
       });
 
       try {
+        const payload: Record<string, unknown> = {
+          title: newItem.title,
+          publish_date: newItem.publishDate,
+          publish_time: newItem.publishTime,
+          platform: newItem.platform,
+          content_type: newItem.contentType,
+          status: newItem.status,
+          caption: newItem.caption,
+          instructions: newItem.instructions,
+          project: newItem.project,
+          ...(newItem.fileId ? { file_id: newItem.fileId } : {}),
+        };
+
         if (calendarData.id && !calendarData.id.startsWith('cal-')) {
           await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
             .from('portal_content_calendar')
-            .update({
-              title: newItem.title,
-              publish_date: newItem.publishDate,
-              publish_time: newItem.publishTime,
-              platform: newItem.platform,
-              content_type: newItem.contentType,
-              status: newItem.status,
-              caption: newItem.caption,
-              instructions: newItem.instructions,
-              project: newItem.project,
-            })
+            .update(payload)
             .eq('id', calendarData.id);
         } else {
           await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<unknown> } })
             .from('portal_content_calendar')
             .insert({
               client_id: clientId,
-              title: newItem.title,
-              publish_date: newItem.publishDate,
-              publish_time: newItem.publishTime,
-              platform: newItem.platform,
-              content_type: newItem.contentType,
-              status: newItem.status,
-              caption: newItem.caption,
-              instructions: newItem.instructions,
-              project: newItem.project,
+              ...payload,
             });
         }
       } catch (err) {
@@ -1229,4 +1260,227 @@ export async function deleteClientReviewAction(reviewId: string): Promise<{ succ
   }
 }
 
+/**
+ * Internal Team Management: Create or Update Client File / Deliverable
+ */
+export async function saveClientFileAction(
+  clientId: string,
+  fileData: Partial<ClientFileItem> & { id?: string }
+): Promise<{ success: boolean; file?: ClientFileItem; error?: string }> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+    const fileId = fileData.id || `file-${Date.now()}`;
+    const newFile: ClientFileItem = {
+      id: fileId,
+      name: fileData.name || 'Untitled Deliverable',
+      category: fileData.category || 'General',
+      size: fileData.size || '0 MB',
+      updatedAt: fileData.updatedAt || new Date().toLocaleDateString(),
+      uploadedBy: fileData.uploadedBy || 'Editor',
+      fileType: fileData.fileType || 'video',
+      downloadUrl: fileData.downloadUrl || fileData.fileUrl || '',
+      fileUrl: fileData.fileUrl || fileData.downloadUrl || '',
+      deliverables: fileData.deliverables || undefined,
+    };
+
+    if (supabaseUrl && serviceRoleKey) {
+      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      // Resolve valid target guest
+      let resolvedGuestId: string | null = null;
+      const isValidUuid = (val: string) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+      if (clientId && isValidUuid(clientId)) {
+        resolvedGuestId = clientId;
+      } else {
+        const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id')
+          .limit(1)
+          .maybeSingle();
+        if (firstGuest && (firstGuest as { id: string }).id) {
+          resolvedGuestId = (firstGuest as { id: string }).id;
+        }
+      }
+
+      // 1. Try portal_files table
+      try {
+        const serializedSize = newFile.deliverables && newFile.deliverables.length > 0
+          ? `__DELIV__:${JSON.stringify(newFile.deliverables)}`
+          : (newFile.size || '0 MB');
+
+        const payload: Record<string, unknown> = {
+          name: newFile.name,
+          category: newFile.category,
+          size: serializedSize,
+          file_type: newFile.fileType,
+          file_url: newFile.fileUrl,
+          uploaded_by: newFile.uploadedBy,
+          updated_at: new Date().toISOString(),
+          ...(newFile.deliverables ? { deliverables: newFile.deliverables } : {}),
+        };
+
+        if (fileData.id && isValidUuid(fileData.id)) {
+          await (adminClient as unknown as SupabaseQueryable)
+            .from('portal_files')
+            .update(payload)
+            .eq('id', fileData.id);
+        } else if (resolvedGuestId) {
+          const { data: inserted } = await (adminClient as unknown as SupabaseQueryable)
+            .from('portal_files')
+            .insert({
+              client_id: resolvedGuestId,
+              ...payload,
+            })
+            .select('id')
+            .maybeSingle();
+
+          if (inserted && (inserted as { id: string }).id) {
+            newFile.id = (inserted as { id: string }).id;
+          }
+        }
+      } catch (err) {
+        console.warn('portal_files save skipped/not migrated:', err);
+      }
+
+      // 2. Fallback to guest notes metadata so it ALWAYS persists across reloads
+      try {
+        if (resolvedGuestId) {
+          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
+            .from('guests')
+            .select('*')
+            .eq('id', resolvedGuestId)
+            .maybeSingle();
+
+          if (guestRow) {
+            const meta = extractGuestMetadata(guestRow);
+            const existingFiles: ClientFileItem[] = Array.isArray(meta.client_files)
+              ? [...meta.client_files]
+              : [];
+
+            const existingIdx = existingFiles.findIndex((f) => 
+              (newFile.id && f.id === newFile.id) || 
+              (fileData.id && f.id === fileData.id) ||
+              (f.name.toLowerCase().trim() === newFile.name.toLowerCase().trim())
+            );
+            if (existingIdx >= 0) {
+              existingFiles[existingIdx] = newFile;
+            } else {
+              existingFiles.unshift(newFile);
+            }
+
+            const updatedNotes = injectGuestMetadata(
+              meta.cleanNotes,
+              meta.linkedin_status,
+              meta.linkedin_touches,
+              meta.pipeline_type,
+              meta.potential,
+              meta.raw_data,
+              meta.yt_classification,
+              meta.client_status,
+              meta.client_services,
+              meta.package_amount,
+              meta.client_projects,
+              meta.client_reviews,
+              meta.mail_body,
+              existingFiles
+            );
+
+            await (adminClient as unknown as SupabaseQueryable)
+              .from('guests')
+              .update({ notes: updatedNotes })
+              .eq('id', resolvedGuestId);
+          }
+        }
+      } catch (err) {
+        console.warn('guest metadata files fallback error:', err);
+      }
+    }
+
+    return { success: true, file: newFile };
+  } catch (err) {
+    console.error('Error saving file item:', err);
+    return { success: false, error: 'Failed to save deliverable file' };
+  }
+}
+
+/**
+ * Internal Team Management: Delete Client File / Deliverable
+ */
+export async function deleteClientFileAction(fileId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (supabaseUrl && serviceRoleKey) {
+      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
+      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      // 1. Delete from portal_files table if UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fileId);
+      if (isUuid) {
+        try {
+          await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
+            .from('portal_files')
+            .delete()
+            .eq('id', fileId);
+        } catch (err) {
+          console.warn('portal_files delete skipped/not migrated:', err);
+        }
+      }
+
+      // 2. Delete from guests metadata notes
+      try {
+        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
+          .from('guests')
+          .select('id, notes');
+
+        if (allGuests && Array.isArray(allGuests)) {
+          for (const g of allGuests) {
+            if (typeof g.notes === 'string' && g.notes.includes(fileId)) {
+              const meta = extractGuestMetadata(g);
+              if (Array.isArray(meta.client_files)) {
+                const filtered = meta.client_files.filter((f) => f.id !== fileId);
+                const updatedNotes = injectGuestMetadata(
+                  meta.cleanNotes,
+                  meta.linkedin_status,
+                  meta.linkedin_touches,
+                  meta.pipeline_type,
+                  meta.potential,
+                  meta.raw_data,
+                  meta.yt_classification,
+                  meta.client_status,
+                  meta.client_services,
+                  meta.package_amount,
+                  meta.client_projects,
+                  meta.client_reviews,
+                  meta.mail_body,
+                  filtered
+                );
+                await (adminClient as unknown as SupabaseQueryable)
+                  .from('guests')
+                  .update({ notes: updatedNotes })
+                  .eq('id', g.id);
+                break;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('portal_files delete metadata fallback error:', err);
+      }
+    }
+    return { success: true };
+  } catch (err) {
+    console.error('Error deleting file item:', err);
+    return { success: false, error: 'Failed to delete deliverable file' };
+  }
+}

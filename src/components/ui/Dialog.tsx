@@ -2,7 +2,7 @@
 
 import React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { SFIcon, sfXmark } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
@@ -44,7 +44,7 @@ export const DialogContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 rounded-[var(--extra-small-BorderRadius)] opacity-70 transition-opacity hover:opacity-100 focus:outline-none cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-        <X className="h-4 w-4" />
+        <SFIcon icon={sfXmark} className="h-3.5 w-3.5" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>

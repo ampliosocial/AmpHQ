@@ -2,36 +2,38 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { ClientReviewItem } from '@/types/portal';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faCircleCheck,
-  faCommentDots,
-  faThumbsUp,
-  faPaperPlane,
-  faVideo,
-  faCheck,
-  faPlus,
-  faComment,
-  faTrash,
-  faXmark,
-  faPenToSquare,
-  faImage,
-  faMicrophone,
-  faFilm,
-  faExternalLink,
-} from '@fortawesome/free-solid-svg-icons';
 
 import { usePortalCounts } from '@/context/PortalCountsContext';
 import ReviewModal from './ReviewModal';
 import ConfirmationModal from './ConfirmationModal';
+import {
+  SFIcon,
+  sfCheckmark,
+  sfCheckmarkCircleFill,
+  sfXmark,
+  sfPlus,
+  sfPencil,
+  sfTrash,
+  sfFilm,
+  sfVideo,
+  sfPhoto,
+  sfMicrophone,
+  sfArrowUpRight,
+  sfTextBubble,
+  sfPaperplane,
+  sfClock,
+  sfPlay,
+} from '@/components/icons';
 
 interface ReviewsPageClientProps {
   initialReviews: ClientReviewItem[];
   companyName: string;
   clientId?: string;
   canManage?: boolean;
+  isClientView?: boolean;
   onAddReview?: (review: Partial<ClientReviewItem>) => Promise<{ success: boolean; review?: ClientReviewItem; error?: string } | void>;
   onEditReview?: (review: Partial<ClientReviewItem>) => Promise<{ success: boolean; review?: ClientReviewItem; error?: string } | void>;
   onDeleteReview?: (reviewId: string) => Promise<{ success: boolean; error?: string } | void>;
@@ -107,10 +109,17 @@ export default function ReviewsPageClient({
   companyName,
   clientId,
   canManage = false,
+  isClientView,
   onAddReview,
   onEditReview,
   onDeleteReview,
 }: ReviewsPageClientProps) {
+  const pathname = usePathname();
+  // Client portal view allows approving cut.
+  // Internal admin team (!isClientView, canManage, or accessed from /clients/*) cannot approve files.
+  const isAdminView = canManage || isClientView === false || (pathname ? pathname.startsWith('/clients') : false);
+  const allowClientApproval = !isAdminView && isClientView === true;
+
   const [reviews, setReviews] = useState<ClientReviewItem[]>(initialReviews);
   const [selectedReviewId, setSelectedReviewId] = useState<string>(reviews[0]?.id || '');
   const [activeLinkIndex, setActiveLinkIndex] = useState<number>(0);
@@ -148,9 +157,10 @@ export default function ReviewsPageClient({
     if (onDeleteReview) {
       await onDeleteReview(reviewId);
     }
-    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    const remaining = reviews.filter((r) => r.id !== reviewId);
+    setReviews(remaining);
+    setPendingReviewsCount(remaining.filter((r) => r.status === 'pending_review').length);
     if (selectedReviewId === reviewId) {
-      const remaining = reviews.filter((r) => r.id !== reviewId);
       setSelectedReviewId(remaining[0]?.id || '');
       setActiveLinkIndex(0);
     }
@@ -166,9 +176,9 @@ export default function ReviewsPageClient({
         ? res.review
         : ({ ...editingReview, ...data } as ClientReviewItem);
 
-      setReviews((prev) =>
-        prev.map((r) => (r.id === editingReview.id ? updatedReview : r))
-      );
+      const nextReviews = reviews.map((r) => (r.id === editingReview.id ? updatedReview : r));
+      setReviews(nextReviews);
+      setPendingReviewsCount(nextReviews.filter((r) => r.status === 'pending_review').length);
       setActionSuccess('Review cut updated.');
     } else if (onAddReview) {
       const res = await onAddReview(data);
@@ -187,7 +197,9 @@ export default function ReviewsPageClient({
             deliverableLinks: data.deliverableLinks || [],
             feedbackNotes: [],
           };
-      setReviews((prev) => [newReview, ...prev.filter((r) => r.id !== newReview.id)]);
+      const nextReviews = [newReview, ...reviews.filter((r) => r.id !== newReview.id)];
+      setReviews(nextReviews);
+      setPendingReviewsCount(nextReviews.filter((r) => r.status === 'pending_review').length);
       setSelectedReviewId(newReview.id);
       setActiveLinkIndex(0);
       setActionSuccess('New review cut added.');
@@ -202,20 +214,14 @@ export default function ReviewsPageClient({
     const wasApproved = targetItem?.status === 'approved';
     const nextStatus: ClientReviewItem['status'] = wasApproved ? 'pending_review' : 'approved';
 
-    setReviews((prev) => {
-      const updated = prev.map((item) => {
-        if (item.id === id) {
-          return { ...item, status: nextStatus };
-        }
-        return item;
-      });
-
-      // Sync portal nav count
-      const pendingCount = updated.filter((r) => r.status === 'pending_review').length;
-      setPendingReviewsCount(pendingCount);
-
-      return updated;
+    const updated = reviews.map((item) => {
+      if (item.id === id) {
+        return { ...item, status: nextStatus };
+      }
+      return item;
     });
+    setReviews(updated);
+    setPendingReviewsCount(updated.filter((r) => r.status === 'pending_review').length);
 
     try {
       const { updateReviewStatusAction } = await import('@/actions/portal');
@@ -324,7 +330,7 @@ export default function ReviewsPageClient({
             className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-2xl backdrop-blur-md transition-all duration-300"
           >
             <div className="w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
-              <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfCheckmarkCircleFill} className="w-4 h-4" />
             </div>
             <span className="text-xs font-semibold leading-snug">{actionSuccess}</span>
             <button
@@ -333,7 +339,7 @@ export default function ReviewsPageClient({
               className="ml-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-md transition-colors cursor-pointer"
               title="Dismiss"
             >
-              <FontAwesomeIcon icon={faXmark} className="w-3 h-3" />
+              <SFIcon icon={sfXmark} className="w-3.5 h-3.5" />
             </button>
           </div>,
           document.body
@@ -350,7 +356,7 @@ export default function ReviewsPageClient({
                 onClick={handleOpenAdd}
                 className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
               >
-                <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfPlus} className="w-3 h-3" />
                 <span>Add New</span>
               </button>
             )}
@@ -404,7 +410,7 @@ export default function ReviewsPageClient({
                             className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                             title="Edit Item"
                           >
-                            <FontAwesomeIcon icon={faPenToSquare} className="w-2.5 h-2.5" />
+                            <SFIcon icon={sfPencil} className="w-3 h-3" />
                           </button>
                           <button
                             type="button"
@@ -412,7 +418,7 @@ export default function ReviewsPageClient({
                             className="p-1 rounded text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
                             title="Delete Item"
                           >
-                            <FontAwesomeIcon icon={faTrash} className="w-2.5 h-2.5" />
+                            <SFIcon icon={sfTrash} className="w-3 h-3" />
                           </button>
                         </div>
                       )}
@@ -460,16 +466,7 @@ export default function ReviewsPageClient({
             }
           };
 
-          const getTypeIcon = (type: string) => {
-            switch (type) {
-              case 'podcast': return faMicrophone;
-              case 'long_form': return faFilm;
-              case 'short_form': return faVideo;
-              case 'thumbnail': return faImage;
-              default: return faVideo;
-            }
-          };
-
+          
           return (
             <div className="lg:col-span-8 space-y-4">
               {/* Main Media Preview Frame */}
@@ -515,7 +512,7 @@ export default function ReviewsPageClient({
                   )
                 ) : (
                   <div className="text-white text-center p-6 space-y-2">
-                    <FontAwesomeIcon icon={faVideo} className="w-10 h-10 text-[var(--color-primary)] mx-auto mb-1" />
+                    <SFIcon icon={sfPlay} className="w-10 h-10 mx-auto text-white/40" />
                     <p className="text-xs font-semibold">{activeReview.title}</p>
                     <p className="text-[11px] text-white/50">No preview URL provided</p>
                   </div>
@@ -534,7 +531,7 @@ export default function ReviewsPageClient({
                         className="text-[11px] text-[var(--color-primary)] hover:underline flex items-center gap-1 font-semibold"
                       >
                         <span>Open Original Link</span>
-                        <FontAwesomeIcon icon={faExternalLink} className="w-2.5 h-2.5" />
+                        <SFIcon icon={sfArrowUpRight} className="w-3 h-3" />
                       </a>
                     </div>
                   )}
@@ -572,12 +569,12 @@ export default function ReviewsPageClient({
                             ) : itemEmbed.embedUrl && itemEmbed.isDrive ? (
                               // Drive file preview fallback icon with drive badge
                               <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-neutral-800 to-neutral-950 text-white/70">
-                                <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-5 h-5 text-[var(--color-primary)] mb-1" />
+                                <SFIcon icon={sfFilm} className="w-5 h-5 mb-1" />
                                 <span className="text-[9px] uppercase tracking-wider text-white/50 font-bold">Drive File</span>
                               </div>
                             ) : (
                               <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-neutral-800 to-neutral-950 text-white/70">
-                                <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-5 h-5 text-white/40 mb-1" />
+                                <SFIcon icon={sfVideo} className="w-5 h-5 mb-1" />
                                 <span className="text-[9px] uppercase tracking-wider text-white/40 font-bold">Preview</span>
                               </div>
                             )}
@@ -585,7 +582,7 @@ export default function ReviewsPageClient({
                             {/* Active check indicator badge on top right */}
                             {isItemActive && (
                               <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center shadow-xs">
-                                <FontAwesomeIcon icon={faCheck} className="w-2.5 h-2.5" />
+                                <SFIcon icon={sfCheckmark} className="w-2.5 h-2.5 stroke-[3]" />
                               </div>
                             )}
                           </div>
@@ -599,7 +596,16 @@ export default function ReviewsPageClient({
                                   : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                               }`}
                             >
-                              <FontAwesomeIcon icon={getTypeIcon(item.type)} className="w-2.5 h-2.5" />
+                              <SFIcon
+                                icon={
+                                  item.type === 'podcast'
+                                    ? sfMicrophone
+                                    : item.type === 'thumbnail'
+                                    ? sfPhoto
+                                    : sfVideo
+                                }
+                                className="w-3 h-3"
+                              />
                               <span>{formatTypeName(item.type)}</span>
                             </span>
                             <span className="text-[10px] text-[var(--text-muted)] font-mono">
@@ -636,32 +642,45 @@ export default function ReviewsPageClient({
                   }`}
                   title={showCommentBox ? 'Close Note Composer' : 'Add Note to this Cut'}
                 >
-                  <FontAwesomeIcon
-                    icon={showCommentBox ? faXmark : faComment}
-                    className={`w-3.5 h-3.5 ${showCommentBox ? 'text-[var(--text-muted)]' : 'text-[var(--color-primary)]'}`}
-                  />
+                  <SFIcon icon={sfTextBubble} className="w-3.5 h-3.5" />
                   <span>{showCommentBox ? 'Close Note' : 'Add Comment'}</span>
                 </button>
 
-                {/* Toggle Approval Button (not permanent one-click) */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleApprove(activeReview.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
-                    activeReview.status === 'approved'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 ring-2 ring-emerald-500/20'
-                      : 'bg-[var(--bg-subtle)] hover:bg-emerald-500/10 text-[var(--text-secondary)] hover:text-emerald-600 border border-[var(--border-subtle)] hover:border-emerald-500/30'
-                  }`}
-                  title="Click to toggle approved or pending status"
-                >
-                  <FontAwesomeIcon
-                    icon={activeReview.status === 'approved' ? faCircleCheck : faThumbsUp}
-                    className="w-3.5 h-3.5"
-                  />
-                  <span>
-                    {activeReview.status === 'approved' ? 'Approved (Click to Revoke)' : 'Approve Cut'}
-                  </span>
-                </button>
+                {/* Toggle Approval Button for Client Portal; Read-only Status Badge for Admin Portal */}
+                {allowClientApproval ? (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleApprove(activeReview.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
+                      activeReview.status === 'approved'
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 ring-2 ring-emerald-500/20'
+                        : 'bg-[var(--bg-subtle)] hover:bg-emerald-500/10 text-[var(--text-secondary)] hover:text-emerald-600 border border-[var(--border-subtle)] hover:border-emerald-500/30'
+                    }`}
+                    title="Click to toggle approved or pending status"
+                  >
+                    <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" />
+                    <span>
+                      {activeReview.status === 'approved' ? 'Approved (Click to Revoke)' : 'Approve Cut'}
+                    </span>
+                  </button>
+                ) : (
+                  <div
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border select-none ${
+                      activeReview.status === 'approved'
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                    }`}
+                    title={activeReview.status === 'approved' ? 'Approved by client' : 'Pending client approval'}
+                  >
+                    <SFIcon
+                      icon={activeReview.status === 'approved' ? sfCheckmarkCircleFill : sfClock}
+                      className="w-3.5 h-3.5"
+                    />
+                    <span>
+                      {activeReview.status === 'approved' ? 'Approved by Client' : 'Pending Client Review'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -670,7 +689,7 @@ export default function ReviewsPageClient({
               <div className="p-4 rounded-xl border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/[0.04] space-y-3 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <FontAwesomeIcon icon={faCommentDots} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                    <SFIcon icon={sfTextBubble} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                     Add Client Feedback / Revision Note:
                   </span>
                   <span className="text-[10px] text-[var(--text-muted)]">
@@ -703,7 +722,7 @@ export default function ReviewsPageClient({
                           className="p-2 rounded-xl text-xs text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
                           title="Remove item"
                         >
-                          <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />
+                          <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -717,7 +736,7 @@ export default function ReviewsPageClient({
                     onClick={handleAddMoreCommentRow}
                     className="px-3 py-1.5 rounded-xl text-xs font-bold text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 transition-all flex items-center gap-1.5 cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5" />
+                    <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                     <span>Add More</span>
                   </button>
 
@@ -734,7 +753,7 @@ export default function ReviewsPageClient({
                       onClick={() => handleAddComment(activeReview.id)}
                       className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all shrink-0 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                     >
-                      <FontAwesomeIcon icon={faPaperPlane} className="w-3 h-3" />
+                      <SFIcon icon={sfPaperplane} className="w-3.5 h-3.5" />
                       <span>Submit Notes ({commentRows.filter((r) => r.text.trim().length > 0).length || 1})</span>
                     </button>
                   </div>
@@ -746,7 +765,7 @@ export default function ReviewsPageClient({
             <div className="p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-xs uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faCommentDots} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                  <SFIcon icon={sfClock} className="w-3.5 h-3.5" />
                   Feedback Log & Revision History
                 </h4>
               </div>

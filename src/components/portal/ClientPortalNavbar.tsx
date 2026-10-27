@@ -3,15 +3,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/actions/auth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faBell,
-  faRightFromBracket,
-  faUser,
-  faBars,
-  faArrowLeft,
-} from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
+import {
+  SFIcon,
+  sfLine3Horizontal,
+  sfArrowLeft,
+  sfBell,
+  sfPerson,
+  sfArrowRightToLine,
+} from '@/components/icons';
 
 interface ClientPortalNavbarProps {
   companyName: string;
@@ -87,16 +87,15 @@ export default function ClientPortalNavbar({
     boxShadow: 'none',
     color: 'var(--text-secondary)',
     cursor: 'pointer',
-    transition: 'all 0.15s ease',
+    transition: 'transform 100ms ease-out, background-color 0.15s ease',
+    WebkitTapHighlightColor: 'transparent',
   };
 
   return (
     <header
-      className="w-full flex-none flex items-center justify-between border-b transition-colors z-20"
+      className="w-full flex-none flex items-center justify-between border-b transition-colors z-20 apple-glass-chrome sticky top-0"
       style={{
         height: '48px',
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
         color: 'var(--text-primary)',
         paddingLeft: 'var(--spacing-2)',
         paddingRight: 'var(--spacing-2)',
@@ -110,18 +109,14 @@ export default function ClientPortalNavbar({
             onClick={onOpenMobileSidebar}
             className="md:hidden p-1.5 rounded-[var(--small-BorderRadius)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer flex items-center justify-center"
             title="Open Menu"
-          >
-            <FontAwesomeIcon icon={faBars} className="w-3.5 h-3.5" />
-          </button>
+          ><SFIcon icon={sfLine3Horizontal} className="w-3.5 h-3.5" /></button>
         )}
         {backHref && (
           <Link
             href={backHref}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer mr-1"
             title={backLabel || 'Back to Clients'}
-          >
-            <FontAwesomeIcon icon={faArrowLeft} className="w-3 h-3 text-[var(--text-muted)]" />
-            <span className="hidden sm:inline">{backLabel || 'Clients'}</span>
+          ><SFIcon icon={sfArrowLeft} className="w-3 h-3 text-[var(--text-muted)]" /><span className="hidden sm:inline">{backLabel || 'Clients'}</span>
           </Link>
         )}
         <h1 className="heading-bold-16 text-[var(--text-primary)]">
@@ -136,9 +131,7 @@ export default function ClientPortalNavbar({
           type="button"
           className="relative w-8 h-8 rounded-[var(--small-BorderRadius)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
           title="Notifications"
-        >
-          <FontAwesomeIcon icon={faBell} className="w-3.5 h-3.5" />
-          <span
+        ><SFIcon icon={sfBell} className="w-3.5 h-3.5" /><span
             className="absolute rounded-full"
             style={{
               top: '6px',
@@ -170,29 +163,26 @@ export default function ClientPortalNavbar({
             }}
             className="hover:text-[var(--text-primary)] cursor-pointer"
             title={`Profile (${clientName})`}
-          >
-            <FontAwesomeIcon icon={faUser} className="w-3.5 h-3.5" />
-          </button>
+          ><SFIcon icon={sfPerson} className="w-3.5 h-3.5" /></button>
 
           {/* Profile Dropdown Menu Card (with invisible hover bridge) */}
           {profileOpen && (
-            <div className="absolute right-0 top-full pt-1 z-50">
+            <div className="absolute right-0 top-full pt-1.5 z-50">
               <div
-                className="border animate-in fade-in zoom-in-95 duration-100 shadow-md"
+                className="material border animate-in fade-in zoom-in-95 duration-150 shadow-lg"
                 style={{
                   width: '14rem',
-                  backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  borderRadius: 'var(--medium-BorderRadius)',
+                  borderRadius: 'var(--radius-md, 12px)',
                   padding: 'var(--spacing-0_5)',
+                  boxShadow: 'var(--shadow-md)',
                 }}
               >
                 {/* Display Name, Company & Email Header */}
                 <div
-                  className="border-b flex flex-col gap-0.5"
+                  className="hairline-b flex flex-col gap-0.5"
                   style={{
                     padding: 'var(--spacing-1_5) var(--spacing-2)',
-                    borderColor: 'var(--border-subtle)',
                   }}
                 >
                   <p
@@ -239,9 +229,7 @@ export default function ClientPortalNavbar({
                       onMouseLeave={(e) => {
                         e.currentTarget.style.backgroundColor = 'transparent';
                       }}
-                    >
-                      <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5 h-3.5" />
-                      <span>Log out</span>
+                    ><SFIcon icon={sfArrowRightToLine} className="w-3.5 h-3.5" /><span>Log out</span>
                     </button>
                   </form>
                 </div>

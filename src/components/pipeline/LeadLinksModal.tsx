@@ -1,14 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faXmark,
-  faLink,
-  faCheck,
-  faArrowUpRightFromSquare,
-} from '@fortawesome/free-solid-svg-icons';
 import { sanitizeUrlValue } from '@/lib/constants';
+import { SFIcon, sfLink, sfXmark, sfArrowUpRight } from '@/components/icons';
 
 interface LeadLinksModalProps {
   isOpen: boolean;
@@ -83,7 +77,7 @@ export default function LeadLinksModal({
                 color: 'var(--color-primary)',
               }}
             >
-              <FontAwesomeIcon icon={faLink} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfLink} className="w-4 h-4" />
             </div>
             <div>
               <h3
@@ -112,7 +106,7 @@ export default function LeadLinksModal({
             className="p-1 rounded hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
           >
-            <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
@@ -170,7 +164,7 @@ export default function LeadLinksModal({
                 className="flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] hover:underline flex-shrink-0"
               >
                 <span>Open</span>
-                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfArrowUpRight} className="w-3 h-3" />
               </a>
             </div>
           )}
@@ -200,7 +194,7 @@ export default function LeadLinksModal({
                   <span>Saving...</span>
                 ) : (
                   <>
-                    <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+                    
                     <span>Save Link</span>
                   </>
                 )}

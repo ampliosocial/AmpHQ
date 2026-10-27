@@ -1,24 +1,25 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faXmark,
-  faLayerGroup,
-  faPen,
-  faCalendarDay,
-  faUser,
-  faHashtag,
-  faUsers,
-  faTrashCan,
-  faCheck,
-  faUserPlus,
-  faLock,
-  faChevronDown,
-  faChevronUp,
-} from '@fortawesome/free-solid-svg-icons';
 import { LeadSet } from '@/types/crm';
 import { getAgencyEditorsAction, getCurrentUserProfileAction } from '@/actions/guests';
+import {
+  SFIcon,
+  sfFolder,
+  sfXmark,
+  sfPencil,
+  sfPerson,
+  sfPersonBadgePlus,
+  sfChevronDown,
+  sfLock,
+  sfNumber,
+  sfFolderFill,
+  sfCalendar,
+  sfClock,
+  sfTrash,
+  sfCheckmark,
+  sfExclamationmarkWarninglightFill,
+} from '@/components/icons';
 
 interface SetDetailsModalProps {
   isOpen: boolean;
@@ -206,7 +207,7 @@ export default function SetDetailsModal({
               className="w-8 h-8 rounded-full flex items-center justify-center"
               style={{ backgroundColor: 'var(--color-primary-subtle)', color: 'var(--color-primary)' }}
             >
-              <FontAwesomeIcon icon={faLayerGroup} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfFolder} className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -222,14 +223,14 @@ export default function SetDetailsModal({
             onClick={onClose}
             className="p-1.5 rounded-md hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
         {/* Access Warning banner if View-Only */}
         {!hasAccess && (
           <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-amber-500 text-xs flex items-center gap-2">
-            <FontAwesomeIcon icon={faLock} className="w-3 h-3" />
+            <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-3.5 h-3.5 text-amber-500" />
             <span>View Only • You do not have permission to edit or delete this set.</span>
           </div>
         )}
@@ -249,7 +250,7 @@ export default function SetDetailsModal({
                   className="text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                   style={{ color: 'var(--color-primary)' }}
                 >
-                  <FontAwesomeIcon icon={faPen} className="w-2.5 h-2.5" />
+                  <SFIcon icon={sfPencil} className="w-3 h-3" />
                   <span>Rename</span>
                 </button>
               )}
@@ -309,7 +310,7 @@ export default function SetDetailsModal({
                   color: 'var(--text-secondary)',
                 }}
               >
-                <FontAwesomeIcon icon={faUser} className="w-3 h-3 text-[var(--text-muted)]" />
+                <SFIcon icon={sfPerson} className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <span className="font-medium text-[var(--text-primary)]">
                   {set.creator_name || 'Admin / Unspecified'}
                 </span>
@@ -333,12 +334,9 @@ export default function SetDetailsModal({
                     backgroundColor: 'var(--color-primary-subtle)',
                   }}
                 >
-                  <FontAwesomeIcon icon={faUserPlus} className="w-3 h-3" />
+                  <SFIcon icon={sfPersonBadgePlus} className="w-3.5 h-3.5" />
                   <span>Give Access</span>
-                  <FontAwesomeIcon
-                    icon={isAccessDropdownOpen ? faChevronUp : faChevronDown}
-                    className="w-2.5 h-2.5 ml-0.5"
-                  />
+                  <SFIcon icon={sfChevronDown} className="w-3 h-3" />
                 </button>
               </div>
 
@@ -353,7 +351,7 @@ export default function SetDetailsModal({
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <FontAwesomeIcon icon={faUsers} className="w-3 h-3 text-[var(--text-muted)]" />
+                    
                     <span className="text-[11px]">
                       {allowedUserIds.length === 0
                         ? 'Owner only (Private)'
@@ -473,7 +471,7 @@ export default function SetDetailsModal({
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <FontAwesomeIcon icon={faUsers} className="w-3 h-3 text-[var(--text-muted)]" />
+                    <SFIcon icon={sfLock} className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                     <span className="text-[11px]">
                       {allowedUserIds.length === 0
                         ? 'Owner only'
@@ -527,7 +525,7 @@ export default function SetDetailsModal({
           >
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faHashtag} className="w-3 h-3" />
+                <SFIcon icon={sfNumber} className="w-3.5 h-3.5" />
                 <span>Set Number</span>
               </span>
               <span className="font-bold text-[var(--text-primary)]">#{set.set_number}</span>
@@ -535,7 +533,7 @@ export default function SetDetailsModal({
 
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faUsers} className="w-3 h-3" />
+                <SFIcon icon={sfFolderFill} className="w-3.5 h-3.5" />
                 <span>Total Leads</span>
               </span>
               <span className="font-bold px-2 py-0.5 rounded bg-[var(--color-primary-subtle)] text-[var(--color-primary)]">
@@ -545,7 +543,7 @@ export default function SetDetailsModal({
 
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faCalendarDay} className="w-3 h-3" />
+                <SFIcon icon={sfCalendar} className="w-3.5 h-3.5" />
                 <span>Date Created</span>
               </span>
               <span className="font-medium text-[var(--text-primary)]">{formattedCreatedDate}</span>
@@ -554,7 +552,7 @@ export default function SetDetailsModal({
             {formattedUpdatedDate && (
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                  <FontAwesomeIcon icon={faCalendarDay} className="w-3 h-3" />
+                  <SFIcon icon={sfClock} className="w-3.5 h-3.5" />
                   <span>Last Modified</span>
                 </span>
                 <span className="font-medium text-[var(--text-primary)]">{formattedUpdatedDate}</span>
@@ -581,7 +579,7 @@ export default function SetDetailsModal({
                   backgroundColor: 'var(--bg-app)',
                 }}
               >
-                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} />
+                <SFIcon icon={sfTrash} className="w-3.5 h-3.5 text-rose-500" />
                 <span>Delete Set</span>
               </button>
             ) : (
@@ -608,7 +606,7 @@ export default function SetDetailsModal({
                     className="flex items-center gap-1 px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
                     style={{ backgroundColor: 'var(--color-primary)' }}
                   >
-                    <FontAwesomeIcon icon={faCheck} className="w-3 h-3" />
+                    <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" />
                     <span>{loading ? 'Saving...' : 'Save Changes'}</span>
                   </button>
                 </>

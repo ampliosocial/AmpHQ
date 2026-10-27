@@ -115,6 +115,13 @@ export interface ClientFileItem {
   fileType: 'video' | 'audio' | 'image' | 'archive' | 'pdf' | 'doc';
   downloadUrl?: string;
   fileUrl?: string;
+  deliverables?: {
+    id: string;
+    type: 'podcast' | 'long_form' | 'short_form' | 'thumbnail' | string;
+    name?: string;
+    url: string;
+    fileType?: 'video' | 'audio' | 'image' | 'archive' | 'pdf' | 'doc';
+  }[];
 }
 
 export interface ClientMessage {

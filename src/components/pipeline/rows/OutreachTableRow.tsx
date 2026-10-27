@@ -11,18 +11,19 @@ import {
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import CustomDropdown from '../CustomDropdown';
 import TouchesTracker from '../TouchesTracker';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCopy,
-  faCheck,
-  faPlus,
-  faGlobe,
-  faLink,
-  faArrowUpRightFromSquare,
-  faNoteSticky,
-  faTrashCan,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfDocOnDoc,
+  sfCheckmark,
+  sfPlus,
+  sfPencil,
+  sfTrash,
+  sfLink,
+  sfArrowUpRight,
+  sfPersonCropCircle,
+} from '@/components/icons';
 
 interface OutreachTableRowProps {
   guest: Guest;
@@ -217,10 +218,7 @@ function OutreachTableRowComponent({
               className="p-0.5 sm:p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer flex-none"
               title={copiedEmail ? 'Copied!' : 'Copy email'}
             >
-              <FontAwesomeIcon
-                icon={copiedEmail ? faCheck : faCopy}
-                className={`w-2.5 h-2.5 ${copiedEmail ? 'text-[var(--color-primary)]' : ''}`}
-              />
+              <SFIcon icon={copiedEmail ? sfCheckmark : sfDocOnDoc} className="w-3 h-3" />
             </button>
           )}
 
@@ -235,7 +233,7 @@ function OutreachTableRowComponent({
               className="p-0.5 sm:p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-subtle)] transition-colors cursor-pointer flex-none"
               title="Manage multiple emails"
             >
-              <FontAwesomeIcon icon={faPlus} className="w-2 h-2" />
+              <SFIcon icon={sfPlus} className="w-3 h-3" />
             </button>
           )}
         </div>
@@ -254,7 +252,7 @@ function OutreachTableRowComponent({
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
                 style={{ color: BRAND_COLORS.youtube }}
               >
-                <FontAwesomeIcon icon={faYoutube} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                <SFIcon icon={sfPlayFill} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
             ) : null}
           </div>
@@ -269,7 +267,7 @@ function OutreachTableRowComponent({
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
                 style={{ color: BRAND_COLORS.linkedin }}
               >
-                <FontAwesomeIcon icon={faLinkedin} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                <SFIcon icon={sfPersonCropCircle} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
             ) : null}
           </div>
@@ -283,7 +281,7 @@ function OutreachTableRowComponent({
                 title="Website"
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
               >
-                <FontAwesomeIcon icon={faGlobe} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5" />
+                <SFIcon icon={sfGlobe} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
             ) : null}
           </div>
@@ -386,7 +384,7 @@ function OutreachTableRowComponent({
               }}
               title={displayNotes ? displayNotes : isReadOnlyEditorTable ? 'No notes' : 'Click to add notes'}
             >
-              <FontAwesomeIcon icon={faNoteSticky} style={{ width: '10px', height: '10px' }} />
+              <SFIcon icon={sfPencil} className="w-2.5 h-2.5" />
               <span>{displayNotes ? 'View' : isReadOnlyEditorTable ? 'None' : 'Add'}</span>
             </button>
           );
@@ -409,7 +407,7 @@ function OutreachTableRowComponent({
               }}
               title={guest.episode_link?.trim() ? guest.episode_link : isReadOnlyEditorTable ? 'No link provided' : 'Click to add Drive/Delivery link'}
             >
-              <FontAwesomeIcon icon={faLink} style={{ width: '10px', height: '10px' }} />
+              <SFIcon icon={sfLink} className="w-2.5 h-2.5" />
               <span>
                 {guest.episode_link?.trim()
                   ? 'Drive Link'
@@ -427,7 +425,7 @@ function OutreachTableRowComponent({
                 title="Open Drive/Deliverable Link in new tab"
                 onClick={(e) => e.stopPropagation()}
               >
-                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-2.5 h-2.5" />
+                <SFIcon icon={sfArrowUpRight} className="w-3 h-3" />
               </a>
             )}
           </div>
@@ -448,7 +446,7 @@ function OutreachTableRowComponent({
             }`}
             title={canManageLeads ? 'Delete Lead' : 'Delete disabled (View Only)'}
           >
-            <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+            <SFIcon icon={sfTrash} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </button>
         </td>
       )}

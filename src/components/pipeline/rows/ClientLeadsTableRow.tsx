@@ -5,17 +5,18 @@ import Link from 'next/link';
 import { Guest } from '@/types/crm';
 import { CLIENT_STATUSES, sanitizeUrlValue, BRAND_COLORS } from '@/lib/constants';
 import CustomDropdown from '../CustomDropdown';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faGlobe,
-  faTrashCan,
-  faCopy,
-  faCheck,
-  faPenToSquare,
-  faGear,
-  faArrowUpRightFromSquare,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfPersonCropCircle,
+  sfDocOnDoc,
+  sfCheckmark,
+  sfArrowUpRight,
+  sfKey,
+  sfPencil,
+  sfTrash,
+} from '@/components/icons';
 
 interface ClientLeadsTableRowProps {
   guest: Guest;
@@ -163,11 +164,11 @@ export function ClientLeadsTableRow({
                 style={{ color: BRAND_COLORS.youtube }}
                 title={ytUrl}
               >
-                <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
               </a>
             ) : (
               <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
               </div>
             )}
 
@@ -180,11 +181,11 @@ export function ClientLeadsTableRow({
                 style={{ color: BRAND_COLORS.linkedin }}
                 title={liUrl}
               >
-                <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
               </a>
             ) : (
               <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
               </div>
             )}
 
@@ -196,11 +197,11 @@ export function ClientLeadsTableRow({
                 className="w-5 h-5 rounded flex items-center justify-center hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
                 title={webUrl}
               >
-                <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
               </a>
             ) : (
               <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-                <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
               </div>
             )}
           </div>
@@ -223,7 +224,7 @@ export function ClientLeadsTableRow({
                   className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors opacity-0 group-hover:opacity-100 cursor-pointer flex-none"
                   title="Copy email"
                 >
-                  <FontAwesomeIcon icon={copiedEmail ? faCheck : faCopy} className={`w-2.5 h-2.5 ${copiedEmail ? 'text-emerald-500' : ''}`} />
+                  <SFIcon icon={copiedEmail ? sfCheckmark : sfDocOnDoc} className="w-3 h-3 text-[var(--text-secondary)]" />
                 </button>
               </div>
             ) : (
@@ -294,7 +295,7 @@ export function ClientLeadsTableRow({
                   className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors opacity-0 group-hover:opacity-100 cursor-pointer flex-none"
                   title="Copy email"
                 >
-                  <FontAwesomeIcon icon={copiedEmail ? faCheck : faCopy} className={`w-2.5 h-2.5 ${copiedEmail ? 'text-emerald-500' : ''}`} />
+                  <SFIcon icon={copiedEmail ? sfCheckmark : sfDocOnDoc} className="w-3 h-3 text-[var(--text-secondary)]" />
                 </button>
               </div>
             ) : (
@@ -379,7 +380,7 @@ export function ClientLeadsTableRow({
                 className="p-1.5 rounded hover:bg-[var(--color-primary)]/10 text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                 title="Open Client Management Portal"
               >
-                <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfArrowUpRight} className="w-3.5 h-3.5" />
               </Link>
             )}
             {onManageCredentials && (
@@ -389,7 +390,7 @@ export function ClientLeadsTableRow({
                 className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                 title="Client Portal Credentials"
               >
-                <FontAwesomeIcon icon={faGear} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfKey} className="w-3.5 h-3.5" />
               </button>
             )}
             {onEditLead && (
@@ -399,7 +400,7 @@ export function ClientLeadsTableRow({
                 className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                 title="Edit client lead"
               >
-                <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
               </button>
             )}
             <button
@@ -408,7 +409,7 @@ export function ClientLeadsTableRow({
               className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
               title="Delete client lead"
             >
-              <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
             </button>
           </div>
         )}

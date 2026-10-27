@@ -63,14 +63,7 @@ export default function DashboardClientLayout({
           } pl-0 p-3`}
       >
         {/* Floating Operational Stage Container (Fixed Outer Shell) */}
-        <div
-          className="flex-1 flex flex-col min-h-0 w-full overflow-hidden border"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-            borderRadius: 'var(--radius-xl)',
-          }}
-        >
+        <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] rounded-[var(--radius-card,20px)] shadow-sm transition-colors">
           {/* Pinned Navbar at the Top of Operational Container */}
           <DashboardNavbar
             username={username}

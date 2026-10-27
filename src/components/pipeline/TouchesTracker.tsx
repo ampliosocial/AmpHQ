@@ -2,14 +2,16 @@
 
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
-import { faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import {
   BRAND_COLORS,
   EMAIL_SEQUENCE_STEPS,
   LINKEDIN_SEQUENCE_STEPS,
 } from '@/lib/constants';
+import {
+  SFIcon,
+  sfEnvelope,
+  sfPaperplane,
+} from '@/components/icons';
 
 interface TouchesTrackerProps {
   touches: string[];
@@ -157,7 +159,7 @@ export default function TouchesTracker({
           title="Email Outreach Follow-ups"
           style={{ color: BRAND_COLORS.googleMail }}
         >
-          <FontAwesomeIcon icon={faEnvelope} className="w-2.5 h-2.5" />
+          <SFIcon icon={sfEnvelope} className="w-3 h-3" />
         </div>
 
         {/* 5 Email Touch Buttons */}
@@ -209,7 +211,7 @@ export default function TouchesTracker({
           title="LinkedIn Outreach Follow-ups"
           style={{ color: BRAND_COLORS.linkedin }}
         >
-          <FontAwesomeIcon icon={faLinkedin} className="w-2.5 h-2.5" />
+          <SFIcon icon={sfPaperplane} className="w-3 h-3" />
         </div>
 
         {/* 3 LinkedIn Touch Buttons */}

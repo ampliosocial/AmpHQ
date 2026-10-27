@@ -3,18 +3,20 @@
 import React, { useState } from 'react';
 import { Guest } from '@/types/crm';
 import { BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faCopy,
-  faCheck,
-  faGlobe,
-  faEnvelope,
-  faPenToSquare,
-  faTrashCan,
-  faNoteSticky,
-} from '@fortawesome/free-solid-svg-icons';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
 import dynamic from 'next/dynamic';
+import {
+  SFIcon,
+  sfPlayFill,
+  sfGlobe,
+  sfEnvelope,
+  sfDocOnDoc,
+  sfCheckmark,
+  sfPencil,
+  sfTrash,
+  sfNoteText,
+  sfPlus,
+  sfPersonCropCircle,
+} from '@/components/icons';
 
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
 
@@ -59,9 +61,7 @@ function PeopleTableRowComponent({
     return clean.startsWith('http://') || clean.startsWith('https://') ? clean : `https://${clean}`;
   };
 
-  const ytUrl = getSafeUrl(guest.youtube);
   const liUrl = getSafeUrl(guest.linkedin);
-  const webUrl = getSafeUrl(guest.website);
 
   // Company Socials (derived from the company record / companyGroup)
   const compYtUrl = getSafeUrl(companyGroup?.youtube);
@@ -129,11 +129,11 @@ function PeopleTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.youtube }}
             >
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -147,11 +147,11 @@ function PeopleTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.linkedin }}
             >
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -164,11 +164,11 @@ function PeopleTableRowComponent({
               title="Company Website"
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
             >
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faGlobe} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -223,11 +223,11 @@ function PeopleTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.linkedin }}
             >
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
             </div>
           )}
 
@@ -250,20 +250,11 @@ function PeopleTableRowComponent({
                 title="Click to copy email"
               >
                 {copiedEmail ? (
-                  <FontAwesomeIcon
-                    icon={faCheck}
-                    className="w-3.5 h-3.5 text-emerald-500 animate-in zoom-in-75 duration-75"
-                  />
+                  <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5 text-emerald-500" />
                 ) : isEmailHovered ? (
-                  <FontAwesomeIcon
-                    icon={faCopy}
-                    className="w-3.5 h-3.5 text-emerald-500"
-                  />
+                  <SFIcon icon={sfDocOnDoc} className="w-3.5 h-3.5" />
                 ) : (
-                  <FontAwesomeIcon
-                    icon={faEnvelope}
-                    className="w-3.5 h-3.5 text-[var(--text-secondary)]"
-                  />
+                  <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
                 )}
               </button>
 
@@ -285,7 +276,7 @@ function PeopleTableRowComponent({
                     </span>
                     {copiedEmail && (
                       <span className="text-[10px] font-semibold text-emerald-500 flex items-center gap-1">
-                        <FontAwesomeIcon icon={faCheck} className="w-2.5 h-2.5" />
+                        <SFIcon icon={sfCheckmark} className="w-3 h-3 text-emerald-500" />
                         Copied!
                       </span>
                     )}
@@ -324,7 +315,7 @@ function PeopleTableRowComponent({
               className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]"
               title="No email available"
             >
-              <FontAwesomeIcon icon={faEnvelope} className="w-3.5 h-3.5" />
+              <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -364,7 +355,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -406,7 +397,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -448,7 +439,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -490,7 +481,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -532,7 +523,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -574,7 +565,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -616,7 +607,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -658,7 +649,7 @@ function PeopleTableRowComponent({
                   border: val ? 'none' : '1px solid var(--border-subtle)',
                 }}
               >
-                <FontAwesomeIcon icon={faNoteSticky} className="w-2 h-2 opacity-80" />
+                {val ? <SFIcon icon={sfNoteText} className="w-3 h-3" /> : <SFIcon icon={sfPlus} className="w-3 h-3" />}
                 <span>{val ? 'View' : 'Add'}</span>
               </span>
             </div>
@@ -677,7 +668,7 @@ function PeopleTableRowComponent({
                 className="p-1.5 rounded hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                 title={`Edit ${guest.name || 'person'}`}
               >
-                <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
               </button>
             )}
             {onDeleteLead && (
@@ -687,7 +678,7 @@ function PeopleTableRowComponent({
                 className="p-1.5 rounded hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer"
                 title={`Delete ${guest.name || 'person'}`}
               >
-                <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
+                <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
               </button>
             )}
           </div>

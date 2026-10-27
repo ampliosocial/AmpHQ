@@ -16,9 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import CustomDropdown from './CustomDropdown';
 import { LeadSet } from '@/types/crm';
-import { UserPlus } from 'lucide-react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faYoutube, faLinkedin } from '@fortawesome/free-brands-svg-icons';
+import { SFIcon, sfPlayFill, sfPersonCropCircle } from '@/components/icons';
 
 interface AddLeadModalProps {
   isOpen: boolean;
@@ -107,7 +105,7 @@ export default function AddLeadModal({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-[var(--radius-md)] flex items-center justify-center bg-[var(--color-primary-subtle)] text-[var(--color-primary)]">
-              <UserPlus className="w-4 h-4" />
+              
             </div>
             <DialogTitle>Add New Lead</DialogTitle>
           </div>
@@ -170,7 +168,7 @@ export default function AddLeadModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                <FontAwesomeIcon icon={faYoutube} className="w-3.5 h-3.5 text-rose-600" />
+                <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5 text-red-500" />
                 <span>YouTube Channel</span>
               </label>
               <Input
@@ -182,7 +180,7 @@ export default function AddLeadModal({
 
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold mb-1 text-[var(--text-secondary)]">
-                <FontAwesomeIcon icon={faLinkedin} className="w-3.5 h-3.5 text-sky-600" />
+                <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5 text-[#0077b5]" />
                 <span>LinkedIn Profile</span>
               </label>
               <Input

@@ -2,18 +2,19 @@
 
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { LeadSet } from '@/types/crm';
-import CustomDropdown, { DropdownOption } from './CustomDropdown';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import CustomDropdown from './CustomDropdown';
 import {
-  faTrashCan,
-  faXmark,
-  faFolderPlus,
-  faGear,
-  faFileExcel,
-  faFileCsv,
-  faPlus,
-  faArrowDown,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfTrash,
+  sfXmark,
+  sfPlus,
+  sfFolderBadgePlus,
+  sfInfoCircle,
+  sfDocumentOnDocument,
+  sfArrowDownToLine,
+  sfTablecells,
+  sfChevronDown,
+} from '@/components/icons';
 
 interface PipelineToolbarProps {
   selectedIds: string[];
@@ -126,7 +127,7 @@ export default function PipelineToolbar({
                 }}
                 title="Delete Selected Leads"
               >
-                <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
+                <SFIcon icon={sfTrash} className="w-3 h-3" />
                 <span>Delete Selected</span>
               </button>
             )}
@@ -142,7 +143,7 @@ export default function PipelineToolbar({
               }}
               title="Deselect all"
             >
-              <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
+              <SFIcon icon={sfXmark} className="w-3 h-3" />
               <span>Deselect</span>
             </button>
           </div>
@@ -171,7 +172,7 @@ export default function PipelineToolbar({
               }}
               title="Create New Set / Group"
             >
-              <FontAwesomeIcon icon={faFolderPlus} className="w-3 h-3 text-[var(--text-muted)]" />
+              <SFIcon icon={sfFolderBadgePlus} className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Set</span>
             </button>
 
@@ -188,7 +189,7 @@ export default function PipelineToolbar({
                 }}
                 title="View Set Details & Settings"
               >
-                <FontAwesomeIcon icon={faGear} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+                <SFIcon icon={sfInfoCircle} className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Set Info</span>
               </button>
             )}
@@ -206,7 +207,7 @@ export default function PipelineToolbar({
                 }}
                 title="Delete this Set"
               >
-                <FontAwesomeIcon icon={faTrashCan} style={{ width: '12px', height: '12px' }} className="text-[var(--text-muted)]" />
+                <SFIcon icon={sfTrash} className="w-3.5 h-3.5 text-rose-500" />
                 <span className="hidden sm:inline">Delete Set</span>
               </button>
             )}
@@ -246,7 +247,7 @@ export default function PipelineToolbar({
                 onClick={onAddSingleLead}
                 className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
               >
-                <FontAwesomeIcon icon={faPlus} className="w-2.5 h-2.5 opacity-70" />
+                <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                 <span>Add Lead</span>
               </button>
             ) : (
@@ -254,9 +255,11 @@ export default function PipelineToolbar({
                 <button
                   type="button"
                   onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-                  className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
+                  className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
                 >
+                  <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                   <span>Add Lead</span>
+                  <SFIcon icon={sfChevronDown} className="w-3 h-3 text-[var(--text-muted)]" />
                 </button>
 
                 {isAddLeadDropdownOpen && (
@@ -273,7 +276,7 @@ export default function PipelineToolbar({
                       className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      <FontAwesomeIcon icon={faPlus} className="w-3 h-3 text-[var(--color-primary)]" />
+                      <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                       <span>Add Single Lead</span>
                     </button>
                     <button
@@ -282,7 +285,7 @@ export default function PipelineToolbar({
                       className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      <FontAwesomeIcon icon={faArrowDown} className="w-3 h-3 text-[var(--color-primary)]" />
+                      <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
                       <span>Bulk Import File</span>
                     </button>
                   </div>
@@ -296,9 +299,10 @@ export default function PipelineToolbar({
           <button
             type="button"
             onClick={() => setIsExportDropdownOpen((prev) => !prev)}
-            className="huly-btn size-sm btn-primary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
+            className="huly-btn size-sm btn-primary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
             title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
           >
+            <SFIcon icon={sfDocumentOnDocument} className="w-3.5 h-3.5" />
             <span>{selectedIds.length > 0 ? `Export (${selectedIds.length})` : 'Export'}</span>
           </button>
 
@@ -321,7 +325,7 @@ export default function PipelineToolbar({
                 className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <FontAwesomeIcon icon={faFileExcel} className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
+                <SFIcon icon={sfTablecells} className="w-3.5 h-3.5" />
                 <span>Excel (.xlsx)</span>
               </button>
 
@@ -331,7 +335,7 @@ export default function PipelineToolbar({
                 className="w-full flex items-center gap-2 px-2.5 py-1.5 font-medium-12 rounded-[var(--small-BorderRadius)] cursor-pointer transition-all hover:bg-[var(--color-primary-subtle)] hover:text-[var(--color-primary)] text-left"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <FontAwesomeIcon icon={faFileCsv} className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
+                <SFIcon icon={sfTablecells} className="w-3.5 h-3.5" />
                 <span>CSV (.csv)</span>
               </button>
             </div>

@@ -4,15 +4,6 @@ import React, { useState, useMemo, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LeadSet, Guest, UserRole } from '@/types/crm';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faTrashCan,
-  faMagnifyingGlass,
-  faPen,
-  faPlus,
-  faArrowUpRightFromSquare,
-  faSpinner,
-} from '@fortawesome/free-solid-svg-icons';
 import dynamic from 'next/dynamic';
 import { deleteLeadSetAction, updateLeadSetAction, createLeadSetAction } from '@/actions/sets';
 import { bulkImportGuestsAction } from '@/actions/leads';
@@ -20,6 +11,14 @@ import { parseLeadFile } from '@/lib/importers/leadFileImporter';
 import { formatDate } from '@/lib/utils';
 import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
 import { useDraggableTable } from '@/hooks/useDraggableTable';
+import {
+  SFIcon,
+  sfMagnifyingglass,
+  sfPlus,
+  sfArrowRight,
+  sfInfoCircle,
+  sfTrash,
+} from '@/components/icons';
 
 const CreateSetModal = dynamic(() => import('@/components/pipeline/CreateSetModal'), { ssr: false });
 const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsModal'), { ssr: false });
@@ -64,16 +63,15 @@ export default function SetLibraryView({
 
   // Auto-scroll and highlight target set if specified
   useEffect(() => {
-    if (highlightedSetId) {
+    if (!highlightedSetId) return;
+    const timer = setTimeout(() => {
       setHighlightedId(highlightedSetId);
-      const timer = setTimeout(() => {
-        const el = document.getElementById(`set-row-${highlightedSetId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 200);
-      return () => clearTimeout(timer);
-    }
+      const el = document.getElementById(`set-row-${highlightedSetId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 50);
+    return () => clearTimeout(timer);
   }, [highlightedSetId]);
 
   const handleOpenSet = (e: React.MouseEvent, setId: string) => {
@@ -340,7 +338,7 @@ export default function SetLibraryView({
               borderColor: 'var(--border-subtle)',
             }}
           >
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="w-3 h-3 mr-1.5 text-[var(--text-muted)]" />
+            <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-muted)] mr-2 flex-none" />
             <input
               type="text"
               value={searchQuery}
@@ -359,7 +357,7 @@ export default function SetLibraryView({
             onClick={() => setIsCreateModalOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all shadow-sm flex-none bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] active:scale-95"
           >
-            <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
+            <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
             <span>New Set</span>
           </button>
         </div>
@@ -544,14 +542,7 @@ export default function SetLibraryView({
                             title="Open Set in Table"
                           >
                             <span>{openingSetId === set.id ? 'Opening...' : 'Open'}</span>
-                            <FontAwesomeIcon
-                              icon={openingSetId === set.id ? faSpinner : faArrowUpRightFromSquare}
-                              className={`w-2.5 h-2.5 transition-transform ${
-                                openingSetId === set.id
-                                  ? 'animate-spin'
-                                  : 'group-hover:translate-x-0.5 group-hover:-translate-y-0.5'
-                              }`}
-                            />
+                            <SFIcon icon={sfArrowRight} className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                           </Link>
 
                           {/* Info / Edit Set Modal Trigger */}
@@ -561,7 +552,7 @@ export default function SetLibraryView({
                             className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                             title={isOwner ? "Edit Set Details & Access" : "View Set Details"}
                           >
-                            <FontAwesomeIcon icon={faPen} className="w-2.5 h-2.5" />
+                            <SFIcon icon={sfInfoCircle} className="w-3.5 h-3.5" />
                           </button>
 
                           {/* Delete Set Button (Only for Set Owner, or placeholder to keep alignment) */}
@@ -572,7 +563,7 @@ export default function SetLibraryView({
                               className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
                               title="Delete Set"
                             >
-                              <FontAwesomeIcon icon={faTrashCan} className="w-2.5 h-2.5" />
+                              <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
                             </button>
                           ) : (
                             <div className="w-6 h-6 flex-none" aria-hidden="true" />

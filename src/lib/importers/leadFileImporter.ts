@@ -354,7 +354,7 @@ export async function parseLeadFile(
     let icp_tier = (colMap.icp_tier !== -1 ? r[colMap.icp_tier] : '') || '';
     let outreach_channel = (colMap.outreach_channel !== -1 ? r[colMap.outreach_channel] : '') || '';
     let notes = (colMap.notes !== -1 ? r[colMap.notes] : '') || '';
-    let mail_body = (colMap.mail_body !== -1 ? r[colMap.mail_body] : '') || '';
+    const mail_body = (colMap.mail_body !== -1 ? r[colMap.mail_body] : '') || '';
 
     // If company file has company_linkedin and person_linkedin
     if (colMap.company_linkedin !== -1 && !linkedin) {

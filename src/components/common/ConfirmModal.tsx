@@ -1,14 +1,14 @@
 'use client';
 
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faTriangleExclamation,
-  faTrashCan,
-  faCircleInfo,
-  faCircleCheck,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+  SFIcon,
+  sfTrash,
+  sfExclamationmarkWarninglightFill,
+  sfCheckmarkCircleFill,
+  sfInfoCircle,
+  sfXmark,
+} from '@/components/icons';
 
 export interface ConfirmModalAction {
   label: string;
@@ -44,26 +44,27 @@ export default function ConfirmModal({
   const getIcon = () => {
     switch (type) {
       case 'danger':
-        return { icon: faTrashCan, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' };
+        return { icon: sfTrash, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' };
       case 'warning':
-        return { icon: faTriangleExclamation, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' };
+        return { icon: sfExclamationmarkWarninglightFill, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' };
       case 'success':
-        return { icon: faCircleCheck, color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' };
+        return { icon: sfCheckmarkCircleFill, color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' };
       case 'info':
       default:
-        return { icon: faCircleInfo, color: 'var(--color-primary)', bg: 'var(--color-primary-subtle)' };
+        return { icon: sfInfoCircle, color: 'var(--color-primary)', bg: 'var(--color-primary-subtle)' };
     }
   };
 
   const iconConfig = getIcon();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
       <div
-        className="w-full max-w-md rounded-[var(--radius-lg)] border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-[340px] sm:max-w-[360px] rounded-[var(--radius-xl, 20px)] border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 transition-colors"
         style={{
-          backgroundColor: 'var(--bg-surface)',
+          backgroundColor: 'var(--bg-elevated, #ffffff)',
           borderColor: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-lg)',
         }}
       >
         {/* Modal Header */}
@@ -76,7 +77,7 @@ export default function ConfirmModal({
                 color: iconConfig.color,
               }}
             >
-              <FontAwesomeIcon icon={iconConfig.icon} className="w-4 h-4" />
+              <SFIcon icon={iconConfig.icon} className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -89,7 +90,7 @@ export default function ConfirmModal({
             onClick={onClose}
             className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
           >
-            <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfXmark} className="w-4 h-4" />
           </button>
         </div>
 
