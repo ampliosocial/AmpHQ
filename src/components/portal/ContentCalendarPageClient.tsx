@@ -41,7 +41,13 @@ export default function ContentCalendarPageClient({
   onDeletePost,
 }: ContentCalendarPageClientProps) {
   const router = useRouter();
+  const [prevInitial, setPrevInitial] = useState(initialContent);
   const [contentItems, setContentItems] = useState<ClientContentCalendarItem[]>(initialContent);
+
+  if (initialContent !== prevInitial) {
+    setPrevInitial(initialContent);
+    setContentItems(initialContent);
+  }
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<'month' | 'day'>('month');

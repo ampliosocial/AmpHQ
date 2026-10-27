@@ -27,6 +27,9 @@ function CalendarItemForm({
   availableFiles = [],
 }: Omit<CalendarItemModalProps, 'isOpen'>) {
   const [title, setTitle] = useState(initialItem?.title || '');
+  const [publishDate, setPublishDate] = useState(
+    initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10)
+  );
   const [publishTime, setPublishTime] = useState(initialItem?.publishTime || defaultTime || '12:00');
   const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
   const [contentType, setContentType] = useState(initialItem?.contentType || 'Long Form');
@@ -36,6 +39,8 @@ function CalendarItemForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!title.trim()) {
       setError('Title is required');
       return;
@@ -45,7 +50,7 @@ function CalendarItemForm({
       setIsSubmitting(true);
       setError('');
 
-      const targetDate = initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10);
+      const targetDate = publishDate || initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10);
       const targetTime = publishTime || '12:00';
       const [tHours, tMinutes] = targetTime.split(':').map((n) => parseInt(n, 10));
 
@@ -64,8 +69,8 @@ function CalendarItemForm({
       await onSave({
         id: initialItem?.id,
         title: title.trim(),
-        publishDate: initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10),
-        publishTime: publishTime || '12:00',
+        publishDate: targetDate,
+        publishTime: targetTime,
         fileId: matchedFile?.id || undefined,
         fileName: matchedFile?.name || undefined,
         fileSize: matchedFile?.size || undefined,
@@ -78,7 +83,6 @@ function CalendarItemForm({
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to save content item');
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -124,7 +128,34 @@ function CalendarItemForm({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={publishDate}
+                onChange={(e) => setPublishDate(e.target.value)}
+                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                Time
+              </label>
+              <input
+                type="time"
+                value={publishTime}
+                onChange={(e) => setPublishTime(e.target.value)}
+                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Type
@@ -155,18 +186,6 @@ function CalendarItemForm({
                 <option value="linkedin">LinkedIn</option>
                 <option value="x">X / Twitter</option>
               </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Time
-              </label>
-              <input
-                type="time"
-                value={publishTime}
-                onChange={(e) => setPublishTime(e.target.value)}
-                className="w-full h-9 px-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-              />
             </div>
           </div>
 
