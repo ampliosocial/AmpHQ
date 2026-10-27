@@ -485,7 +485,13 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
   if (leadMeta && (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews) {
     const metaReviews = (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews || [];
     metaReviews.forEach((mr) => {
-      if (!reviews.some((existing) => existing.id === mr.id)) {
+      if (
+        !reviews.some(
+          (existing) =>
+            existing.id === mr.id ||
+            existing.title.toLowerCase().trim() === mr.title.toLowerCase().trim()
+        )
+      ) {
         reviews.push(mr);
       }
     });
@@ -1073,12 +1079,18 @@ export async function saveClientReviewAction(
             .update(payload)
             .eq('id', reviewData.id);
         } else if (resolvedGuestId) {
-          await (adminClient as unknown as SupabaseQueryable)
+          const { data: insertedReview } = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => { select: () => { single: () => Promise<{ data: { id: string } }> } } } })
             .from('portal_reviews')
             .insert({
               client_id: resolvedGuestId,
               ...payload,
-            });
+            })
+            .select()
+            .single();
+
+          if (insertedReview?.id) {
+            newReview.id = insertedReview.id;
+          }
         }
       } catch (err) {
         console.warn('portal_reviews save skipped/not migrated:', err);

@@ -73,7 +73,7 @@ export function getDriveEmbedInfo(url?: string): {
       isDrive: true,
       isEmbeddable: true,
       directDownloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
-      thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`,
+      thumbnailUrl: `https://lh3.googleusercontent.com/d/${fileId}=w400`,
     };
   }
 
@@ -120,7 +120,14 @@ export default function ReviewsPageClient({
   const isAdminView = canManage || isClientView === false || (pathname ? pathname.startsWith('/clients') : false);
   const allowClientApproval = !isAdminView && isClientView === true;
 
+  const [prevInitial, setPrevInitial] = useState(initialReviews);
   const [reviews, setReviews] = useState<ClientReviewItem[]>(initialReviews);
+
+  if (initialReviews !== prevInitial) {
+    setPrevInitial(initialReviews);
+    setReviews(initialReviews);
+  }
+
   const [selectedReviewId, setSelectedReviewId] = useState<string>(reviews[0]?.id || '');
   const [activeLinkIndex, setActiveLinkIndex] = useState<number>(0);
   const [commentRows, setCommentRows] = useState<CommentRow[]>([
