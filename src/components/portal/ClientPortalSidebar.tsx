@@ -18,6 +18,8 @@ import {
   sfBuilding,
 } from '@/components/icons';
 
+import { useRouter } from 'next/navigation';
+import { usePortalLoading } from '@/context/PortalLoadingContext';
 import { usePortalCounts } from '@/context/PortalCountsContext';
 
 interface ClientPortalSidebarProps {
@@ -82,7 +84,9 @@ export default function ClientPortalSidebar({
   basePath = '/portal',
   navCounts: propsNavCounts,
 }: ClientPortalSidebarProps) {
+  const router = useRouter();
   const pathname = usePathname();
+  const { startNavigation } = usePortalLoading();
   const contextCounts = usePortalCounts();
   const activeNavCounts = contextCounts?.navCounts ?? propsNavCounts;
   const navItems = getPortalNavItems(activeNavCounts, basePath);
@@ -167,7 +171,15 @@ export default function ClientPortalSidebar({
               key={item.href}
               href={item.href}
               prefetch={true}
-              onClick={onMobileClose}
+              onClick={(e) => {
+                onMobileClose();
+                if (!isActive) {
+                  e.preventDefault();
+                  startNavigation(() => {
+                    router.push(item.href);
+                  });
+                }
+              }}
               className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12 select-none"
               style={{
                 backgroundColor: isActive ? 'var(--color-primary)' : 'transparent',

@@ -92,19 +92,23 @@ function ClientPortalLayoutInner({
   );
 }
 
+import { PortalLoadingProvider } from '@/context/PortalLoadingContext';
+
 export default function ClientPortalClientLayout(props: ClientPortalClientLayoutProps) {
   return (
-    <PortalCountsProvider initialCounts={props.navCounts} companyName={props.companyName}>
-      <ClientPortalLayoutInner
-        companyName={props.companyName}
-        clientName={props.clientName}
-        clientEmail={props.clientEmail}
-        basePath={props.basePath}
-        backHref={props.backHref}
-        backLabel={props.backLabel}
-      >
-        {props.children}
-      </ClientPortalLayoutInner>
-    </PortalCountsProvider>
+    <PortalLoadingProvider>
+      <PortalCountsProvider initialCounts={props.navCounts} companyName={props.companyName}>
+        <ClientPortalLayoutInner
+          companyName={props.companyName}
+          clientName={props.clientName}
+          clientEmail={props.clientEmail}
+          basePath={props.basePath}
+          backHref={props.backHref}
+          backLabel={props.backLabel}
+        >
+          {props.children}
+        </ClientPortalLayoutInner>
+      </PortalCountsProvider>
+    </PortalLoadingProvider>
   );
 }

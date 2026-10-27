@@ -132,10 +132,14 @@ interface DbMessage {
   is_read: boolean;
 }
 
+import { cache } from 'react';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SupabaseQueryable = any;
 
-export async function getClientPortalDataAction(targetGuestId?: string): Promise<ClientPortalContextData> {
+export const getClientPortalDataAction = cache(async function getClientPortalDataAction(
+  targetGuestId?: string
+): Promise<ClientPortalContextData> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -304,98 +308,180 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
     deliverablesStatus,
   };
 
-  // 3. Fetch Real Projects from database (or guest metadata fallback)
+  // 3. Parallelize fetching of projects, reviews, files, content calendar, and messages from Supabase
   const projects: ClientProject[] = [];
-  try {
-    if (adminClient && activeLead?.id) {
-      const client = adminClient as unknown as SupabaseQueryable;
-      const { data: dbProjects } = await client
-        .from('portal_projects')
-        .select('*')
-        .eq('client_id', activeLead.id)
-        .order('created_at', { ascending: false });
-
-      if (dbProjects && Array.isArray(dbProjects) && dbProjects.length > 0) {
-        (dbProjects as unknown as DbProject[]).forEach((p) => {
-          projects.push({
-            id: p.id,
-            title: p.title,
-            type: p.type,
-            status: p.status,
-            progress: p.progress || 0,
-            dueDate: p.due_date || '',
-            assignedEditor: p.assigned_editor || leadEditorName,
-            currentMilestone: p.current_milestone || '',
-            revisionsCount: p.revisions_count || 0,
-            totalRevisions: p.total_revisions || 3,
-            quantity: p.quantity || 1,
-            description: p.description || '',
-            deliverables: Array.isArray(p.deliverables) ? p.deliverables : [],
-          });
-        });
-      } else if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
-        projects.push(...leadMeta.client_projects);
-      }
-    } else if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
-      projects.push(...leadMeta.client_projects);
-    }
-  } catch (err) {
-    console.warn('portal_projects query skipped or not yet migrated, checking lead metadata:', err);
-    if (leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
-      projects.push(...leadMeta.client_projects);
-    }
-  }
-
-
-  // 5. Fetch Real Reviews from database
   const reviews: ClientReviewItem[] = [];
-  try {
-    if (adminClient && activeLead?.id) {
-      const client = adminClient as unknown as SupabaseQueryable;
-      const { data: dbReviews } = await client
-        .from('portal_reviews')
-        .select('*')
-        .eq('client_id', activeLead.id)
-        .order('created_at', { ascending: false });
+  const files: ClientFileItem[] = [];
+  const contentCalendar: ClientContentCalendarItem[] = [];
+  const threads: ClientMessageThread[] = [];
+  const messages: Record<string, ClientMessage[]> = {};
 
-      if (dbReviews && Array.isArray(dbReviews)) {
-        (dbReviews as unknown as DbReview[]).forEach((r) => {
-          let deliverableLinks: import('@/types/portal').ClientReviewDeliverableLink[] = [];
-          let feedbackNotes: import('@/types/portal').ClientReviewItem['feedbackNotes'] = [];
+  if (adminClient && activeLead?.id) {
+    const client = adminClient as unknown as SupabaseQueryable;
+    const clientId = activeLead.id;
 
-          if (r.feedback_notes && typeof r.feedback_notes === 'object' && !Array.isArray(r.feedback_notes)) {
-            const rawObj = r.feedback_notes as { deliverableLinks?: import('@/types/portal').ClientReviewDeliverableLink[]; notes?: import('@/types/portal').ClientReviewItem['feedbackNotes'] };
-            if (Array.isArray(rawObj.deliverableLinks)) {
-              deliverableLinks = rawObj.deliverableLinks;
-            }
-            if (Array.isArray(rawObj.notes)) {
-              feedbackNotes = rawObj.notes;
-            }
-          } else if (Array.isArray(r.feedback_notes)) {
-            feedbackNotes = r.feedback_notes;
-          }
+    const [
+      projectsRes,
+      reviewsRes,
+      filesRes,
+      contentRes,
+      threadsRes,
+      messagesRes,
+    ] = await Promise.allSettled([
+      client.from('portal_projects').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
+      client.from('portal_reviews').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
+      client.from('portal_files').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
+      client.from('portal_content_calendar').select('*').eq('client_id', clientId).order('publish_date', { ascending: true }),
+      client.from('portal_message_threads').select('*').eq('client_id', clientId).order('last_message_at', { ascending: false }),
+      client.from('portal_messages').select('*').eq('client_id', clientId).order('created_at', { ascending: true }),
+    ]);
 
-          reviews.push({
-            id: r.id,
-            title: r.title,
-            version: r.version || 'v1.0',
-            project: r.project_name || '',
-            submittedDate: r.submitted_date || '',
-            duration: r.duration || '',
-            status: r.status || 'pending_review',
-            thumbnailUrl: r.thumbnail_url || '',
-            videoUrl: r.video_url || '',
-            deliverableLinks,
-            feedbackNotes,
-          });
+    // Process Projects
+    if (projectsRes.status === 'fulfilled' && projectsRes.value?.data && Array.isArray(projectsRes.value.data)) {
+      (projectsRes.value.data as unknown as DbProject[]).forEach((p) => {
+        projects.push({
+          id: p.id,
+          title: p.title,
+          type: p.type,
+          status: p.status,
+          progress: p.progress || 0,
+          dueDate: p.due_date || '',
+          assignedEditor: p.assigned_editor || leadEditorName,
+          currentMilestone: p.current_milestone || '',
+          revisionsCount: p.revisions_count || 0,
+          totalRevisions: p.total_revisions || 3,
+          quantity: p.quantity || 1,
+          description: p.description || '',
+          deliverables: Array.isArray(p.deliverables) ? p.deliverables : [],
         });
-      }
+      });
     }
-  } catch (err) {
-    console.warn('portal_reviews query skipped or not yet migrated:', err);
+
+    // Process Reviews
+    if (reviewsRes.status === 'fulfilled' && reviewsRes.value?.data && Array.isArray(reviewsRes.value.data)) {
+      (reviewsRes.value.data as unknown as DbReview[]).forEach((r) => {
+        let deliverableLinks: import('@/types/portal').ClientReviewDeliverableLink[] = [];
+        let feedbackNotes: import('@/types/portal').ClientReviewItem['feedbackNotes'] = [];
+
+        if (r.feedback_notes && typeof r.feedback_notes === 'object' && !Array.isArray(r.feedback_notes)) {
+          const rawObj = r.feedback_notes as { deliverableLinks?: import('@/types/portal').ClientReviewDeliverableLink[]; notes?: import('@/types/portal').ClientReviewItem['feedbackNotes'] };
+          if (Array.isArray(rawObj.deliverableLinks)) deliverableLinks = rawObj.deliverableLinks;
+          if (Array.isArray(rawObj.notes)) feedbackNotes = rawObj.notes;
+        } else if (Array.isArray(r.feedback_notes)) {
+          feedbackNotes = r.feedback_notes;
+        }
+
+        reviews.push({
+          id: r.id,
+          title: r.title,
+          version: r.version || 'v1.0',
+          project: r.project_name || '',
+          submittedDate: r.submitted_date || '',
+          duration: r.duration || '',
+          status: r.status || 'pending_review',
+          thumbnailUrl: r.thumbnail_url || '',
+          videoUrl: r.video_url || '',
+          deliverableLinks,
+          feedbackNotes,
+        });
+      });
+    }
+
+    // Process Files
+    if (filesRes.status === 'fulfilled' && filesRes.value?.data && Array.isArray(filesRes.value.data)) {
+      (filesRes.value.data as unknown as DbFile[]).forEach((f) => {
+        let parsedDeliverables = f.deliverables || undefined;
+        let displaySize = f.size || '0 MB';
+
+        if (typeof f.size === 'string' && f.size.startsWith('__DELIV__:')) {
+          try {
+            parsedDeliverables = JSON.parse(f.size.slice(9));
+            displaySize = `${parsedDeliverables?.length || 0} ${(parsedDeliverables?.length || 0) === 1 ? 'file' : 'files'}`;
+          } catch {
+            // keep fallback
+          }
+        }
+
+        files.push({
+          id: f.id,
+          name: f.name,
+          category: f.category || 'General',
+          size: displaySize,
+          updatedAt: new Date(f.updated_at || f.created_at || Date.now()).toLocaleDateString(),
+          uploadedBy: f.uploaded_by || 'Editor',
+          fileType: f.file_type || 'video',
+          fileUrl: f.file_url || '',
+          deliverables: parsedDeliverables,
+        });
+      });
+    }
+
+    // Process Content Calendar
+    if (contentRes.status === 'fulfilled' && contentRes.value?.data && Array.isArray(contentRes.value.data)) {
+      (contentRes.value.data as unknown as DbContentCalendar[]).forEach((c) => {
+        const matchedFile = files.find((f) => 
+          (c.file_id && f.id === c.file_id) || 
+          (c.title && f.name.toLowerCase().trim() === c.title.toLowerCase().trim()) ||
+          (c.project && f.name.toLowerCase().trim() === c.project.toLowerCase().trim())
+        );
+        contentCalendar.push({
+          id: c.id,
+          title: c.title,
+          publishDate: c.publish_date,
+          publishTime: c.publish_time || '18:00',
+          platform: c.platform || 'youtube',
+          contentType: c.content_type || 'YouTube Long-Form',
+          status: c.status || 'ready_to_upload',
+          fileId: c.file_id || matchedFile?.id || undefined,
+          fileName: matchedFile?.name,
+          fileSize: matchedFile?.size,
+          fileType: matchedFile?.fileType,
+          downloadUrl: matchedFile?.fileUrl,
+          caption: c.caption || '',
+          hashtags: Array.isArray(c.hashtags) ? c.hashtags : [],
+          instructions: c.instructions || '',
+          thumbnailUrl: c.thumbnail_url || '',
+          project: c.project || '',
+        });
+      });
+    }
+
+    // Process Threads & Messages
+    if (threadsRes.status === 'fulfilled' && threadsRes.value?.data && Array.isArray(threadsRes.value.data)) {
+      (threadsRes.value.data as unknown as DbThread[]).forEach((t) => {
+        threads.push({
+          id: t.id,
+          subject: t.subject,
+          project: t.project || '',
+          lastMessage: t.last_message || '',
+          lastMessageAt: t.last_message_at || '',
+          unreadCount: t.unread_count || 0,
+          status: t.status || 'open',
+        });
+      });
+    }
+
+    if (messagesRes.status === 'fulfilled' && messagesRes.value?.data && Array.isArray(messagesRes.value.data)) {
+      (messagesRes.value.data as unknown as DbMessage[]).forEach((m) => {
+        if (!messages[m.thread_id]) messages[m.thread_id] = [];
+        messages[m.thread_id].push({
+          id: m.id,
+          threadId: m.thread_id,
+          sender: m.sender,
+          senderName: m.sender_name,
+          content: m.content,
+          createdAt: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isRead: m.is_read,
+        });
+      });
+    }
   }
 
-  // Also include reviews stored in guest notes metadata (for instant fallback / custom leads)
+  // Enrich with lead metadata fallbacks if not populated
+  if (projects.length === 0 && leadMeta?.client_projects && Array.isArray(leadMeta.client_projects)) {
+    projects.push(...leadMeta.client_projects);
+  }
+
   if (leadMeta && (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews) {
     const metaReviews = (leadMeta as unknown as { client_reviews?: ClientReviewItem[] }).client_reviews || [];
     metaReviews.forEach((mr) => {
@@ -405,56 +491,11 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
     });
   }
 
-  // 6. Fetch Real Deliverable Files from database
-  const files: ClientFileItem[] = [];
-  try {
-    if (adminClient && activeLead?.id) {
-      const client = adminClient as unknown as SupabaseQueryable;
-      const { data: dbFiles } = await client
-        .from('portal_files')
-        .select('*')
-        .eq('client_id', activeLead.id)
-        .order('created_at', { ascending: false });
-
-      if (dbFiles && Array.isArray(dbFiles)) {
-        (dbFiles as unknown as DbFile[]).forEach((f) => {
-          let parsedDeliverables = f.deliverables || undefined;
-          let displaySize = f.size || '0 MB';
-
-          if (typeof f.size === 'string' && f.size.startsWith('__DELIV__:')) {
-            try {
-              parsedDeliverables = JSON.parse(f.size.slice(9));
-              displaySize = `${parsedDeliverables?.length || 0} ${(parsedDeliverables?.length || 0) === 1 ? 'file' : 'files'}`;
-            } catch {
-              // Ignore parse error and keep default
-            }
-          }
-
-          files.push({
-            id: f.id,
-            name: f.name,
-            category: f.category || 'General',
-            size: displaySize,
-            updatedAt: new Date(f.updated_at || f.created_at || Date.now()).toLocaleDateString(),
-            uploadedBy: f.uploaded_by || 'Editor',
-            fileType: f.file_type || 'video',
-            fileUrl: f.file_url || '',
-            deliverables: parsedDeliverables,
-          });
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('portal_files query skipped or not yet migrated:', err);
-  }
-
-  // Also include files stored in guest notes metadata (for instant fallback / custom leads)
   if (leadMeta && (leadMeta as unknown as { client_files?: ClientFileItem[] }).client_files) {
     const metaFiles = (leadMeta as unknown as { client_files?: ClientFileItem[] }).client_files || [];
     metaFiles.forEach((mf) => {
       const existing = files.find((e) => e.id === mf.id || e.name.toLowerCase() === mf.name.toLowerCase());
       if (existing) {
-        // If the database row didn't have deliverables, enrich it from metadata
         if ((!existing.deliverables || existing.deliverables.length === 0) && mf.deliverables && mf.deliverables.length > 0) {
           existing.deliverables = mf.deliverables;
         }
@@ -465,101 +506,6 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
         files.push(mf);
       }
     });
-  }
-
-  // 7. Fetch Real Content & Publishing Calendar (Upload Schedule for Client)
-  const contentCalendar: ClientContentCalendarItem[] = [];
-  try {
-    if (adminClient && activeLead?.id) {
-      const client = adminClient as unknown as SupabaseQueryable;
-      const { data: dbContent } = await client
-        .from('portal_content_calendar')
-        .select('*')
-        .eq('client_id', activeLead.id)
-        .order('publish_date', { ascending: true });
-
-      if (dbContent && Array.isArray(dbContent)) {
-        (dbContent as unknown as DbContentCalendar[]).forEach((c) => {
-          const matchedFile = files.find((f) => 
-            (c.file_id && f.id === c.file_id) || 
-            (c.title && f.name.toLowerCase().trim() === c.title.toLowerCase().trim()) ||
-            (c.project && f.name.toLowerCase().trim() === c.project.toLowerCase().trim())
-          );
-          contentCalendar.push({
-            id: c.id,
-            title: c.title,
-            publishDate: c.publish_date,
-            publishTime: c.publish_time || '18:00',
-            platform: c.platform || 'youtube',
-            contentType: c.content_type || 'YouTube Long-Form',
-            status: c.status || 'ready_to_upload',
-            fileId: c.file_id || matchedFile?.id || undefined,
-            fileName: matchedFile?.name,
-            fileSize: matchedFile?.size,
-            fileType: matchedFile?.fileType,
-            downloadUrl: matchedFile?.fileUrl,
-            caption: c.caption || '',
-            hashtags: Array.isArray(c.hashtags) ? c.hashtags : [],
-            instructions: c.instructions || '',
-            thumbnailUrl: c.thumbnail_url || '',
-            project: c.project || '',
-          });
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('portal_content_calendar query skipped or not yet migrated:', err);
-  }
-
-  // 7. Fetch Real Message Threads and Messages from database
-  const threads: ClientMessageThread[] = [];
-  const messages: Record<string, ClientMessage[]> = {};
-  try {
-    if (adminClient && activeLead?.id) {
-      const client = adminClient as unknown as SupabaseQueryable;
-      const { data: dbThreads } = await client
-        .from('portal_message_threads')
-        .select('*')
-        .eq('client_id', activeLead.id)
-        .order('last_message_at', { ascending: false });
-
-      if (dbThreads && Array.isArray(dbThreads)) {
-        (dbThreads as unknown as DbThread[]).forEach((t) => {
-          threads.push({
-            id: t.id,
-            subject: t.subject,
-            project: t.project || '',
-            lastMessage: t.last_message || '',
-            lastMessageAt: t.last_message_at || '',
-            unreadCount: t.unread_count || 0,
-            status: t.status || 'open',
-          });
-        });
-
-        const { data: dbMessages } = await client
-          .from('portal_messages')
-          .select('*')
-          .eq('client_id', activeLead.id)
-          .order('created_at', { ascending: true });
-
-        if (dbMessages && Array.isArray(dbMessages)) {
-          (dbMessages as unknown as DbMessage[]).forEach((m) => {
-            if (!messages[m.thread_id]) messages[m.thread_id] = [];
-            messages[m.thread_id].push({
-              id: m.id,
-              threadId: m.thread_id,
-              sender: m.sender,
-              senderName: m.sender_name,
-              content: m.content,
-              createdAt: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              isRead: m.is_read,
-            });
-          });
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('portal_messages query skipped or not yet migrated:', err);
   }
 
   // Default communication channel when client joins if none exist yet
@@ -641,7 +587,7 @@ export async function getClientPortalDataAction(targetGuestId?: string): Promise
     onboardingSteps,
     navCounts,
   };
-}
+});
 
 export async function sendPortalMessageAction(threadId: string, content: string): Promise<{ success: boolean; message?: ClientMessage; error?: string }> {
   try {

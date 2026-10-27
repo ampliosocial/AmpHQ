@@ -13,6 +13,8 @@ import {
   sfArrowRightToLine,
 } from '@/components/icons';
 
+import { usePortalLoading } from '@/context/PortalLoadingContext';
+
 interface ClientPortalNavbarProps {
   companyName: string;
   clientName: string;
@@ -33,6 +35,7 @@ export default function ClientPortalNavbar({
   customTitle,
 }: ClientPortalNavbarProps) {
   const pathname = usePathname();
+  const { isNavigating } = usePortalLoading();
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -119,9 +122,17 @@ export default function ClientPortalNavbar({
           ><SFIcon icon={sfArrowLeft} className="w-3 h-3 text-[var(--text-muted)]" /><span className="hidden sm:inline">{backLabel || 'Clients'}</span>
           </Link>
         )}
-        <h1 className="heading-bold-16 text-[var(--text-primary)]">
-          {getPageTitle()}
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="heading-bold-16 text-[var(--text-primary)]">
+            {getPageTitle()}
+          </h1>
+          {isNavigating && (
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-primary)]/15 text-[var(--color-primary)] animate-pulse">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)] animate-ping" />
+              <span>Updating...</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 2. Right: Action Cluster (Notification -> Profile matching internal portal exactly) */}
