@@ -58,8 +58,6 @@ export default async function ClientManagementLayout({
       clientEmail={clientEmail}
       navCounts={portalData.navCounts}
       basePath={`/clients/${id}`}
-      backHref="/dashboard"
-      backLabel="Pipeline"
     >
       {children}
     </ClientPortalClientLayout>
