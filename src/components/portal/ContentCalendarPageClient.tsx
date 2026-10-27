@@ -26,8 +26,8 @@ interface ContentCalendarPageClientProps {
   clientId?: string;
   canManage?: boolean;
   availableFiles?: import('@/types/portal').ClientFileItem[];
-  onAddPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
-  onEditPost?: (item: Partial<ClientContentCalendarItem>) => Promise<void>;
+  onAddPost?: (item: Partial<ClientContentCalendarItem>) => Promise<{ success: boolean; item?: ClientContentCalendarItem } | void>;
+  onEditPost?: (item: Partial<ClientContentCalendarItem>) => Promise<{ success: boolean; item?: ClientContentCalendarItem } | void>;
   onDeletePost?: (itemId: string) => Promise<void>;
 }
 
@@ -185,8 +185,9 @@ export default function ContentCalendarPageClient({
         prev.map((i) => (i.id === editingItem.id ? ({ ...i, ...data } as ClientContentCalendarItem) : i))
       );
     } else if (onAddPost) {
-      await onAddPost(data);
-      const newItem: ClientContentCalendarItem = {
+      const res = await onAddPost(data);
+      const realItem = res && typeof res === 'object' && 'item' in res && res.item ? res.item : null;
+      const newItem: ClientContentCalendarItem = realItem || {
         id: data.id || `cal-${Date.now()}`,
         title: data.title || '',
         platform: data.platform || 'YouTube',

@@ -33,21 +33,23 @@ export default async function PortalContentCalendarPage() {
   const handleAddPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
     if (isClientRole) {
-      return;
+      return { success: false, error: 'Unauthorized' };
     }
-    await saveClientCalendarItemAction(clientId, calendarData);
+    const result = await saveClientCalendarItemAction(clientId, calendarData);
     revalidatePath('/portal/content-calendar');
     revalidatePath('/portal');
+    return result;
   };
 
   const handleEditPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
     if (isClientRole) {
-      return;
+      return { success: false, error: 'Unauthorized' };
     }
-    await saveClientCalendarItemAction(clientId, calendarData);
+    const result = await saveClientCalendarItemAction(clientId, calendarData);
     revalidatePath('/portal/content-calendar');
     revalidatePath('/portal');
+    return result;
   };
 
   const handleDeletePost = async (itemId: string) => {

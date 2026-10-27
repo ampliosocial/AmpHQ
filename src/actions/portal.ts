@@ -946,12 +946,18 @@ export async function saveClientCalendarItemAction(
             .update(payload)
             .eq('id', calendarData.id);
         } else {
-          await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<unknown> } })
+          const { data: insertedData } = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => { select: () => { single: () => Promise<{ data: { id: string } }> } } } })
             .from('portal_content_calendar')
             .insert({
               client_id: clientId,
               ...payload,
-            });
+            })
+            .select()
+            .single();
+
+          if (insertedData?.id) {
+            newItem.id = insertedData.id;
+          }
         }
       } catch (err) {
         console.warn('portal_content_calendar save skipped/not migrated:', err);

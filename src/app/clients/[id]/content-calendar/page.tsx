@@ -24,18 +24,20 @@ export default async function ClientManagementContentCalendarPage({ params }: Pa
 
   const handleAddPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
-    await saveClientCalendarItemAction(id, calendarData);
+    const result = await saveClientCalendarItemAction(id, calendarData);
     revalidatePath(`/clients/${id}/content-calendar`);
     revalidatePath(`/clients/${id}`);
     revalidatePath('/portal/content-calendar');
+    return result;
   };
 
   const handleEditPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
-    await saveClientCalendarItemAction(id, calendarData);
+    const result = await saveClientCalendarItemAction(id, calendarData);
     revalidatePath(`/clients/${id}/content-calendar`);
     revalidatePath(`/clients/${id}`);
     revalidatePath('/portal/content-calendar');
+    return result;
   };
 
   const handleDeletePost = async (itemId: string) => {
