@@ -1,5 +1,5 @@
-import React from 'react';
 import { notFound } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import {
   getClientPortalDataAction,
   saveClientCalendarItemAction,
@@ -25,16 +25,25 @@ export default async function ClientManagementContentCalendarPage({ params }: Pa
   const handleAddPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
     await saveClientCalendarItemAction(id, calendarData);
+    revalidatePath(`/clients/${id}/content-calendar`);
+    revalidatePath(`/clients/${id}`);
+    revalidatePath('/portal/content-calendar');
   };
 
   const handleEditPost = async (calendarData: Parameters<typeof saveClientCalendarItemAction>[1]) => {
     'use server';
     await saveClientCalendarItemAction(id, calendarData);
+    revalidatePath(`/clients/${id}/content-calendar`);
+    revalidatePath(`/clients/${id}`);
+    revalidatePath('/portal/content-calendar');
   };
 
   const handleDeletePost = async (itemId: string) => {
     'use server';
     await deleteClientCalendarItemAction(itemId);
+    revalidatePath(`/clients/${id}/content-calendar`);
+    revalidatePath(`/clients/${id}`);
+    revalidatePath('/portal/content-calendar');
   };
 
   return (

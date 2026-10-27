@@ -419,6 +419,48 @@ export default function ContentCalendarPageClient({
             </button>
           </div>
         </div>
+
+        {/* Right: View Switcher & Primary Schedule Button (Internal Team Only) */}
+        <div className="flex items-center gap-2">
+          {/* View mode toggle (Month vs Day) */}
+          <div className="flex items-center p-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <button
+              type="button"
+              onClick={() => setViewMode('month')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'month'
+                  ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('day')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'day'
+                  ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Day
+            </button>
+          </div>
+
+          {/* Schedule Post Button - Only visible for internal management team */}
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => handleOpenAdd()}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="Schedule a new post"
+            >
+              <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
+              <span>Schedule Post</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 2. Calendar Views Shell */}

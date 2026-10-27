@@ -151,7 +151,9 @@ function CalendarItemForm({
               >
                 <option value="youtube">YouTube</option>
                 <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
                 <option value="linkedin">LinkedIn</option>
+                <option value="x">X / Twitter</option>
               </select>
             </div>
 
