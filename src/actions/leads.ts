@@ -239,9 +239,9 @@ export async function updateGuestAction(
     if (setRow) {
       const setMeta = extractLeadSetMetadata(setRow);
       const isOwner =
+        profile.role === 'super_admin' ||
         (setRow.created_by && setRow.created_by === user.id) ||
-        (!setRow.created_by && setMeta.cleanCreatorName && profile.full_name && setMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
-        (!setRow.created_by && !setMeta.cleanCreatorName && profile.role === 'agency_owner');
+        (!setRow.created_by && setMeta.cleanCreatorName && profile.full_name && setMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase());
       const hasAccess = isOwner || setMeta.allowed_user_ids.includes(user.id);
 
       if (!hasAccess) {

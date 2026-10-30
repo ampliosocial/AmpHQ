@@ -191,9 +191,9 @@ export async function updateLeadSetAction(
 
     const currentMeta = extractLeadSetMetadata(currentSet || {});
     const isOwner =
+      profile.role === 'super_admin' ||
       (currentSet.created_by && currentSet.created_by === user.id) ||
-      (!currentSet.created_by && currentMeta.cleanCreatorName && profile.full_name && currentMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase()) ||
-      (!currentSet.created_by && !currentMeta.cleanCreatorName && profile.role === 'agency_owner');
+      (!currentSet.created_by && currentMeta.cleanCreatorName && profile.full_name && currentMeta.cleanCreatorName.toLowerCase() === profile.full_name.toLowerCase());
 
     const hasAccess = isOwner || currentMeta.allowed_user_ids.includes(user.id);
 

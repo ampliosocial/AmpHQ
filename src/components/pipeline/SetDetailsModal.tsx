@@ -43,6 +43,7 @@ export default function SetDetailsModal({
   leadCount,
   currentUserId: propUserId,
   currentUserName: propUserName,
+  currentUserRole = 'agency_owner',
   usersList: propUsersList,
   onClose,
   onUpdate,
@@ -113,8 +114,9 @@ export default function SetDetailsModal({
 
   if (!isOpen || !set) return null;
 
-  // Strict ownership: only the user who actually owns/created this specific set
+  // Ownership: user who created this specific set (or super_admin)
   const isOwner =
+    currentUserRole === 'super_admin' ||
     (Boolean(set.created_by && currentUserId) && set.created_by === currentUserId) ||
     (Boolean(currentUserName && set.creator_name) && Boolean(currentUserName) && set.creator_name?.trim().toLowerCase() === currentUserName?.trim().toLowerCase());
 
@@ -189,9 +191,9 @@ export default function SetDetailsModal({
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
       <div
-        className="w-full max-w-md rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md my-auto rounded-[var(--radius-lg)] border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -199,7 +201,7 @@ export default function SetDetailsModal({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between p-4 border-b"
+          className="flex items-center justify-between p-4 border-b shrink-0"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center gap-2.5">
@@ -320,89 +322,82 @@ export default function SetDetailsModal({
 
           {/* Give Access section (For Owner) */}
           {isOwner && (
-            <div className="relative" ref={accessDropdownRef}>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Access Control
-                </label>
+            <div className="p-3 border rounded-[var(--radius-md)] space-y-2.5" style={{ backgroundColor: 'var(--bg-app)', borderColor: 'var(--border-subtle)' }} ref={accessDropdownRef}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
+                    Access Control
+                  </label>
+                  <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                    {allowedUserIds.length === 0
+                      ? 'Private • Only you and admins can edit this set'
+                      : `${allowedUserIds.length} team member(s) granted edit access`}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsAccessDropdownOpen(!isAccessDropdownOpen)}
-                  className="text-[11px] font-semibold flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer transition-colors"
+                  className="text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] cursor-pointer transition-colors border"
                   style={{
                     color: 'var(--color-primary)',
                     backgroundColor: 'var(--color-primary-subtle)',
+                    borderColor: 'var(--color-primary)',
                   }}
                 >
                   <SFIcon icon={sfPersonBadgePlus} className="w-3.5 h-3.5" />
-                  <span>Give Access</span>
-                  <SFIcon icon={sfChevronDown} className="w-3 h-3" />
+                  <span>{isAccessDropdownOpen ? 'Done' : 'Manage Access'}</span>
+                  <SFIcon icon={sfChevronDown} className={`w-3 h-3 transition-transform duration-150 ${isAccessDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
               </div>
 
-              {/* Status summary & list of who has access for owners */}
-              <div
-                className="p-2.5 border rounded-[var(--radius-md)] text-xs space-y-2"
-                style={{
-                  backgroundColor: 'var(--bg-app)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    
-                    <span className="text-[11px]">
-                      {allowedUserIds.length === 0
-                        ? 'Owner only (Private)'
-                        : `${allowedUserIds.length} team member(s) have edit access`}
-                    </span>
-                  </span>
-                  {allowedUserIds.length > 0 && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-primary-subtle)] text-[var(--color-primary)] font-semibold">
-                      Shared
-                    </span>
-                  )}
+              {/* Shared users pills */}
+              {allowedUserIds.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                  {allowedUserIds.map((uid) => {
+                    const userObj = users.find((u) => u.id === uid);
+                    const displayName = userObj?.name || 'User ' + uid.slice(0, 6);
+                    return (
+                      <span
+                        key={uid}
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span>{displayName}</span>
+                        {isAccessDropdownOpen && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserAccess(uid)}
+                            className="text-[var(--text-muted)] hover:text-rose-500 ml-0.5 cursor-pointer"
+                            title="Remove access"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
+              )}
 
-                {allowedUserIds.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                    {allowedUserIds.map((uid) => {
-                      const userObj = users.find((u) => u.id === uid);
-                      const displayName = userObj?.name || 'User ' + uid.slice(0, 6);
-                      return (
-                        <span
-                          key={uid}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          <span>{displayName}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Multi-select Dropdown Popover */}
+              {/* Multi-select Dropdown (Inline expandable, never cut off!) */}
               {isAccessDropdownOpen && (
                 <div
-                  className="absolute z-20 top-full left-0 right-0 mt-1 p-3 border rounded-[var(--radius-md)] shadow-lg animate-in fade-in zoom-in-95 duration-100"
+                  className="p-3 border rounded-[var(--radius-md)] space-y-2 mt-2"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-subtle)]">
                     <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
-                      Select users with access
+                      Select team members:
                     </span>
-                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {allowedUserIds.length} selected
+                    <span className="text-[10px] font-semibold text-[var(--color-primary)]">
+                      {allowedUserIds.length} granted access
                     </span>
                   </div>
 
-                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                  <div className="max-h-48 overflow-y-auto space-y-1 pr-1">
                     {eligibleUsers.length === 0 ? (
                       <p className="text-xs text-[var(--text-muted)] italic py-2">No other team members found.</p>
                     ) : (
@@ -411,45 +406,54 @@ export default function SetDetailsModal({
                         return (
                           <label
                             key={u.id}
-                            className="flex items-center gap-2.5 p-1.5 rounded hover:bg-[var(--bg-app)] cursor-pointer text-xs transition-colors"
+                            className={`flex items-center gap-2.5 p-2 rounded cursor-pointer text-xs transition-colors border ${
+                              isChecked
+                                ? 'bg-[var(--color-primary-subtle)] border-[var(--color-primary)]'
+                                : 'hover:bg-[var(--bg-app)] border-transparent'
+                            }`}
                             style={{ color: 'var(--text-primary)' }}
                           >
                             <input
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => handleToggleUserAccess(u.id)}
-                              className="w-3.5 h-3.5 rounded text-[var(--color-primary)] focus:ring-0 cursor-pointer"
+                              className="w-4 h-4 rounded text-[var(--color-primary)] focus:ring-0 cursor-pointer"
                             />
-                            <span className="flex-1 truncate">{u.name}</span>
-                            {isChecked && (
-                              <span className="text-[10px] text-emerald-500 font-medium">Can Edit</span>
-                            )}
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium truncate">{u.name}</div>
+                            </div>
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                              isChecked
+                                ? 'bg-emerald-500/10 text-emerald-600'
+                                : 'text-[var(--text-muted)]'
+                            }`}>
+                              {isChecked ? 'Can Edit' : 'No Access'}
+                            </span>
                           </label>
                         );
                       })
                     )}
                   </div>
 
-                  {!isEditing && (
-                    <div className="mt-3 pt-2 border-t flex justify-end gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <button
-                        type="button"
-                        onClick={() => setIsAccessDropdownOpen(false)}
-                        className="px-2.5 py-1 text-xs rounded border hover:bg-[var(--bg-app)]"
-                        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveAccessOnly}
-                        disabled={loading}
-                        className="px-3 py-1 text-xs rounded bg-[var(--color-primary)] text-white font-semibold hover:opacity-90 disabled:opacity-50"
-                      >
-                        {loading ? 'Saving...' : 'Save Access'}
-                      </button>
-                    </div>
-                  )}
+                  <div className="pt-2 border-t flex justify-end gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <button
+                      type="button"
+                      onClick={() => setIsAccessDropdownOpen(false)}
+                      className="px-3 py-1.5 text-xs rounded border hover:bg-[var(--bg-app)] cursor-pointer"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    >
+                      Done
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveAccessOnly}
+                      disabled={loading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded bg-[var(--color-primary)] text-white font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer shadow-xs"
+                    >
+                      <SFIcon icon={sfCheckmark} className="w-3.5 h-3.5" />
+                      <span>{loading ? 'Saving Access...' : 'Save Access Now'}</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

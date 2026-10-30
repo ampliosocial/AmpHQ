@@ -141,16 +141,17 @@ export function usePipelineData({
 
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
 
-  // Set-level Access Control
+  // Set-level Access Control: only the user who created this set owns it (or super_admin)
   const isOwnerOfSet = useCallback(
     (setObj?: LeadSet | null): boolean => {
       if (!setObj) return false;
+      if (currentUserRole === 'super_admin') return true;
       return (
         (Boolean(setObj.created_by && currentUserId) && setObj.created_by === currentUserId) ||
         (Boolean(currentUserName && setObj.creator_name) && Boolean(currentUserName) && setObj.creator_name?.trim().toLowerCase() === currentUserName?.trim().toLowerCase())
       );
     },
-    [currentUserId, currentUserName]
+    [currentUserId, currentUserName, currentUserRole]
   );
 
   const canEditSet = useCallback(
@@ -207,7 +208,7 @@ export function usePipelineData({
   }, [selectedSetId, selectedSet, isOwnerOfSet]);
 
   const isReadOnlyEditorTable = (!isActualEditor && isEditorPipeline) || !canEditSelectedSet;
-  const canManageLeads = !isActualEditor && !isEditorPipeline && canEditSelectedSet;
+  const canManageLeads = (!isEditorPipeline || isActualEditor) && canEditSelectedSet;
 
   const [activeTab, setActiveTab] = useState<string>(isEditorView ? 'sample' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
