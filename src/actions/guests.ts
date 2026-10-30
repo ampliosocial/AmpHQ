@@ -70,11 +70,12 @@ export async function getPipelineInitialDataAction(
     .eq('agency_id', agencyId)
     .order('set_number', { ascending: false });
 
-  // Build editors query
+  // Build editors/team query (exclude clients/merchants)
   const editorsQuery = supabase
     .from('profiles')
     .select('id, full_name, role')
     .eq('agency_id', agencyId)
+    .neq('role', 'client')
     .order('full_name', { ascending: true });
 
   // Execute all 3 data queries simultaneously
@@ -163,6 +164,7 @@ export async function getAgencyEditorsAction(): Promise<{ id: string; name: stri
     .from('profiles')
     .select('id, full_name, role')
     .eq('agency_id', profile.agency_id)
+    .neq('role', 'client')
     .order('full_name', { ascending: true });
 
   if (error || !data) return [];
