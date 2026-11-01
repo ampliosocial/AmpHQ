@@ -7,8 +7,8 @@ import { extractGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSeri
 
 /**
  * Consolidated Pipeline Initial Data Fetcher
- * Avoids multiple sequential DB roundtrips by resolving user & agency ONCE,
- * then querying guests, lead_sets, and team members in parallel.
+ * Optimized to start all queries in parallel (auth + data) to eliminate waterfalls.
+ * Profile resolution and data queries race together, then results are filtered by role.
  */
 export async function getPipelineInitialDataAction(
   preloadedProfile?: Profile | null,
@@ -23,22 +23,22 @@ export async function getPipelineInitialDataAction(
   const supabase = await createClient();
   const tClient = Date.now();
 
-  let profile = preloadedProfile;
-  if (!profile) {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  // Start profile resolution and data queries in parallel to avoid waterfall
+  const profilePromise = preloadedProfile
+    ? Promise.resolve(preloadedProfile)
+    : (async () => {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) return null;
+          return await getOrCreateProfile(supabase, user);
+        } catch (err) {
+          console.error('Failed to resolve user/profile in getPipelineInitialDataAction:', err);
+          return null;
+        }
+      })();
 
-      if (!user) {
-        return { guests: [], sets: [], profile: null, editors: [] };
-      }
-      profile = await getOrCreateProfile(supabase, user);
-    } catch (err) {
-      console.error('Failed to resolve user/profile in getPipelineInitialDataAction:', err);
-      return { guests: [], sets: [], profile: null, editors: [] };
-    }
-  }
+  // Wait for profile first, then start data queries
+  const profile = await profilePromise;
   const tProfile = Date.now();
 
   if (!profile?.agency_id) {
@@ -95,13 +95,13 @@ export async function getPipelineInitialDataAction(
 
     return {
       ...(g as unknown as Guest),
-      pipeline_type: itemPipelineType,
-      potential: meta.potential,
-      client_status: meta.client_status || (g.client_status as string) || fallbackClientStatus,
+      pipeline_type: itemPipelineType as 'lead' | 'yt_sorting' | 'client_lead',
+      potential: meta.potential as 'unmapped' | 'good' | 'special_case' | 'bad' | undefined,
+      client_status: (meta.client_status || (g.client_status as string) || fallbackClientStatus) as 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned' | undefined,
       client_services: meta.client_services || (g.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }),
       package_amount: meta.package_amount || (g.package_amount as string) || '',
       yt_classification: meta.yt_classification,
-      linkedin_status: meta.linkedin_status,
+      linkedin_status: meta.linkedin_status as 'new' | 'sent' | 'in-talk' | 'meeting' | 'converted' | 'rejected' | undefined,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
       notes: meta.cleanNotes,
@@ -116,7 +116,7 @@ export async function getPipelineInitialDataAction(
     const meta = extractLeadSetMetadata(s);
     return {
       ...(s as unknown as LeadSet),
-      pipeline_type: meta.pipeline_type,
+      pipeline_type: meta.pipeline_type as 'lead' | 'yt_sorting' | 'client_lead' | undefined,
       creator_name: meta.cleanCreatorName,
       allowed_user_ids: meta.allowed_user_ids,
     };

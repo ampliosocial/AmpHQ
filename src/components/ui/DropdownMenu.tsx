@@ -28,7 +28,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <SFIcon icon={sfChevronRight} className="ml-auto h-3 w-3" />
+    <SFIcon icon={sfChevronRight} className="ml-auto h-3 w-3" aria-hidden="true" />
   </DropdownMenuPrimitive.SubTrigger>
 ));
 DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
@@ -105,7 +105,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
     checked={checked}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
       <DropdownMenuPrimitive.ItemIndicator>
         <SFIcon icon={sfCheckmark} className="h-3 w-3 text-[var(--color-primary)]" />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -129,7 +129,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
     )}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
       <DropdownMenuPrimitive.ItemIndicator>
         <SFIcon icon={sfCircleFill} className="h-2 w-2 text-[var(--color-primary)]" />
       </DropdownMenuPrimitive.ItemIndicator>

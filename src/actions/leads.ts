@@ -50,13 +50,13 @@ export async function getGuestsAction(pipelineType: 'lead' | 'yt_sorting' | 'cli
 
     return {
       ...(g as unknown as Guest),
-      pipeline_type: itemPipelineType,
-      potential: meta.potential,
-      client_status: meta.client_status || (g.client_status as string) || fallbackClientStatus,
+      pipeline_type: itemPipelineType as 'lead' | 'yt_sorting' | 'client_lead',
+      potential: meta.potential as 'unmapped' | 'good' | 'special_case' | 'bad' | undefined,
+      client_status: (meta.client_status || (g.client_status as string) || fallbackClientStatus) as 'active' | 'onboarding' | 'pending_payment' | 'paused' | 'churned' | undefined,
       client_services: meta.client_services || (g.client_services as { podcast?: number; long_form?: number; short_form?: number; thumbnails?: number }),
       package_amount: meta.package_amount || (g.package_amount as string) || '',
       yt_classification: meta.yt_classification,
-      linkedin_status: meta.linkedin_status,
+      linkedin_status: meta.linkedin_status as 'new' | 'sent' | 'in-talk' | 'meeting' | 'converted' | 'rejected' | undefined,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
       mail_body: meta.mail_body || '',
@@ -711,10 +711,10 @@ export async function bulkImportGuestsAction(
     const meta = extractGuestMetadata(g);
     return {
       ...(g as unknown as Guest),
-      pipeline_type: meta.pipeline_type,
-      potential: meta.potential,
+      pipeline_type: meta.pipeline_type as 'lead' | 'yt_sorting' | 'client_lead',
+      potential: meta.potential as 'unmapped' | 'good' | 'special_case' | 'bad' | undefined,
       yt_classification: meta.yt_classification,
-      linkedin_status: meta.linkedin_status,
+      linkedin_status: meta.linkedin_status as 'new' | 'sent' | 'in-talk' | 'meeting' | 'converted' | 'rejected' | undefined,
       linkedin_touches: meta.linkedin_touches,
       raw_data: meta.raw_data,
       notes: meta.cleanNotes,

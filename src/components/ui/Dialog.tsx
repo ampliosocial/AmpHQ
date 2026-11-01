@@ -43,8 +43,11 @@ export const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-[var(--extra-small-BorderRadius)] opacity-70 transition-opacity hover:opacity-100 focus:outline-none cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-        <SFIcon icon={sfXmark} className="h-3.5 w-3.5" />
+      <DialogPrimitive.Close
+        className="absolute right-4 top-4 rounded-[var(--extra-small-BorderRadius)] opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        aria-label="Close dialog"
+      >
+        <SFIcon icon={sfXmark} className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>

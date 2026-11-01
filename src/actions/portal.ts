@@ -155,6 +155,7 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
   ).trim();
 
   // 1. Fetch exact matching active client lead from guests table
+  // Use Promise.allSettled to run all query strategies in parallel instead of sequential waterfalls
   let activeLead: DbLead | null = null;
   let leadEditorName = 'Production Lead';
   let adminClient: ReturnType<typeof import('@supabase/supabase-js').createClient> | null = null;
@@ -169,57 +170,66 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
         auth: { autoRefreshToken: false, persistSession: false },
       });
 
-      // 1a. Efficiently resolve activeLead without dumping the whole table
-      if (targetGuestId) {
-        const { data: lead } = await adminClient
-          .from('guests')
-          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-          .eq('id', targetGuestId)
-          .maybeSingle();
-        activeLead = (lead as unknown as DbLead) || null;
-      }
-
-      if (!activeLead && targetCompany && targetCompany.toLowerCase() !== 'test') {
-        const { data: lead } = await adminClient
-          .from('guests')
-          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-          .ilike('company', targetCompany)
-          .limit(1)
-          .maybeSingle();
-        activeLead = (lead as unknown as DbLead) || null;
-      }
-
-      if (!activeLead && rawEmail) {
-        const { data: lead } = await adminClient
-          .from('guests')
-          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-          .ilike('email', rawEmail)
-          .limit(1)
-          .maybeSingle();
-        activeLead = (lead as unknown as DbLead) || null;
-      }
-
-      if (!activeLead) {
-        const { data: lead } = await adminClient
+      // 1a. Run all lead lookup strategies in parallel, then pick first successful result
+      const leadQueryResults = await Promise.allSettled([
+        // Strategy 1: By target ID
+        targetGuestId
+          ? adminClient
+              .from('guests')
+              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+              .eq('id', targetGuestId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        // Strategy 2: By company name
+        targetCompany && targetCompany.toLowerCase() !== 'test'
+          ? adminClient
+              .from('guests')
+              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+              .ilike('company', targetCompany)
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        // Strategy 3: By email
+        rawEmail
+          ? adminClient
+              .from('guests')
+              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+              .ilike('email', rawEmail)
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        // Strategy 4: Any converted/client
+        adminClient
           .from('guests')
           .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
           .in('status', ['converted', 'client'])
           .order('created_at', { ascending: false })
           .limit(1)
-          .maybeSingle();
-        activeLead = (lead as unknown as DbLead) || null;
+          .maybeSingle(),
+        // Strategy 5: Fetch editor in parallel
+        adminClient
+          .from('profiles')
+          .select('full_name')
+          .in('role', ['editor', 'agency_owner'])
+          .limit(1)
+          .maybeSingle(),
+      ]);
+
+      // Pick first successful lead result
+      for (const result of leadQueryResults.slice(0, 4)) {
+        if (result.status === 'fulfilled' && result.value?.data) {
+          activeLead = result.value.data as unknown as DbLead;
+          break;
+        }
       }
 
-      // 1b. Efficiently fetch 1 production lead / editor
-      const { data: leadEditor } = await adminClient
-        .from('profiles')
-        .select('full_name')
-        .in('role', ['editor', 'agency_owner'])
-        .limit(1)
-        .maybeSingle() as { data: { full_name: string } | null };
-
-      if (leadEditor?.full_name) {
-        leadEditorName = leadEditor.full_name;
+      // Extract editor name from parallel query
+      const editorResult = leadQueryResults[4];
+      if (editorResult.status === 'fulfilled' && editorResult.value?.data) {
+        const editorData = editorResult.value.data as { full_name: string };
+        if (editorData?.full_name) {
+          leadEditorName = editorData.full_name;
+        }
       }
     }
   } catch (err) {
@@ -667,7 +677,7 @@ export async function updateReviewStatusAction(reviewId: string, status: ClientR
           .select('id, notes');
 
         if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests) {
+          for (const g of allGuests as Array<{ id: string; notes: string }>) {
             if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
               const meta = extractGuestMetadata(g);
               if (Array.isArray(meta.client_reviews)) {
@@ -696,7 +706,7 @@ export async function updateReviewStatusAction(reviewId: string, status: ClientR
                   );
                   await (adminClient as unknown as SupabaseQueryable)
                     .from('guests')
-                    .update({ notes: updatedNotes })
+                    .update({ notes: updatedNotes } as Record<string, unknown>)
                     .eq('id', g.id);
                 }
               }
@@ -814,7 +824,7 @@ export async function saveClientProjectAction(
 
             await (adminClient as unknown as SupabaseQueryable)
               .from('guests')
-              .update({ notes: updatedNotes })
+              .update({ notes: updatedNotes } as Record<string, unknown>)
               .eq('id', clientId);
           }
         }
@@ -1185,7 +1195,7 @@ export async function deleteClientReviewAction(reviewId: string): Promise<{ succ
           .select('id, notes');
 
         if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests) {
+          for (const g of allGuests as Array<{ id: string; notes: string }>) {
             if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
               const meta = extractGuestMetadata(g);
               if (Array.isArray(meta.client_reviews)) {

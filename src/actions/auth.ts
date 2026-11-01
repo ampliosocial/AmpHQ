@@ -145,6 +145,24 @@ export async function getClientUserCredentialsAction(companyName: string): Promi
   userId?: string;
   error?: string;
 }> {
+  // Authorization check: only authenticated staff can inspect client user credentials
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { exists: false, username: '', error: 'Unauthorized: authentication required' };
+  }
+
+  const { data: callerProfile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const callerRole = callerProfile?.role;
+  if (callerRole === 'client') {
+    return { exists: false, username: '', error: 'Forbidden: insufficient permissions' };
+  }
+
   if (!companyName || !companyName.trim()) {
     return { exists: false, username: '', error: 'Company name is required' };
   }
@@ -219,6 +237,24 @@ export async function saveClientUserCredentialsAction({
   password?: string;
   userId?: string;
 }): Promise<{ success: boolean; username?: string; password?: string; userId?: string; error?: string }> {
+  // Authorization check: only authenticated staff (agency_owner or super_admin) can create/update client credentials
+  const supabase = await createClient();
+  const { data: { user: currentUser } } = await supabase.auth.getUser();
+  if (!currentUser) {
+    return { success: false, error: 'Unauthorized: authentication required' };
+  }
+
+  const { data: callerProfile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+
+  const callerRole = callerProfile?.role;
+  if (callerRole === 'client') {
+    return { success: false, error: 'Forbidden: insufficient permissions' };
+  }
+
   const cleanCompany = companyName.trim();
   const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
 
@@ -242,8 +278,6 @@ export async function saveClientUserCredentialsAction({
   });
 
   // Resolve current active agency
-  const supabase = await createClient();
-  const { data: { user: currentUser } } = await supabase.auth.getUser();
   let agencyId = '';
 
   if (currentUser) {

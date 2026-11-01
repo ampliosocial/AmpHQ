@@ -4,13 +4,15 @@ import { cn } from '@/lib/utils';
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
   size?: 'sm' | 'md' | 'lg' | 'icon';
+  'aria-label'?: string;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', ...props }, ref) => {
+  ({ className, variant = 'primary', size = 'md', 'aria-label': ariaLabel, ...props }, ref) => {
     return (
       <button
         ref={ref}
+        aria-label={ariaLabel || (size === 'icon' && !props.children ? 'Button' : undefined)}
         className={cn(
           'inline-flex items-center justify-center font-medium select-none cursor-pointer',
           'disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed',

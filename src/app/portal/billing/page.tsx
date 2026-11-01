@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   title: 'Invoices & Billing',
 };
 
-export const dynamic = 'force-dynamic';
+// Billing data should be fresh - use short revalidation (5 minutes)
+export const revalidate = 300;
 
 export default async function PortalBillingPage() {
   const data = await getClientPortalDataAction();

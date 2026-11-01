@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   title: 'Refer & Discounts',
 };
 
-export const dynamic = 'force-dynamic';
+// This page content is mostly static - use ISR with 1 hour revalidation instead of force-dynamic
+export const revalidate = 3600;
 
 export default async function PortalReferDiscountsPage() {
   const data = await getClientPortalDataAction();

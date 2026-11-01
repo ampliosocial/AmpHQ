@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: 'Content Calendar',
 };
 
+// Calendar needs to be fresh for publishing schedules - keep dynamic
 export const dynamic = 'force-dynamic';
 
 export default async function PortalContentCalendarPage() {
