@@ -56,11 +56,12 @@ export default async function PortalContentCalendarPage() {
   const handleDeletePost = async (itemId: string) => {
     'use server';
     if (isClientRole) {
-      return;
+      return { success: false, error: 'Unauthorized' };
     }
-    await deleteClientCalendarItemAction(itemId);
+    const result = await deleteClientCalendarItemAction(itemId);
     revalidatePath('/portal/content-calendar');
     revalidatePath('/portal');
+    return result;
   };
 
   return (

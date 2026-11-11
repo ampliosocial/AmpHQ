@@ -18,6 +18,19 @@ interface CalendarItemModalProps {
   availableFiles?: ClientFileItem[];
 }
 
+/** YYYY-MM-DD in the viewer's own time zone (toISOString would give the UTC date). */
+function localDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 12:00 by default; for today, the next full hour so the form is never in the past. */
+function suggestedTime(dateKey: string): string {
+  const now = new Date();
+  if (dateKey !== localDateKey(now)) return '12:00';
+  const next = Math.min(now.getHours() + 1, 23);
+  return `${String(next).padStart(2, '0')}:${next === 23 && now.getHours() >= 23 ? '59' : '00'}`;
+}
+
 function CalendarItemForm({
   onClose,
   onSave,
@@ -28,9 +41,11 @@ function CalendarItemForm({
 }: Omit<CalendarItemModalProps, 'isOpen'>) {
   const [title, setTitle] = useState(initialItem?.title || '');
   const [publishDate, setPublishDate] = useState(
-    initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10)
+    initialItem?.publishDate || defaultDate || localDateKey(new Date())
   );
-  const [publishTime, setPublishTime] = useState(initialItem?.publishTime || defaultTime || '12:00');
+  const [publishTime, setPublishTime] = useState(
+    initialItem?.publishTime || defaultTime || suggestedTime(initialItem?.publishDate || defaultDate || localDateKey(new Date()))
+  );
   const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
   const [contentType, setContentType] = useState(initialItem?.contentType || 'Long Form');
   const [selectedFileId, setSelectedFileId] = useState(initialItem?.fileId || '');
@@ -50,7 +65,7 @@ function CalendarItemForm({
       setIsSubmitting(true);
       setError('');
 
-      const targetDate = publishDate || initialItem?.publishDate || defaultDate || new Date().toISOString().slice(0, 10);
+      const targetDate = publishDate || initialItem?.publishDate || defaultDate || localDateKey(new Date());
       const targetTime = publishTime || '12:00';
       const [tHours, tMinutes] = targetTime.split(':').map((n) => parseInt(n, 10));
 

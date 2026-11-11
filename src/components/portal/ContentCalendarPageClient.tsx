@@ -28,7 +28,7 @@ interface ContentCalendarPageClientProps {
   availableFiles?: import('@/types/portal').ClientFileItem[];
   onAddPost?: (item: Partial<ClientContentCalendarItem>) => Promise<{ success: boolean; item?: ClientContentCalendarItem } | void>;
   onEditPost?: (item: Partial<ClientContentCalendarItem>) => Promise<{ success: boolean; item?: ClientContentCalendarItem } | void>;
-  onDeletePost?: (itemId: string) => Promise<void>;
+  onDeletePost?: (itemId: string) => Promise<{ success: boolean; error?: string } | void>;
 }
 
 export default function ContentCalendarPageClient({
@@ -169,7 +169,11 @@ export default function ContentCalendarPageClient({
     if (!postToDelete) return;
     const id = postToDelete;
     if (onDeletePost) {
-      await onDeletePost(id);
+      const delRes: unknown = await onDeletePost(id);
+      if (delRes && typeof delRes === 'object' && 'success' in delRes && (delRes as { success: boolean }).success === false) {
+        setPostToDelete(null);
+        return;
+      }
     }
     setContentItems((prev) => prev.filter((i) => i.id !== id));
     if (activeItem?.id === id) {
@@ -179,13 +183,23 @@ export default function ContentCalendarPageClient({
   };
 
   const handleSaveModal = async (data: Partial<ClientContentCalendarItem>) => {
+    // A failed save throws, so the form stays open and shows the reason
+    const failure = (res: unknown) =>
+      res && typeof res === 'object' && 'success' in res && (res as { success: boolean }).success === false
+        ? new Error((res as { error?: string }).error || 'Could not save. Please try again.')
+        : null;
+
     if (editingItem && onEditPost) {
-      await onEditPost(data);
+      const editRes = await onEditPost(data);
+      const editErr = failure(editRes);
+      if (editErr) throw editErr;
       setContentItems((prev) =>
         prev.map((i) => (i.id === editingItem.id ? ({ ...i, ...data } as ClientContentCalendarItem) : i))
       );
     } else if (onAddPost) {
       const res = await onAddPost(data);
+      const addErr = failure(res);
+      if (addErr) throw addErr;
       const realItem = res && typeof res === 'object' && 'item' in res && res.item ? res.item : null;
       const newItem: ClientContentCalendarItem = realItem || {
         id: data.id || `cal-${Date.now()}`,

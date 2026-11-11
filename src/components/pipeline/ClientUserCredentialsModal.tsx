@@ -118,7 +118,9 @@ export default function ClientUserCredentialsModal({
   };
 
   const handleCopyAll = () => {
-    const combined = `Company: ${targetCompany}\nUsername: ${username}\nPassword: ${password}\nPortal URL: ${window.location.origin}/login`;
+    const combined = password
+      ? `Company: ${targetCompany}\nUsername: ${username}\nPassword: ${password}\nPortal URL: ${window.location.origin}/login`
+      : `Company: ${targetCompany}\nUsername: ${username}\nPortal URL: ${window.location.origin}/login`;
     copyToClipboard(combined, 'all');
   };
 
@@ -152,6 +154,7 @@ export default function ClientUserCredentialsModal({
         username: cleanUser,
         password: cleanPass || undefined,
         userId,
+        leadId: guest?.id,
       });
 
       if (!res.success) {
@@ -326,10 +329,17 @@ export default function ClientUserCredentialsModal({
                 Password
               </label>
               <div className="flex items-center justify-between px-3 py-2 rounded-md bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]">
-                <span className="font-mono text-xs text-[var(--text-primary)] select-all">
-                  {showPassword ? password || '••••••••' : '••••••••••••'}
-                </span>
+                {password ? (
+                  <span className="font-mono text-xs text-[var(--text-primary)] select-all">
+                    {showPassword ? password : '••••••••••••'}
+                  </span>
+                ) : (
+                  <span className="text-xs text-[var(--text-muted)]">
+                    Not stored for safety. Use Edit Credentials to set a new one.
+                  </span>
+                )}
                 <div className="flex items-center gap-1.5">
+                  {password && (
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -338,6 +348,7 @@ export default function ClientUserCredentialsModal({
                   >
                     <SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" />
                   </button>
+                  )}
                   {password && (
                     <button
                       type="button"

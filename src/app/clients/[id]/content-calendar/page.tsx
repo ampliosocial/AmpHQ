@@ -42,10 +42,11 @@ export default async function ClientManagementContentCalendarPage({ params }: Pa
 
   const handleDeletePost = async (itemId: string) => {
     'use server';
-    await deleteClientCalendarItemAction(itemId);
+    const result = await deleteClientCalendarItemAction(itemId);
     revalidatePath(`/clients/${id}/content-calendar`);
     revalidatePath(`/clients/${id}`);
     revalidatePath('/portal/content-calendar');
+    return result;
   };
 
   return (

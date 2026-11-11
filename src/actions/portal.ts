@@ -1,7 +1,14 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
 import { extractGuestMetadata, injectGuestMetadata } from '@/lib/metadataSerializer';
+import {
+  getAdminClient,
+  getPortalCaller,
+  resolveOwnLeadId,
+  requirePortalStaff,
+  describeDbError,
+  isUuid,
+} from '@/lib/portalAccess';
 import {
   ClientProject,
   ClientReviewItem,
@@ -79,6 +86,7 @@ interface DbContentCalendar {
   content_type?: string;
   status?: ClientContentCalendarItem['status'];
   file_id?: string;
+  file_ref?: string;
   project?: string;
   caption?: string;
   hashtags?: string[];
@@ -140,73 +148,44 @@ type SupabaseQueryable = any;
 export const getClientPortalDataAction = cache(async function getClientPortalDataAction(
   targetGuestId?: string
 ): Promise<ClientPortalContextData> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Who is asking decides which client record may be read:
+  //   client login -> only its own record (any id passed in is ignored)
+  //   staff        -> the record they opened (or, on /portal, the newest client as a preview)
+  //   anyone else  -> nothing
+  const caller = await getPortalCaller();
+  const metadata = caller?.meta || {};
+  const rawEmail = caller?.email || '';
+  const targetCompany = String(metadata.company || metadata.client_company || metadata.full_name || '').trim();
 
-  const rawEmail = user?.email || 'client@ampliosocial.art';
-  const metadata = user?.user_metadata || {};
-  const targetCompany = (
-    metadata.company ||
-    metadata.client_company ||
-    metadata.full_name ||
-    'TEST'
-  ).trim();
-
-  // 1. Fetch exact matching active client lead from guests table
-  // Use Promise.allSettled to run all query strategies in parallel instead of sequential waterfalls
   let activeLead: DbLead | null = null;
   let leadEditorName = 'Production Lead';
-  let adminClient: ReturnType<typeof import('@supabase/supabase-js').createClient> | null = null;
+  const adminClient: SupabaseQueryable | null = caller && (caller.isStaff || caller.isClient) ? getAdminClient() : null;
 
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // 1a. Run all lead lookup strategies in parallel, then pick first successful result
-      const leadQueryResults = await Promise.allSettled([
-        // Strategy 1: By target ID
-        targetGuestId
-          ? adminClient
-              .from('guests')
-              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-              .eq('id', targetGuestId)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-        // Strategy 2: By company name
-        targetCompany && targetCompany.toLowerCase() !== 'test'
-          ? adminClient
-              .from('guests')
-              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-              .ilike('company', targetCompany)
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-        // Strategy 3: By email
-        rawEmail
-          ? adminClient
-              .from('guests')
-              .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
-              .ilike('email', rawEmail)
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-        // Strategy 4: Any converted/client
-        adminClient
+    if (adminClient && caller) {
+      const leadColumns = 'id, agency_id, company, name, email, status, notes, touches, created_at, updated_at';
+      let leadQuery: Promise<{ data: unknown }>;
+      if (caller.isClient) {
+        const ownLeadId = await resolveOwnLeadId();
+        leadQuery = ownLeadId
+          ? adminClient.from('guests').select(leadColumns).eq('id', ownLeadId).maybeSingle()
+          : Promise.resolve({ data: null });
+      } else if (targetGuestId) {
+        leadQuery = isUuid(targetGuestId)
+          ? adminClient.from('guests').select(leadColumns).eq('id', targetGuestId).maybeSingle()
+          : Promise.resolve({ data: null });
+      } else {
+        leadQuery = adminClient
           .from('guests')
-          .select('id, agency_id, company, name, email, status, notes, touches, created_at, updated_at')
+          .select(leadColumns)
           .in('status', ['converted', 'client'])
           .order('created_at', { ascending: false })
           .limit(1)
-          .maybeSingle(),
-        // Strategy 5: Fetch editor in parallel
+          .maybeSingle();
+      }
+
+      const [leadRes, editorRes] = await Promise.allSettled([
+        leadQuery,
         adminClient
           .from('profiles')
           .select('full_name')
@@ -215,21 +194,12 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
           .maybeSingle(),
       ]);
 
-      // Pick first successful lead result
-      for (const result of leadQueryResults.slice(0, 4)) {
-        if (result.status === 'fulfilled' && result.value?.data) {
-          activeLead = result.value.data as unknown as DbLead;
-          break;
-        }
+      if (leadRes.status === 'fulfilled' && leadRes.value?.data) {
+        activeLead = leadRes.value.data as DbLead;
       }
-
-      // Extract editor name from parallel query
-      const editorResult = leadQueryResults[4];
-      if (editorResult.status === 'fulfilled' && editorResult.value?.data) {
-        const editorData = editorResult.value.data as { full_name: string };
-        if (editorData?.full_name) {
-          leadEditorName = editorData.full_name;
-        }
+      if (editorRes.status === 'fulfilled' && editorRes.value?.data) {
+        const editorData = editorRes.value.data as { full_name?: string };
+        if (editorData?.full_name) leadEditorName = editorData.full_name;
       }
     }
   } catch (err) {
@@ -246,8 +216,7 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
 
   const clientName =
     (activeLead?.name as string) ||
-    metadata.full_name ||
-    metadata.username ||
+    String(metadata.full_name || metadata.username || '') ||
     companyName;
 
   const clientEmail = (activeLead?.email as string) || rawEmail;
@@ -429,8 +398,9 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
     // Process Content Calendar
     if (contentRes.status === 'fulfilled' && contentRes.value?.data && Array.isArray(contentRes.value.data)) {
       (contentRes.value.data as unknown as DbContentCalendar[]).forEach((c) => {
-        const matchedFile = files.find((f) => 
-          (c.file_id && f.id === c.file_id) || 
+        const matchedFile = files.find((f) =>
+          (c.file_id && f.id === c.file_id) ||
+          (c.file_ref && f.id === c.file_ref) ||
           (c.title && f.name.toLowerCase().trim() === c.title.toLowerCase().trim()) ||
           (c.project && f.name.toLowerCase().trim() === c.project.toLowerCase().trim())
         );
@@ -442,7 +412,7 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
           platform: c.platform || 'youtube',
           contentType: c.content_type || 'YouTube Long-Form',
           status: c.status || 'ready_to_upload',
-          fileId: c.file_id || matchedFile?.id || undefined,
+          fileId: c.file_id || c.file_ref || matchedFile?.id || undefined,
           fileName: matchedFile?.name,
           fileSize: matchedFile?.size,
           fileType: matchedFile?.fileType,
@@ -605,118 +575,195 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
   };
 });
 
+// ---------------------------------------------------------------------------
+// Saving and deleting.
+// Every action below checks the caller first (see src/lib/portalAccess.ts):
+// staff may manage any client; a client login may only approve or comment on
+// its own review cuts. Database errors are reported back instead of being
+// swallowed, so the screen never says "saved" when nothing was saved.
+// ---------------------------------------------------------------------------
+
+type GuestMeta = ReturnType<typeof extractGuestMetadata>;
+
+/** Rebuild a guest's notes, keeping every stored section and replacing only the ones given. */
+function rebuildNotes(
+  meta: GuestMeta,
+  changes: {
+    client_projects?: ClientProject[];
+    client_reviews?: ClientReviewItem[];
+    client_files?: ClientFileItem[];
+  }
+): string {
+  return injectGuestMetadata(
+    meta.cleanNotes,
+    meta.linkedin_status,
+    meta.linkedin_touches,
+    meta.pipeline_type,
+    meta.potential,
+    meta.raw_data,
+    meta.yt_classification,
+    meta.client_status,
+    meta.client_services,
+    meta.package_amount,
+    changes.client_projects ?? meta.client_projects,
+    changes.client_reviews ?? meta.client_reviews,
+    meta.mail_body,
+    changes.client_files ?? meta.client_files
+  );
+}
+
+/**
+ * Read one guest's notes metadata, apply a change, write it back.
+ * saved: the change was written. error: why not (null when there was nothing to change).
+ */
+async function updateGuestMeta(
+  admin: SupabaseQueryable,
+  guestId: string,
+  change: (meta: GuestMeta) => Parameters<typeof rebuildNotes>[1] | null
+): Promise<{ saved: boolean; error: string | null }> {
+  const { data: guestRow, error: readError } = await admin
+    .from('guests')
+    .select('id, notes')
+    .eq('id', guestId)
+    .maybeSingle();
+  if (readError) return { saved: false, error: describeDbError(readError) };
+  if (!guestRow) return { saved: false, error: 'Client record not found.' };
+  const meta = extractGuestMetadata(guestRow);
+  const changes = change(meta);
+  if (!changes) return { saved: false, error: null };
+  const { error } = await admin.from('guests').update({ notes: rebuildNotes(meta, changes) }).eq('id', guestId);
+  return error ? { saved: false, error: describeDbError(error) } : { saved: true, error: null };
+}
+
+/** Guests whose notes mention an id (for items saved before the portal tables existed). */
+async function guestsMentioning(admin: SupabaseQueryable, itemId: string, onlyGuestId?: string): Promise<string[]> {
+  if (!itemId || /[%_\\]/.test(itemId)) return [];
+  let query = admin.from('guests').select('id').ilike('notes', `%${itemId}%`).limit(20);
+  if (onlyGuestId) query = query.eq('id', onlyGuestId);
+  const { data } = await query;
+  return Array.isArray(data) ? data.map((g: { id: string }) => g.id) : [];
+}
+
+function mapDbReview(r: DbReview): ClientReviewItem {
+  let deliverableLinks: ClientReviewItem['deliverableLinks'] = [];
+  let feedbackNotes: ClientReviewItem['feedbackNotes'] = [];
+  const raw = r.feedback_notes as unknown;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const obj = raw as { deliverableLinks?: ClientReviewItem['deliverableLinks']; notes?: ClientReviewItem['feedbackNotes'] };
+    if (Array.isArray(obj.deliverableLinks)) deliverableLinks = obj.deliverableLinks;
+    if (Array.isArray(obj.notes)) feedbackNotes = obj.notes;
+  } else if (Array.isArray(raw)) {
+    feedbackNotes = raw as ClientReviewItem['feedbackNotes'];
+  }
+  return {
+    id: r.id,
+    title: r.title,
+    version: r.version || 'v1.0',
+    project: r.project_name || '',
+    submittedDate: r.submitted_date || '',
+    duration: r.duration || '',
+    status: r.status || 'pending_review',
+    thumbnailUrl: r.thumbnail_url || '',
+    videoUrl: r.video_url || '',
+    deliverableLinks,
+    feedbackNotes,
+  };
+}
+
+function reviewPayload(review: ClientReviewItem): Record<string, unknown> {
+  return {
+    title: review.title,
+    version: review.version,
+    project_name: review.project,
+    status: review.status,
+    video_url: review.videoUrl,
+    thumbnail_url: review.thumbnailUrl,
+    duration: review.duration,
+    feedback_notes:
+      review.deliverableLinks && review.deliverableLinks.length > 0
+        ? { deliverableLinks: review.deliverableLinks, notes: review.feedbackNotes }
+        : review.feedbackNotes,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+/** Find a review cut, optionally only within one client. */
+async function findReview(
+  admin: SupabaseQueryable,
+  reviewId: string,
+  onlyGuestId?: string
+): Promise<{ review: ClientReviewItem; guestId: string; inTable: boolean } | null> {
+  if (isUuid(reviewId)) {
+    let q = admin.from('portal_reviews').select('*').eq('id', reviewId);
+    if (onlyGuestId) q = q.eq('client_id', onlyGuestId);
+    const { data } = await q.maybeSingle();
+    if (data) return { review: mapDbReview(data as DbReview), guestId: (data as { client_id: string }).client_id, inTable: true };
+  }
+  const guestIds = onlyGuestId ? [onlyGuestId] : await guestsMentioning(admin, reviewId);
+  for (const gid of guestIds) {
+    const { data: row } = await admin.from('guests').select('id, notes').eq('id', gid).maybeSingle();
+    if (!row) continue;
+    const found = (extractGuestMetadata(row).client_reviews || []).find((r) => r.id === reviewId);
+    if (found) return { review: found, guestId: gid, inTable: false };
+  }
+  return null;
+}
+
+/** Messages are not built yet; this only refuses callers who are not signed in. */
 export async function sendPortalMessageAction(threadId: string, content: string): Promise<{ success: boolean; message?: ClientMessage; error?: string }> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    const metadata = user?.user_metadata || {};
-    const senderName = metadata.full_name || metadata.username || 'Client';
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    const newMsg: ClientMessage = {
+  const caller = await getPortalCaller();
+  if (!caller || (!caller.isStaff && !caller.isClient)) {
+    return { success: false, error: 'Please sign in again.' };
+  }
+  const senderName = String(caller.meta.full_name || caller.meta.username || 'Client');
+  return {
+    success: true,
+    message: {
       id: `msg-${Date.now()}`,
       threadId,
-      sender: 'client',
+      sender: caller.isClient ? 'client' : 'agency',
       senderName,
       content,
       createdAt: 'Just now',
       isRead: true,
-    };
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      await (adminClient as unknown as SupabaseQueryable)
-        .from('portal_messages')
-        .select('*'); // safe fallback or insert if table exists
-    }
-
-    return { success: true, message: newMsg };
-  } catch (err) {
-    console.error('Error sending message:', err);
-    return { success: false, error: 'Failed to send message' };
-  }
+    },
+  };
 }
 
+/** Approve a cut / undo approval. Staff: any cut. Client: only its own cuts. */
 export async function updateReviewStatusAction(reviewId: string, status: ClientReviewItem['status']): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // 1. Update in portal_reviews if it's a valid UUID
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reviewId);
-      if (isUuid) {
-        try {
-          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-            .from('portal_reviews')
-            .update({ status })
-            .eq('id', reviewId);
-        } catch (e) {
-          console.warn('portal_reviews update in database skipped or not yet migrated:', e);
-        }
-      }
-
-      // 2. Also sync status in guests notes metadata across any guests storing this review
-      try {
-        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id, notes');
-
-        if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests as Array<{ id: string; notes: string }>) {
-            if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
-              const meta = extractGuestMetadata(g);
-              if (Array.isArray(meta.client_reviews)) {
-                let updated = false;
-                const newReviews = meta.client_reviews.map((r) => {
-                  if (r.id === reviewId) {
-                    updated = true;
-                    return { ...r, status };
-                  }
-                  return r;
-                });
-                if (updated) {
-                  const updatedNotes = injectGuestMetadata(
-                    meta.cleanNotes,
-                    meta.linkedin_status,
-                    meta.linkedin_touches,
-                    meta.pipeline_type,
-                    meta.potential,
-                    meta.raw_data,
-                    meta.yt_classification,
-                    meta.client_status,
-                    meta.client_services,
-                    meta.package_amount,
-                    meta.client_projects,
-                    newReviews
-                  );
-                  await (adminClient as unknown as SupabaseQueryable)
-                    .from('guests')
-                    .update({ notes: updatedNotes } as Record<string, unknown>)
-                    .eq('id', g.id);
-                }
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('guest notes review status sync skipped:', err);
-      }
+    const caller = await getPortalCaller();
+    const admin = getAdminClient();
+    if (!caller || (!caller.isStaff && !caller.isClient)) return { success: false, error: 'Please sign in again.' };
+    if (!admin) return { success: false, error: 'Server is missing its database key.' };
+    if (!['pending_review', 'changes_requested', 'approved'].includes(status)) {
+      return { success: false, error: 'Unknown review status.' };
     }
+
+    const ownLeadId = caller.isClient ? await resolveOwnLeadId() : undefined;
+    if (caller.isClient && !ownLeadId) return { success: false, error: 'Your login is not linked to a client yet.' };
+
+    const found = await findReview(admin, reviewId, ownLeadId || undefined);
+    if (!found) return { success: false, error: 'Review not found.' };
+
+    if (found.inTable) {
+      const { error } = await admin
+        .from('portal_reviews')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', reviewId)
+        .eq('client_id', found.guestId);
+      if (error) return { success: false, error: describeDbError(error) };
+    }
+
+    // Keep the copy in the client's notes in step (older cuts live only there)
+    const meta = await updateGuestMeta(admin, found.guestId, (m) => {
+      const list = m.client_reviews || [];
+      if (!list.some((r) => r.id === reviewId)) return null;
+      return { client_reviews: list.map((r) => (r.id === reviewId ? { ...r, status } : r)) };
+    });
+    if (!found.inTable && !meta.saved) return { success: false, error: meta.error || 'Review not found.' };
+
     return { success: true };
   } catch (err) {
     console.error('Error updating review status:', err);
@@ -724,20 +771,19 @@ export async function updateReviewStatusAction(reviewId: string, status: ClientR
   }
 }
 
-/**
- * Internal Team Management: Create or Update Project
- */
+/** Staff: create or update a project. */
 export async function saveClientProjectAction(
   clientId: string,
   projectData: Partial<ClientProject> & { id?: string }
 ): Promise<{ success: boolean; project?: ClientProject; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    if (!isUuid(clientId)) return { success: false, error: 'Unknown client.' };
+    const admin = auth.admin;
 
-    const projectId = projectData.id || `proj-${Date.now()}`;
     const newProject: ClientProject = {
-      id: projectId,
+      id: projectData.id || `proj-${Date.now()}`,
       title: projectData.title || 'Untitled Deliverable',
       type: projectData.type || 'YouTube Long-Form',
       status: projectData.status || 'In Production',
@@ -752,87 +798,41 @@ export async function saveClientProjectAction(
       deliverables: projectData.deliverables || [],
     };
 
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
+    const payload = {
+      title: newProject.title,
+      type: newProject.type,
+      status: newProject.status,
+      progress: newProject.progress,
+      due_date: newProject.dueDate,
+      assigned_editor: newProject.assignedEditor,
+      current_milestone: newProject.currentMilestone,
+      description: newProject.description,
+      updated_at: new Date().toISOString(),
+    };
 
-      try {
-        if (projectData.id && !projectData.id.startsWith('proj-')) {
-          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<{ error: unknown }> } } })
-            .from('portal_projects')
-            .update({
-              title: newProject.title,
-              type: newProject.type,
-              status: newProject.status,
-              progress: newProject.progress,
-              due_date: newProject.dueDate,
-              assigned_editor: newProject.assignedEditor,
-              current_milestone: newProject.currentMilestone,
-              description: newProject.description,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', projectData.id);
-        } else {
-          await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => Promise<{ error: unknown }> } })
-            .from('portal_projects')
-            .insert({
-              client_id: clientId,
-              title: newProject.title,
-              type: newProject.type,
-              status: newProject.status,
-              progress: newProject.progress,
-              due_date: newProject.dueDate,
-              assigned_editor: newProject.assignedEditor,
-              current_milestone: newProject.currentMilestone,
-              description: newProject.description,
-            });
-        }
-
-        // Always also persist in guest notes metadata for robust cross-reload persistence
-        if (clientId) {
-          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
-            .from('guests')
-            .select('notes')
-            .eq('id', clientId)
-            .maybeSingle();
-
-          if (guestRow) {
-            const meta = extractGuestMetadata(guestRow);
-            const existingList: ClientProject[] = Array.isArray(meta.client_projects) ? [...meta.client_projects] : [];
-            const existingIdx = existingList.findIndex((p) => p.id === newProject.id);
-            if (existingIdx >= 0) {
-              existingList[existingIdx] = newProject;
-            } else {
-              existingList.unshift(newProject);
-            }
-
-            const updatedNotes = injectGuestMetadata(
-              meta.cleanNotes,
-              meta.linkedin_status,
-              meta.linkedin_touches,
-              meta.pipeline_type,
-              meta.potential,
-              meta.raw_data,
-              meta.yt_classification,
-              meta.client_status,
-              meta.client_services,
-              meta.package_amount,
-              existingList
-            );
-
-            await (adminClient as unknown as SupabaseQueryable)
-              .from('guests')
-              .update({ notes: updatedNotes } as Record<string, unknown>)
-              .eq('id', clientId);
-          }
-        }
-      } catch (err) {
-        console.warn('portal_projects save error, trying guest metadata fallback:', err);
-      }
+    let tableError: string | null = null;
+    if (isUuid(projectData.id)) {
+      const { error } = await admin.from('portal_projects').update(payload).eq('id', projectData.id).eq('client_id', clientId);
+      if (error) tableError = describeDbError(error);
+    } else {
+      const { data, error } = await admin
+        .from('portal_projects')
+        .insert({ client_id: clientId, ...payload })
+        .select('id')
+        .maybeSingle();
+      if (error) tableError = describeDbError(error);
+      else if (data?.id) newProject.id = data.id;
     }
 
+    const meta = await updateGuestMeta(admin, clientId, (m) => {
+      const list = [...(m.client_projects || [])];
+      const idx = list.findIndex((p) => p.id === newProject.id || (projectData.id && p.id === projectData.id));
+      if (idx >= 0) list[idx] = newProject;
+      else list.unshift(newProject);
+      return { client_projects: list };
+    });
+
+    if (tableError && !meta.saved) return { success: false, error: tableError };
     return { success: true, project: newProject };
   } catch (err) {
     console.error('Error saving client project:', err);
@@ -840,62 +840,23 @@ export async function saveClientProjectAction(
   }
 }
 
-/**
- * Internal Team Management: Delete Project
- */
+/** Staff: delete a project. */
 export async function deleteClientProjectAction(projectId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    const admin = auth.admin;
 
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      try {
-        await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-          .from('portal_projects')
-          .delete()
-          .eq('id', projectId);
-
-        // Also clean up from guest notes metadata
-        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id, notes');
-
-        if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests) {
-            if (typeof g.notes === 'string' && g.notes.includes(projectId)) {
-              const meta = extractGuestMetadata(g);
-              if (Array.isArray(meta.client_projects)) {
-                const filtered = meta.client_projects.filter((p) => p.id !== projectId);
-                const updatedNotes = injectGuestMetadata(
-                  meta.cleanNotes,
-                  meta.linkedin_status,
-                  meta.linkedin_touches,
-                  meta.pipeline_type,
-                  meta.potential,
-                  meta.raw_data,
-                  meta.yt_classification,
-                  meta.client_status,
-                  meta.client_services,
-                  meta.package_amount,
-                  filtered
-                );
-                await (adminClient as unknown as SupabaseQueryable)
-                  .from('guests')
-                  .update({ notes: updatedNotes })
-                  .eq('id', g.id);
-                break;
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('portal_projects delete error:', err);
-      }
+    if (isUuid(projectId)) {
+      const { error } = await admin.from('portal_projects').delete().eq('id', projectId);
+      if (error) console.warn('portal_projects delete:', error.message);
+    }
+    for (const gid of await guestsMentioning(admin, projectId)) {
+      await updateGuestMeta(admin, gid, (meta) =>
+        meta.client_projects?.some((p) => p.id === projectId)
+          ? { client_projects: meta.client_projects.filter((p) => p.id !== projectId) }
+          : null
+      );
     }
     return { success: true };
   } catch (err) {
@@ -904,28 +865,27 @@ export async function deleteClientProjectAction(projectId: string): Promise<{ su
   }
 }
 
-/**
- * Internal Team Management: Create or Update Calendar Item
- */
+/** Staff: schedule or edit a calendar post. */
 export async function saveClientCalendarItemAction(
   clientId: string,
   calendarData: Partial<ClientContentCalendarItem> & { id?: string }
 ): Promise<{ success: boolean; item?: ClientContentCalendarItem; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    if (!isUuid(clientId)) return { success: false, error: 'Unknown client.' };
+    const admin = auth.admin;
 
-    const itemId = calendarData.id || `cal-${Date.now()}`;
     const newItem: ClientContentCalendarItem = {
-      id: itemId,
-      title: calendarData.title || 'Untitled Post',
+      id: calendarData.id || '',
+      title: (calendarData.title || '').trim() || 'Untitled Post',
       publishDate: calendarData.publishDate || new Date().toISOString().slice(0, 10),
       publishTime: calendarData.publishTime || '18:00',
-      platform: calendarData.platform || 'YouTube',
+      platform: calendarData.platform || 'youtube',
       contentType: calendarData.contentType || 'YouTube Long-Form',
-      status: calendarData.status || 'ready_to_upload',
+      status: calendarData.status || 'draft',
       caption: calendarData.caption || '',
-      hashtags: calendarData.hashtags || [],
+      hashtags: Array.isArray(calendarData.hashtags) ? calendarData.hashtags : [],
       instructions: calendarData.instructions || '',
       project: calendarData.project || '',
       thumbnailUrl: calendarData.thumbnailUrl || '',
@@ -936,48 +896,45 @@ export async function saveClientCalendarItemAction(
       downloadUrl: calendarData.downloadUrl || undefined,
     };
 
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newItem.publishDate)) {
+      return { success: false, error: 'Pick a valid date.' };
+    }
 
-      try {
-        const payload: Record<string, unknown> = {
-          title: newItem.title,
-          publish_date: newItem.publishDate,
-          publish_time: newItem.publishTime,
-          platform: newItem.platform,
-          content_type: newItem.contentType,
-          status: newItem.status,
-          caption: newItem.caption,
-          instructions: newItem.instructions,
-          project: newItem.project,
-          ...(newItem.fileId ? { file_id: newItem.fileId } : {}),
-        };
+    const payload: Record<string, unknown> = {
+      title: newItem.title,
+      publish_date: newItem.publishDate,
+      publish_time: newItem.publishTime,
+      platform: newItem.platform,
+      content_type: newItem.contentType,
+      status: newItem.status,
+      caption: newItem.caption,
+      hashtags: newItem.hashtags,
+      instructions: newItem.instructions,
+      project: newItem.project,
+      thumbnail_url: newItem.thumbnailUrl,
+      // A deliverable saved in the portal_files table links by id; an older one
+      // (kept in the client's notes) links by its text id.
+      file_id: isUuid(newItem.fileId) ? newItem.fileId : null,
+      file_ref: newItem.fileId || '',
+      updated_at: new Date().toISOString(),
+    };
 
-        if (calendarData.id && !calendarData.id.startsWith('cal-')) {
-          await (adminClient as unknown as { from: (t: string) => { update: (d: unknown) => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-            .from('portal_content_calendar')
-            .update(payload)
-            .eq('id', calendarData.id);
-        } else {
-          const { data: insertedData } = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => { select: () => { single: () => Promise<{ data: { id: string } }> } } } })
-            .from('portal_content_calendar')
-            .insert({
-              client_id: clientId,
-              ...payload,
-            })
-            .select()
-            .single();
-
-          if (insertedData?.id) {
-            newItem.id = insertedData.id;
-          }
-        }
-      } catch (err) {
-        console.warn('portal_content_calendar save skipped/not migrated:', err);
-      }
+    if (isUuid(calendarData.id)) {
+      const { error } = await admin
+        .from('portal_content_calendar')
+        .update(payload)
+        .eq('id', calendarData.id)
+        .eq('client_id', clientId);
+      if (error) return { success: false, error: describeDbError(error) };
+    } else {
+      const { data, error } = await admin
+        .from('portal_content_calendar')
+        .insert({ client_id: clientId, ...payload })
+        .select('id')
+        .maybeSingle();
+      if (error) return { success: false, error: describeDbError(error) };
+      if (!data?.id) return { success: false, error: 'The post was not saved. Please try again.' };
+      newItem.id = data.id;
     }
 
     return { success: true, item: newItem };
@@ -987,29 +944,14 @@ export async function saveClientCalendarItemAction(
   }
 }
 
-/**
- * Internal Team Management: Delete Calendar Item
- */
+/** Staff: delete a calendar post. */
 export async function deleteClientCalendarItemAction(itemId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      try {
-        await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-          .from('portal_content_calendar')
-          .delete()
-          .eq('id', itemId);
-      } catch (err) {
-        console.warn('portal_content_calendar delete skipped/not migrated:', err);
-      }
-    }
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    if (!isUuid(itemId)) return { success: true };
+    const { error } = await auth.admin.from('portal_content_calendar').delete().eq('id', itemId);
+    if (error) return { success: false, error: describeDbError(error) };
     return { success: true };
   } catch (err) {
     console.error('Error deleting calendar item:', err);
@@ -1018,142 +960,92 @@ export async function deleteClientCalendarItemAction(itemId: string): Promise<{ 
 }
 
 /**
- * Internal Team Management: Create or Update Review Cut
+ * Create or update a review cut.
+ * Staff: anything. Client: may only add feedback to its own existing cuts;
+ * every other field is taken from the stored cut, whatever the browser sends.
  */
 export async function saveClientReviewAction(
   clientId: string,
   reviewData: Partial<ClientReviewItem> & { id?: string }
 ): Promise<{ success: boolean; review?: ClientReviewItem; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const caller = await getPortalCaller();
+    const admin = getAdminClient();
+    if (!caller || (!caller.isStaff && !caller.isClient)) return { success: false, error: 'Please sign in again.' };
+    if (!admin) return { success: false, error: 'Server is missing its database key.' };
 
-    const reviewId = reviewData.id || `rev-${Date.now()}`;
-    const newReview: ClientReviewItem = {
-      id: reviewId,
-      title: reviewData.title || 'Untitled Review Item',
-      version: reviewData.version || 'v1.0',
-      project: reviewData.project || 'Production Cut',
-      submittedDate: reviewData.submittedDate || new Date().toISOString().slice(0, 10),
-      duration: reviewData.duration || '',
-      status: reviewData.status || 'pending_review',
-      videoUrl: reviewData.videoUrl || '',
-      thumbnailUrl: reviewData.thumbnailUrl || '',
-      deliverableLinks: reviewData.deliverableLinks || [],
-      feedbackNotes: reviewData.feedbackNotes || [],
-    };
+    let guestId: string;
+    let newReview: ClientReviewItem;
+    let existingInTable = false;
 
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // Resolve valid target guest
-      let resolvedGuestId: string | null = null;
-      const isValidUuid = (val: string) =>
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-
-      if (clientId && isValidUuid(clientId)) {
-        resolvedGuestId = clientId;
-      } else {
-        // Fallback: look up first guest or matching client
-        const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id')
-          .limit(1)
-          .maybeSingle();
-        if (firstGuest && (firstGuest as { id: string }).id) {
-          resolvedGuestId = (firstGuest as { id: string }).id;
-        }
-      }
-
-      // 1. Try portal_reviews table
-      try {
-        const payload: Record<string, unknown> = {
-          title: newReview.title,
-          version: newReview.version,
-          project_name: newReview.project,
-          status: newReview.status,
-          video_url: newReview.videoUrl,
-          thumbnail_url: newReview.thumbnailUrl,
-          duration: newReview.duration,
-          feedback_notes: newReview.deliverableLinks && newReview.deliverableLinks.length > 0
-            ? { deliverableLinks: newReview.deliverableLinks, notes: newReview.feedbackNotes }
-            : newReview.feedbackNotes,
-        };
-
-        if (reviewData.id && isValidUuid(reviewData.id)) {
-          await (adminClient as unknown as SupabaseQueryable)
-            .from('portal_reviews')
-            .update(payload)
-            .eq('id', reviewData.id);
-        } else if (resolvedGuestId) {
-          const { data: insertedReview } = await (adminClient as unknown as { from: (t: string) => { insert: (d: unknown) => { select: () => { single: () => Promise<{ data: { id: string } }> } } } })
-            .from('portal_reviews')
-            .insert({
-              client_id: resolvedGuestId,
-              ...payload,
-            })
-            .select()
-            .single();
-
-          if (insertedReview?.id) {
-            newReview.id = insertedReview.id;
-          }
-        }
-      } catch (err) {
-        console.warn('portal_reviews save skipped/not migrated:', err);
-      }
-
-      // 2. Fallback to guest notes metadata so it ALWAYS persists across reloads
-      try {
-        if (resolvedGuestId) {
-          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
-            .from('guests')
-            .select('*')
-            .eq('id', resolvedGuestId)
-            .maybeSingle();
-
-          if (guestRow) {
-            const meta = extractGuestMetadata(guestRow);
-            const existingReviews: ClientReviewItem[] = Array.isArray(meta.client_reviews)
-              ? [...meta.client_reviews]
-              : [];
-
-            const existingIdx = existingReviews.findIndex((r) => r.id === newReview.id);
-            if (existingIdx >= 0) {
-              existingReviews[existingIdx] = newReview;
-            } else {
-              existingReviews.unshift(newReview);
-            }
-
-            const updatedNotes = injectGuestMetadata(
-              meta.cleanNotes,
-              meta.linkedin_status,
-              meta.linkedin_touches,
-              meta.pipeline_type,
-              meta.potential,
-              meta.raw_data,
-              meta.yt_classification,
-              meta.client_status,
-              meta.client_services,
-              meta.package_amount,
-              meta.client_projects,
-              existingReviews
-            );
-
-            await (adminClient as unknown as SupabaseQueryable)
-              .from('guests')
-              .update({ notes: updatedNotes })
-              .eq('id', resolvedGuestId);
-          }
-        }
-      } catch (err) {
-        console.warn('guest metadata reviews fallback error:', err);
+    if (caller.isClient) {
+      const ownLeadId = await resolveOwnLeadId();
+      if (!ownLeadId) return { success: false, error: 'Your login is not linked to a client yet.' };
+      if (!reviewData.id) return { success: false, error: 'Only the Amplio team can add review cuts.' };
+      const found = await findReview(admin, reviewData.id, ownLeadId);
+      if (!found) return { success: false, error: 'Review not found.' };
+      guestId = ownLeadId;
+      existingInTable = found.inTable;
+      const notes = Array.isArray(reviewData.feedbackNotes) ? reviewData.feedbackNotes : found.review.feedbackNotes;
+      newReview = {
+        ...found.review,
+        feedbackNotes: (notes || []).slice(0, 500).map((n) => ({
+          id: String(n.id || ''),
+          timestamp: n.timestamp ? String(n.timestamp).slice(0, 20) : undefined,
+          author: String(n.author || '').slice(0, 120),
+          text: String(n.text || '').slice(0, 4000),
+          createdAt: String(n.createdAt || ''),
+        })),
+      };
+    } else {
+      if (!isUuid(clientId)) return { success: false, error: 'Unknown client.' };
+      guestId = clientId;
+      newReview = {
+        id: reviewData.id || `rev-${Date.now()}`,
+        title: reviewData.title || 'Untitled Review Item',
+        version: reviewData.version || 'v1.0',
+        project: reviewData.project || 'Production Cut',
+        submittedDate: reviewData.submittedDate || new Date().toISOString().slice(0, 10),
+        duration: reviewData.duration || '',
+        status: reviewData.status || 'pending_review',
+        videoUrl: reviewData.videoUrl || '',
+        thumbnailUrl: reviewData.thumbnailUrl || '',
+        deliverableLinks: reviewData.deliverableLinks || [],
+        feedbackNotes: reviewData.feedbackNotes || [],
+      };
+      if (isUuid(reviewData.id)) {
+        const { data } = await admin.from('portal_reviews').select('id').eq('id', reviewData.id).eq('client_id', guestId).maybeSingle();
+        existingInTable = !!data;
       }
     }
 
+    // 1. The portal_reviews table
+    let tableError: string | null = null;
+    if (existingInTable) {
+      const { error } = await admin.from('portal_reviews').update(reviewPayload(newReview)).eq('id', newReview.id).eq('client_id', guestId);
+      if (error) tableError = describeDbError(error);
+    } else if (caller.isStaff && !reviewData.id) {
+      const { data, error } = await admin
+        .from('portal_reviews')
+        .insert({ client_id: guestId, ...reviewPayload(newReview) })
+        .select('id')
+        .maybeSingle();
+      if (error) tableError = describeDbError(error);
+      else if (data?.id) newReview.id = data.id;
+    }
+
+    // 2. The copy in the client's notes (older cuts live only there)
+    const tableSaved = (existingInTable || (caller.isStaff && !reviewData.id)) && !tableError;
+    const meta = await updateGuestMeta(admin, guestId, (m) => {
+      const list = [...(m.client_reviews || [])];
+      const idx = list.findIndex((r) => r.id === newReview.id || (reviewData.id && r.id === reviewData.id));
+      if (idx >= 0) list[idx] = newReview;
+      else if (caller.isStaff) list.unshift(newReview);
+      else return null;
+      return { client_reviews: list };
+    });
+
+    if (!tableSaved && !meta.saved) return { success: false, error: tableError || meta.error || 'Review not saved.' };
     return { success: true, review: newReview };
   } catch (err) {
     console.error('Error saving review item:', err);
@@ -1161,71 +1053,22 @@ export async function saveClientReviewAction(
   }
 }
 
-/**
- * Internal Team Management: Delete Review Item
- */
+/** Staff: delete a review cut. */
 export async function deleteClientReviewAction(reviewId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // 1. Delete from portal_reviews table if UUID
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reviewId);
-      if (isUuid) {
-        try {
-          await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-            .from('portal_reviews')
-            .delete()
-            .eq('id', reviewId);
-        } catch (err) {
-          console.warn('portal_reviews delete skipped/not migrated:', err);
-        }
-      }
-
-      // 2. Delete from guests metadata notes
-      try {
-        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id, notes');
-
-        if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests as Array<{ id: string; notes: string }>) {
-            if (typeof g.notes === 'string' && g.notes.includes(reviewId)) {
-              const meta = extractGuestMetadata(g);
-              if (Array.isArray(meta.client_reviews)) {
-                const filtered = meta.client_reviews.filter((r) => r.id !== reviewId);
-                const updatedNotes = injectGuestMetadata(
-                  meta.cleanNotes,
-                  meta.linkedin_status,
-                  meta.linkedin_touches,
-                  meta.pipeline_type,
-                  meta.potential,
-                  meta.raw_data,
-                  meta.yt_classification,
-                  meta.client_status,
-                  meta.client_services,
-                  meta.package_amount,
-                  meta.client_projects,
-                  filtered
-                );
-                await (adminClient as unknown as SupabaseQueryable)
-                  .from('guests')
-                  .update({ notes: updatedNotes })
-                  .eq('id', g.id);
-                break;
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('portal_reviews delete metadata fallback error:', err);
-      }
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    const admin = auth.admin;
+    if (isUuid(reviewId)) {
+      const { error } = await admin.from('portal_reviews').delete().eq('id', reviewId);
+      if (error) console.warn('portal_reviews delete:', error.message);
+    }
+    for (const gid of await guestsMentioning(admin, reviewId)) {
+      await updateGuestMeta(admin, gid, (meta) =>
+        meta.client_reviews?.some((r) => r.id === reviewId)
+          ? { client_reviews: meta.client_reviews.filter((r) => r.id !== reviewId) }
+          : null
+      );
     }
     return { success: true };
   } catch (err) {
@@ -1234,24 +1077,23 @@ export async function deleteClientReviewAction(reviewId: string): Promise<{ succ
   }
 }
 
-/**
- * Internal Team Management: Create or Update Client File / Deliverable
- */
+/** Staff: create or update a deliverable (Drive links). */
 export async function saveClientFileAction(
   clientId: string,
   fileData: Partial<ClientFileItem> & { id?: string }
 ): Promise<{ success: boolean; file?: ClientFileItem; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    if (!isUuid(clientId)) return { success: false, error: 'Unknown client.' };
+    const admin = auth.admin;
 
-    const fileId = fileData.id || `file-${Date.now()}`;
     const newFile: ClientFileItem = {
-      id: fileId,
-      name: fileData.name || 'Untitled Deliverable',
+      id: fileData.id || `file-${Date.now()}`,
+      name: (fileData.name || '').trim() || 'Untitled Deliverable',
       category: fileData.category || 'General',
       size: fileData.size || '0 MB',
-      updatedAt: fileData.updatedAt || new Date().toLocaleDateString(),
+      updatedAt: new Date().toLocaleDateString(),
       uploadedBy: fileData.uploadedBy || 'Editor',
       fileType: fileData.fileType || 'video',
       downloadUrl: fileData.downloadUrl || fileData.fileUrl || '',
@@ -1259,124 +1101,47 @@ export async function saveClientFileAction(
       deliverables: fileData.deliverables || undefined,
     };
 
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // Resolve valid target guest
-      let resolvedGuestId: string | null = null;
-      const isValidUuid = (val: string) =>
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-
-      if (clientId && isValidUuid(clientId)) {
-        resolvedGuestId = clientId;
-      } else {
-        const { data: firstGuest } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id')
-          .limit(1)
-          .maybeSingle();
-        if (firstGuest && (firstGuest as { id: string }).id) {
-          resolvedGuestId = (firstGuest as { id: string }).id;
-        }
-      }
-
-      // 1. Try portal_files table
-      try {
-        const serializedSize = newFile.deliverables && newFile.deliverables.length > 0
+    const payload: Record<string, unknown> = {
+      name: newFile.name,
+      category: newFile.category,
+      // Older readers expect the links packed into "size"; keep writing it that way
+      size:
+        newFile.deliverables && newFile.deliverables.length > 0
           ? `__DELIV__:${JSON.stringify(newFile.deliverables)}`
-          : (newFile.size || '0 MB');
+          : newFile.size || '0 MB',
+      file_type: newFile.fileType,
+      file_url: newFile.fileUrl,
+      uploaded_by: newFile.uploadedBy,
+      deliverables: newFile.deliverables || [],
+      updated_at: new Date().toISOString(),
+    };
 
-        const payload: Record<string, unknown> = {
-          name: newFile.name,
-          category: newFile.category,
-          size: serializedSize,
-          file_type: newFile.fileType,
-          file_url: newFile.fileUrl,
-          uploaded_by: newFile.uploadedBy,
-          updated_at: new Date().toISOString(),
-          ...(newFile.deliverables ? { deliverables: newFile.deliverables } : {}),
-        };
-
-        if (fileData.id && isValidUuid(fileData.id)) {
-          await (adminClient as unknown as SupabaseQueryable)
-            .from('portal_files')
-            .update(payload)
-            .eq('id', fileData.id);
-        } else if (resolvedGuestId) {
-          const { data: inserted } = await (adminClient as unknown as SupabaseQueryable)
-            .from('portal_files')
-            .insert({
-              client_id: resolvedGuestId,
-              ...payload,
-            })
-            .select('id')
-            .maybeSingle();
-
-          if (inserted && (inserted as { id: string }).id) {
-            newFile.id = (inserted as { id: string }).id;
-          }
-        }
-      } catch (err) {
-        console.warn('portal_files save skipped/not migrated:', err);
-      }
-
-      // 2. Fallback to guest notes metadata so it ALWAYS persists across reloads
-      try {
-        if (resolvedGuestId) {
-          const { data: guestRow } = await (adminClient as unknown as SupabaseQueryable)
-            .from('guests')
-            .select('*')
-            .eq('id', resolvedGuestId)
-            .maybeSingle();
-
-          if (guestRow) {
-            const meta = extractGuestMetadata(guestRow);
-            const existingFiles: ClientFileItem[] = Array.isArray(meta.client_files)
-              ? [...meta.client_files]
-              : [];
-
-            const existingIdx = existingFiles.findIndex((f) => 
-              (newFile.id && f.id === newFile.id) || 
-              (fileData.id && f.id === fileData.id) ||
-              (f.name.toLowerCase().trim() === newFile.name.toLowerCase().trim())
-            );
-            if (existingIdx >= 0) {
-              existingFiles[existingIdx] = newFile;
-            } else {
-              existingFiles.unshift(newFile);
-            }
-
-            const updatedNotes = injectGuestMetadata(
-              meta.cleanNotes,
-              meta.linkedin_status,
-              meta.linkedin_touches,
-              meta.pipeline_type,
-              meta.potential,
-              meta.raw_data,
-              meta.yt_classification,
-              meta.client_status,
-              meta.client_services,
-              meta.package_amount,
-              meta.client_projects,
-              meta.client_reviews,
-              meta.mail_body,
-              existingFiles
-            );
-
-            await (adminClient as unknown as SupabaseQueryable)
-              .from('guests')
-              .update({ notes: updatedNotes })
-              .eq('id', resolvedGuestId);
-          }
-        }
-      } catch (err) {
-        console.warn('guest metadata files fallback error:', err);
-      }
+    // 1. The portal_files table
+    let tableError: string | null = null;
+    if (isUuid(fileData.id)) {
+      const { error } = await admin.from('portal_files').update(payload).eq('id', fileData.id).eq('client_id', clientId);
+      if (error) tableError = describeDbError(error);
+    } else if (!fileData.id) {
+      const { data, error } = await admin
+        .from('portal_files')
+        .insert({ client_id: clientId, ...payload })
+        .select('id')
+        .maybeSingle();
+      if (error) tableError = describeDbError(error);
+      else if (data?.id) newFile.id = data.id;
     }
 
+    // 2. The copy in the client's notes (older deliverables live only there)
+    const meta = await updateGuestMeta(admin, clientId, (m) => {
+      const list = [...(m.client_files || [])];
+      const idx = list.findIndex((f) => f.id === newFile.id || (fileData.id && f.id === fileData.id));
+      if (idx >= 0) list[idx] = newFile;
+      else list.unshift(newFile);
+      return { client_files: list };
+    });
+
+    if (tableError && !meta.saved) return { success: false, error: tableError };
+    if (tableError) console.warn('portal_files save (kept in notes instead):', tableError);
     return { success: true, file: newFile };
   } catch (err) {
     console.error('Error saving file item:', err);
@@ -1384,73 +1149,22 @@ export async function saveClientFileAction(
   }
 }
 
-/**
- * Internal Team Management: Delete Client File / Deliverable
- */
+/** Staff: delete a deliverable. */
 export async function deleteClientFileAction(fileId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && serviceRoleKey) {
-      const { createClient: createAdminClient } = await import('@supabase/supabase-js');
-      const adminClient = createAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // 1. Delete from portal_files table if UUID
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fileId);
-      if (isUuid) {
-        try {
-          await (adminClient as unknown as { from: (t: string) => { delete: () => { eq: (k: string, v: unknown) => Promise<unknown> } } })
-            .from('portal_files')
-            .delete()
-            .eq('id', fileId);
-        } catch (err) {
-          console.warn('portal_files delete skipped/not migrated:', err);
-        }
-      }
-
-      // 2. Delete from guests metadata notes
-      try {
-        const { data: allGuests } = await (adminClient as unknown as SupabaseQueryable)
-          .from('guests')
-          .select('id, notes');
-
-        if (allGuests && Array.isArray(allGuests)) {
-          for (const g of allGuests) {
-            if (typeof g.notes === 'string' && g.notes.includes(fileId)) {
-              const meta = extractGuestMetadata(g);
-              if (Array.isArray(meta.client_files)) {
-                const filtered = meta.client_files.filter((f) => f.id !== fileId);
-                const updatedNotes = injectGuestMetadata(
-                  meta.cleanNotes,
-                  meta.linkedin_status,
-                  meta.linkedin_touches,
-                  meta.pipeline_type,
-                  meta.potential,
-                  meta.raw_data,
-                  meta.yt_classification,
-                  meta.client_status,
-                  meta.client_services,
-                  meta.package_amount,
-                  meta.client_projects,
-                  meta.client_reviews,
-                  meta.mail_body,
-                  filtered
-                );
-                await (adminClient as unknown as SupabaseQueryable)
-                  .from('guests')
-                  .update({ notes: updatedNotes })
-                  .eq('id', g.id);
-                break;
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('portal_files delete metadata fallback error:', err);
-      }
+    const auth = await requirePortalStaff();
+    if (!auth.ok) return { success: false, error: auth.error };
+    const admin = auth.admin;
+    if (isUuid(fileId)) {
+      const { error } = await admin.from('portal_files').delete().eq('id', fileId);
+      if (error) console.warn('portal_files delete:', error.message);
+    }
+    for (const gid of await guestsMentioning(admin, fileId)) {
+      await updateGuestMeta(admin, gid, (meta) =>
+        meta.client_files?.some((f) => f.id === fileId)
+          ? { client_files: meta.client_files.filter((f) => f.id !== fileId) }
+          : null
+      );
     }
     return { success: true };
   } catch (err) {

@@ -197,12 +197,10 @@ export async function getClientUserCredentialsAction(companyName: string): Promi
         matchedUser.user_metadata?.username ||
         matchedUser.email?.split('@')[0] ||
         '';
-      const initialPassword = matchedUser.user_metadata?.initial_password || '';
-
+      // Passwords are never stored or shown again; set a new one to share it.
       return {
         exists: true,
         username,
-        password: initialPassword,
         userId: matchedUser.id,
       };
     }
@@ -231,11 +229,13 @@ export async function saveClientUserCredentialsAction({
   username,
   password,
   userId,
+  leadId,
 }: {
   companyName: string;
   username: string;
   password?: string;
   userId?: string;
+  leadId?: string;
 }): Promise<{ success: boolean; username?: string; password?: string; userId?: string; error?: string }> {
   // Authorization check: only authenticated staff (agency_owner or super_admin) can create/update client credentials
   const supabase = await createClient();
@@ -257,6 +257,8 @@ export async function saveClientUserCredentialsAction({
 
   const cleanCompany = companyName.trim();
   const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+  // Links the login to exactly one client record, so the portal never has to guess by name
+  const cleanLeadId = leadId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadId) ? leadId : '';
 
   if (!cleanCompany) {
     return { success: false, error: 'Company name is required.' };
@@ -329,15 +331,17 @@ export async function saveClientUserCredentialsAction({
           client_company: cleanCompany,
           role: 'client',
           agency_id: agencyId,
+          ...(cleanLeadId ? { lead_id: cleanLeadId } : {}),
+          // Remove any password saved in readable form by earlier versions
+          initial_password: null,
         },
       };
 
       if (password && password.trim()) {
         updatePayload.password = password.trim();
-        updatePayload.user_metadata.initial_password = password.trim();
       }
 
-      const { data: updatedUser, error: updateError } = await adminClient.auth.admin.updateUserById(
+      const { error: updateError } = await adminClient.auth.admin.updateUserById(
         existingUserId,
         updatePayload
       );
@@ -359,7 +363,7 @@ export async function saveClientUserCredentialsAction({
       return {
         success: true,
         username: cleanUsername,
-        password: password ? password.trim() : (updatedUser.user?.user_metadata?.initial_password || ''),
+        password: password ? password.trim() : '',
         userId: existingUserId,
       };
     } else {
@@ -379,7 +383,7 @@ export async function saveClientUserCredentialsAction({
           client_company: cleanCompany,
           role: 'client',
           agency_id: agencyId,
-          initial_password: password.trim(),
+          ...(cleanLeadId ? { lead_id: cleanLeadId } : {}),
         },
       });
 

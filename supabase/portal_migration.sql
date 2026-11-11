@@ -114,13 +114,5 @@ ALTER TABLE public.portal_message_threads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_content_calendar ENABLE ROW LEVEL SECURITY;
 
-DO $$ BEGIN
-    CREATE POLICY portal_projects_policy ON public.portal_projects FOR ALL TO authenticated USING (true) WITH CHECK (true);
-    CREATE POLICY portal_files_policy ON public.portal_files FOR ALL TO authenticated USING (true) WITH CHECK (true);
-    CREATE POLICY portal_reviews_policy ON public.portal_reviews FOR ALL TO authenticated USING (true) WITH CHECK (true);
-    CREATE POLICY portal_threads_policy ON public.portal_message_threads FOR ALL TO authenticated USING (true) WITH CHECK (true);
-    CREATE POLICY portal_messages_policy ON public.portal_messages FOR ALL TO authenticated USING (true) WITH CHECK (true);
-    CREATE POLICY portal_content_calendar_policy ON public.portal_content_calendar FOR ALL TO authenticated USING (true) WITH CHECK (true);
-EXCEPTION
-    WHEN duplicate_object THEN null;
-END $$;
+-- Access rules: see supabase/portal_fix.sql (staff-only). The earlier rules here let
+-- any signed-in user read every client's data, so they were removed.
