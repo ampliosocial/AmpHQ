@@ -256,3 +256,13 @@ html.dark .amp-cube span:nth-child(1) { background: rgba(255, 250, 245, 0.85); b
   .amp-theme-toggle button:not([data-active="true"]):hover { color: var(--text-primary); }
   .amp-theme-toggle-single:hover { background: var(--bg-surface-hover); }
 }
+/* Dark: top bar glass and logo tile */
+html.dark .apple-glass-chrome {
+  background: rgba(49, 49, 48, 0.88) !important;
+  border-color: var(--border-subtle) !important;
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  backdrop-filter: saturate(140%) blur(10px);
+}
+html.dark aside [style*="background-color: var(--color-primary)"] svg {
+  fill: #2b2b2a;
+}
