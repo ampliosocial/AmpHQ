@@ -1,13 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { drivePreviewUrl } from '@/lib/driveLinks';
 
 /**
- * Google Drive's video player inside a frame at the video's exact shape.
- * Drive adds a black band above the video when its player is narrower than
- * about 560px, so callers give it at least that much room on desktop.
+ * Google Drive's video player, always laid out at a large size and then
+ * scaled to fit the box. Drive switches to a cramped layout (a black band on
+ * top and the controls pushed out of view) whenever its player is narrow, and
+ * where that starts depends on the screen; rendering it wide and shrinking it
+ * keeps Drive in its normal layout at every size.
  */
+const BASE = { landscape: { w: 960, h: 540 }, vertical: { w: 540, h: 960 } };
 
 export default function DriveVideo({
   driveId,
@@ -20,19 +23,36 @@ export default function DriveVideo({
   title: string;
   className?: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  const base = vertical ? BASE.vertical : BASE.landscape;
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale(el.clientWidth / base.w);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [base.w]);
+
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-xl bg-black ${vertical ? 'max-w-[300px] mx-auto' : ''} ${className}`}
-      style={{ paddingTop: vertical ? '177.78%' : '56.25%' }}
+      ref={box}
+      className={`relative w-full overflow-hidden rounded-xl bg-black ${vertical ? 'max-w-[320px] mx-auto' : ''} ${className}`}
+      style={{ aspectRatio: `${base.w} / ${base.h}` }}
     >
-      <iframe
-        src={drivePreviewUrl(driveId)}
-        title={title}
-        allow="autoplay; fullscreen"
-        allowFullScreen
-        loading="lazy"
-        className="absolute inset-0 w-full h-full border-0"
-      />
+      {scale > 0 && (
+        <iframe
+          src={drivePreviewUrl(driveId)}
+          title={title}
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          className="absolute left-0 top-0 border-0 origin-top-left"
+          style={{ width: base.w, height: base.h, transform: `scale(${scale})` }}
+        />
+      )}
     </div>
   );
 }
