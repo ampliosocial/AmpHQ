@@ -58,9 +58,9 @@ export default function ConfirmModal({
   const iconConfig = getIcon();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
       <div
-        className="w-full max-w-[340px] sm:max-w-[360px] rounded-[var(--radius-xl, 20px)] border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 transition-colors"
+        className="amp-modal w-full max-w-[340px] sm:max-w-[360px] rounded-[var(--radius-xl, 20px)] border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 transition-colors"
         style={{
           backgroundColor: 'var(--bg-elevated, #ffffff)',
           borderColor: 'var(--border-subtle)',

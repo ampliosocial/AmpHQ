@@ -222,16 +222,16 @@ export default function FileModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="w-full max-w-2xl rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
+        className="amp-modal w-full max-w-2xl rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
         }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+        <div className="amp-modal-head flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center border border-[var(--color-primary)]/20">
               <SFIcon icon={initialFile ? sfDocOnDoc : sfPlus} className="w-4 h-4" />

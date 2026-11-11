@@ -93,9 +93,9 @@ export default function ManageEmailsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+    <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
       <div
-        className="w-full max-w-md rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="amp-modal w-full max-w-md rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -103,7 +103,7 @@ export default function ManageEmailsModal({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between p-4 border-b"
+          className="amp-modal-head flex items-center justify-between p-4 border-b"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center gap-2">
