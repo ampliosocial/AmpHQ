@@ -206,8 +206,8 @@ export default function DashboardSidebar({
           prefetch={false}
           className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
           style={{
-            backgroundColor: isDashboardActive ? 'var(--color-primary)' : 'transparent',
-            color: isDashboardActive ? '#ffffff' : 'var(--text-secondary)',
+            backgroundColor: isDashboardActive ? 'var(--nav-active-bg)' : 'transparent',
+            color: isDashboardActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
           }}
           onMouseEnter={(e) => {
             if (!isDashboardActive) {
@@ -226,7 +226,7 @@ export default function DashboardSidebar({
           </div>
           <span
             className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-              } ${isDashboardActive ? 'font-bold-12 text-white' : ''}`}
+              } ${isDashboardActive ? 'font-semibold-12' : ''}`}
           >
             Dashboard
           </span>
@@ -268,8 +268,8 @@ export default function DashboardSidebar({
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isYtSortingSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isYtSortingSetLibraryActive ? 'var(--color-primary)' : 'transparent',
-                  color: isYtSortingSetLibraryActive ? '#ffffff' : 'var(--text-secondary)',
+                  backgroundColor: isYtSortingSetLibraryActive ? 'var(--nav-active-bg)' : 'transparent',
+                  color: isYtSortingSetLibraryActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isYtSortingSetLibraryActive) {
@@ -288,7 +288,7 @@ export default function DashboardSidebar({
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isYtSortingSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
+                    } ${isYtSortingSetLibraryActive ? 'font-semibold-12' : ''}`}
                 >
                   Sorting Library
                 </span>
@@ -333,8 +333,8 @@ export default function DashboardSidebar({
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isPipelineSetLibraryActive ? 'var(--color-primary)' : 'transparent',
-                  color: isPipelineSetLibraryActive ? '#ffffff' : 'var(--text-secondary)',
+                  backgroundColor: isPipelineSetLibraryActive ? 'var(--nav-active-bg)' : 'transparent',
+                  color: isPipelineSetLibraryActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isPipelineSetLibraryActive) {
@@ -353,7 +353,7 @@ export default function DashboardSidebar({
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isPipelineSetLibraryActive ? 'font-bold-12 text-white' : ''}`}
+                    } ${isPipelineSetLibraryActive ? 'font-semibold-12' : ''}`}
                 >
                   Lead Sets
                 </span>
@@ -367,8 +367,8 @@ export default function DashboardSidebar({
                   className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                   style={{
                     fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                    backgroundColor: isEditorsActive ? 'var(--color-primary)' : 'transparent',
-                    color: isEditorsActive ? '#ffffff' : 'var(--text-secondary)',
+                    backgroundColor: isEditorsActive ? 'var(--nav-active-bg)' : 'transparent',
+                    color: isEditorsActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
                   }}
                   onMouseEnter={(e) => {
                     if (!isEditorsActive) {
@@ -387,7 +387,7 @@ export default function DashboardSidebar({
                   </div>
                   <span
                     className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                      } ${isEditorsActive ? 'font-bold-12 text-white' : ''}`}
+                      } ${isEditorsActive ? 'font-semibold-12' : ''}`}
                   >
                     Editor Pipeline
                   </span>
@@ -433,8 +433,8 @@ export default function DashboardSidebar({
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientLeadsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isClientLeadsActive ? 'var(--color-primary)' : 'transparent',
-                  color: isClientLeadsActive ? '#ffffff' : 'var(--text-secondary)',
+                  backgroundColor: isClientLeadsActive ? 'var(--nav-active-bg)' : 'transparent',
+                  color: isClientLeadsActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isClientLeadsActive) {
@@ -453,7 +453,7 @@ export default function DashboardSidebar({
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isClientLeadsActive ? 'font-bold-12 text-white' : ''}`}
+                    } ${isClientLeadsActive ? 'font-semibold-12' : ''}`}
                 >
                   Leads
                 </span>
@@ -466,8 +466,8 @@ export default function DashboardSidebar({
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientActiveUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isClientActiveUsersActive ? 'var(--color-primary)' : 'transparent',
-                  color: isClientActiveUsersActive ? '#ffffff' : 'var(--text-secondary)',
+                  backgroundColor: isClientActiveUsersActive ? 'var(--nav-active-bg)' : 'transparent',
+                  color: isClientActiveUsersActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
                 }}
                 onMouseEnter={(e) => {
                   if (!isClientActiveUsersActive) {
@@ -486,7 +486,7 @@ export default function DashboardSidebar({
                 </div>
                 <span
                   className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isClientActiveUsersActive ? 'font-bold-12 text-white' : ''}`}
+                    } ${isClientActiveUsersActive ? 'font-semibold-12' : ''}`}
                 >
                   Active Users
                 </span>

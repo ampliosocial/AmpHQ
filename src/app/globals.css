@@ -976,3 +976,65 @@ code, kbd, samp, pre, .font-mono {
     border-color: var(--separator) !important;
   }
 }
+
+/* ==========================================================================
+   AmpHQ refresh (light): shared tokens for the redesigned surfaces
+   ========================================================================== */
+:root {
+  --nav-active-bg: #ffffff;
+  --nav-active-text: var(--text-primary);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Hairline ring + soft lift instead of a solid grey border */
+  --shadow-card: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 6px 16px -6px rgba(15, 23, 42, 0.10);
+}
+
+/* Active sidebar item: a white pill on the grey rail, icon in brand green */
+a[style*="--nav-active-bg"] {
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+a[style*="--nav-active-bg"] svg {
+  color: var(--color-primary);
+}
+
+.font-semibold-12 {
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards on the refreshed screens */
+.ui-card {
+  background: var(--bg-surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Pressable rows and buttons: quiet hover (pointer devices only) and a tiny press */
+.ui-press {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease;
+}
+.ui-press:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ui-press:hover {
+    background-color: var(--bg-subtle);
+  }
+  .ui-card.ui-press:hover {
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-press,
+  .ui-press:active {
+    transition: none;
+    transform: none;
+  }
+}
