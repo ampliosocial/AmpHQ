@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ClientContentCalendarItem } from '@/types/portal';
 import CalendarItemModal from './CalendarItemModal';
 import { PlatformIcon } from '@/components/icons/BrandIcons';
+import { notify } from '@/components/ui/SaveToast';
 import ConfirmationModal from './ConfirmationModal';
 import {
   SFIcon,
@@ -112,7 +113,9 @@ export default function ContentCalendarPageClient({
     setDragOverDate(null);
 
     if (onEditPost) {
-      await onEditPost(updated);
+      const res: unknown = await onEditPost(updated);
+      const failed = res && typeof res === 'object' && 'success' in res && (res as { success: boolean }).success === false;
+      notify(failed ? (res as { error?: string }).error || 'Could not move the post.' : 'Post moved', failed ? 'error' : 'success');
     }
   };
 
@@ -132,7 +135,9 @@ export default function ContentCalendarPageClient({
     setDragOverHour(null);
 
     if (onEditPost) {
-      await onEditPost(updated);
+      const res: unknown = await onEditPost(updated);
+      const failed = res && typeof res === 'object' && 'success' in res && (res as { success: boolean }).success === false;
+      notify(failed ? (res as { error?: string }).error || 'Could not move the post.' : 'Post moved', failed ? 'error' : 'success');
     }
   };
 
@@ -171,10 +176,12 @@ export default function ContentCalendarPageClient({
     if (onDeletePost) {
       const delRes: unknown = await onDeletePost(id);
       if (delRes && typeof delRes === 'object' && 'success' in delRes && (delRes as { success: boolean }).success === false) {
+        notify((delRes as { error?: string }).error || 'Could not delete. Please try again.', 'error');
         setPostToDelete(null);
         return;
       }
     }
+    notify('Post deleted');
     setContentItems((prev) => prev.filter((i) => i.id !== id));
     if (activeItem?.id === id) {
       setActiveItem(null);
@@ -193,6 +200,7 @@ export default function ContentCalendarPageClient({
       const editRes = await onEditPost(data);
       const editErr = failure(editRes);
       if (editErr) throw editErr;
+      notify('Post saved');
       setContentItems((prev) =>
         prev.map((i) => (i.id === editingItem.id ? ({ ...i, ...data } as ClientContentCalendarItem) : i))
       );
@@ -200,6 +208,7 @@ export default function ContentCalendarPageClient({
       const res = await onAddPost(data);
       const addErr = failure(res);
       if (addErr) throw addErr;
+      notify('Post scheduled');
       const realItem = res && typeof res === 'object' && 'item' in res && res.item ? res.item : null;
       const newItem: ClientContentCalendarItem = realItem || {
         id: data.id || `cal-${Date.now()}`,

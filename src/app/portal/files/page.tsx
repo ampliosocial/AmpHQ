@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 import {
@@ -42,8 +41,6 @@ export default async function PortalFilesPage({ searchParams }: PortalFilesPageP
       return { success: false, error: 'Unauthorized: Only internal team can add files.' };
     }
     const res = await saveClientFileAction(clientId, fileData);
-    revalidatePath('/portal/files');
-    revalidatePath('/portal');
     return res;
   };
 
@@ -53,8 +50,6 @@ export default async function PortalFilesPage({ searchParams }: PortalFilesPageP
       return { success: false, error: 'Unauthorized: Only internal team can edit files.' };
     }
     const res = await saveClientFileAction(clientId, fileData);
-    revalidatePath('/portal/files');
-    revalidatePath('/portal');
     return res;
   };
 
@@ -64,8 +59,6 @@ export default async function PortalFilesPage({ searchParams }: PortalFilesPageP
       return { success: false, error: 'Unauthorized: Only internal team can delete files.' };
     }
     const res = await deleteClientFileAction(fileId);
-    revalidatePath('/portal/files');
-    revalidatePath('/portal');
     return res;
   };
 

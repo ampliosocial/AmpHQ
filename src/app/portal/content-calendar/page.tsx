@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 import {
@@ -38,8 +37,6 @@ export default async function PortalContentCalendarPage() {
       return { success: false, error: 'Unauthorized' };
     }
     const result = await saveClientCalendarItemAction(clientId, calendarData);
-    revalidatePath('/portal/content-calendar');
-    revalidatePath('/portal');
     return result;
   };
 
@@ -49,8 +46,6 @@ export default async function PortalContentCalendarPage() {
       return { success: false, error: 'Unauthorized' };
     }
     const result = await saveClientCalendarItemAction(clientId, calendarData);
-    revalidatePath('/portal/content-calendar');
-    revalidatePath('/portal');
     return result;
   };
 
@@ -60,8 +55,6 @@ export default async function PortalContentCalendarPage() {
       return { success: false, error: 'Unauthorized' };
     }
     const result = await deleteClientCalendarItemAction(itemId);
-    revalidatePath('/portal/content-calendar');
-    revalidatePath('/portal');
     return result;
   };
 

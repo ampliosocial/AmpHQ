@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import ClientPortalSidebar from '@/components/portal/ClientPortalSidebar';
 import ClientPortalNavbar from '@/components/portal/ClientPortalNavbar';
+import { SaveToaster } from '@/components/ui/SaveToast';
 import { PortalCountsProvider, usePortalCounts, PortalNavCounts } from '@/context/PortalCountsContext';
 
 interface ClientPortalClientLayoutProps {
@@ -112,6 +113,7 @@ export default function ClientPortalClientLayout(props: ClientPortalClientLayout
         >
           {props.children}
         </ClientPortalLayoutInner>
+        <SaveToaster />
       </PortalCountsProvider>
     </PortalLoadingProvider>
   );

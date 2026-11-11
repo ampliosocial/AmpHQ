@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getPortalCaller } from '@/lib/portalAccess';
 import type { Metadata } from 'next';
-import { revalidatePath } from 'next/cache';
 import {
   getClientPortalDataAction,
   saveClientReviewAction,
@@ -37,24 +36,18 @@ export default async function PortalReviewsPage() {
   const handleAddReview = async (reviewData: Parameters<typeof saveClientReviewAction>[1]) => {
     'use server';
     const res = await saveClientReviewAction(clientId, reviewData);
-    revalidatePath('/portal/reviews');
-    revalidatePath('/portal');
     return res;
   };
 
   const handleEditReview = async (reviewData: Parameters<typeof saveClientReviewAction>[1]) => {
     'use server';
     const res = await saveClientReviewAction(clientId, reviewData);
-    revalidatePath('/portal/reviews');
-    revalidatePath('/portal');
     return res;
   };
 
   const handleDeleteReview = async (reviewId: string) => {
     'use server';
     const res = await deleteClientReviewAction(reviewId);
-    revalidatePath('/portal/reviews');
-    revalidatePath('/portal');
     return res;
   };
 

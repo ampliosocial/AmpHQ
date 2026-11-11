@@ -1,6 +1,5 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 import {
   getClientPortalDataAction,
   saveClientReviewAction,
@@ -26,27 +25,18 @@ export default async function ClientManagementReviewsPage({ params }: PageProps)
   const handleAddReview = async (reviewData: Parameters<typeof saveClientReviewAction>[1]) => {
     'use server';
     const res = await saveClientReviewAction(id, reviewData);
-    revalidatePath(`/clients/${id}/reviews`);
-    revalidatePath(`/clients/${id}`);
-    revalidatePath('/portal/reviews');
     return res;
   };
 
   const handleEditReview = async (reviewData: Parameters<typeof saveClientReviewAction>[1]) => {
     'use server';
     const res = await saveClientReviewAction(id, reviewData);
-    revalidatePath(`/clients/${id}/reviews`);
-    revalidatePath(`/clients/${id}`);
-    revalidatePath('/portal/reviews');
     return res;
   };
 
   const handleDeleteReview = async (reviewId: string) => {
     'use server';
     const res = await deleteClientReviewAction(reviewId);
-    revalidatePath(`/clients/${id}/reviews`);
-    revalidatePath(`/clients/${id}`);
-    revalidatePath('/portal/reviews');
     return res;
   };
 

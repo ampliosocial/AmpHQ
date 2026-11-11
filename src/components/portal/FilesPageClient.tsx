@@ -23,6 +23,7 @@ import {
 import FileModal from './FileModal';
 import ConfirmationModal from './ConfirmationModal';
 import DriveVideo from './DriveVideo';
+import { notify } from '@/components/ui/SaveToast';
 import { downloadHref, driveFileId, driveThumbUrl, startDownloads } from '@/lib/driveLinks';
 
 /** Every link in a deliverable (its items, or its single file link). */
@@ -108,8 +109,14 @@ export default function FilesPageClient({
     if (!fileToDelete) return;
     const targetId = fileToDelete;
     if (onDeleteFile) {
-      await onDeleteFile(targetId);
+      const res = await onDeleteFile(targetId);
+      if (res && res.success === false) {
+        notify(res.error || 'Could not delete. Please try again.', 'error');
+        setFileToDelete(null);
+        return;
+      }
     }
+    notify('Deliverable deleted');
     setFiles((prev) => prev.filter((f) => f.id !== targetId));
     if (previewingFile?.id === targetId) {
       setPreviewingFile(null);
@@ -125,6 +132,10 @@ export default function FilesPageClient({
         const addedFiles: ClientFileItem[] = [];
         for (const item of data) {
           const res = await onAddFile(item);
+          if (res && res.success === false) {
+            notify(res.error || 'Could not save. Please try again.', 'error');
+            continue;
+          }
           const newFile: ClientFileItem = (res && typeof res === 'object' && res.file)
             ? res.file
             : ({
@@ -142,6 +153,7 @@ export default function FilesPageClient({
           addedFiles.push(newFile);
         }
         setFiles((prev) => [...addedFiles, ...prev]);
+        if (addedFiles.length) notify(addedFiles.length > 1 ? `${addedFiles.length} deliverables saved` : 'Deliverable saved');
         setActionSuccess(
           addedFiles.length > 1
             ? `${addedFiles.length} deliverables added successfully.`
@@ -150,6 +162,11 @@ export default function FilesPageClient({
       }
     } else if (editingFile && onEditFile) {
       const res = await onEditFile(data);
+      if (res && res.success === false) {
+        notify(res.error || 'Could not save. Please try again.', 'error');
+        return;
+      }
+      notify('Changes saved');
       const updatedFile = (res && typeof res === 'object' && res.file)
         ? res.file
         : ({ ...editingFile, ...data } as ClientFileItem);
@@ -163,6 +180,11 @@ export default function FilesPageClient({
       setActionSuccess('Deliverable updated.');
     } else if (onAddFile) {
       const res = await onAddFile(data);
+      if (res && res.success === false) {
+        notify(res.error || 'Could not save. Please try again.', 'error');
+        return;
+      }
+      notify('Deliverable saved');
       const newFile: ClientFileItem = (res && typeof res === 'object' && res.file)
         ? res.file
         : ({
