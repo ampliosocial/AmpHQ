@@ -191,9 +191,9 @@ export default function SetDetailsModal({
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
+    <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
       <div
-        className="w-full max-w-md my-auto rounded-[var(--radius-lg)] border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+        className="amp-modal w-full max-w-md my-auto rounded-[var(--radius-lg)] border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -201,7 +201,7 @@ export default function SetDetailsModal({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between p-4 border-b shrink-0"
+          className="amp-modal-head flex items-center justify-between p-4 border-b shrink-0"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center gap-2.5">

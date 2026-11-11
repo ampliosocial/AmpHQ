@@ -12,9 +12,9 @@
   /* Canvas & surfaces */
   --bg-main: #f5f1eb;
   --bg-app: #f5f1eb;
-  --bg-surface: #fffdfa;
-  --color-card: #fffdfa;
-  --bg-container: #fffdfa;
+  --bg-surface: #ffffff;
+  --color-card: #ffffff;
+  --bg-container: #ffffff;
   --bg-subtle: #f3eee7;
   --bg-surface-hover: #ece6dd;
 
@@ -58,12 +58,12 @@
   --shadow-card-hover: 0 0 0 1px rgba(50, 50, 49, 0.10), 0 8px 20px -8px rgba(50, 50, 49, 0.16);
   --shadow-sm: 0 0 0 1px rgba(50, 50, 49, 0.06), 0 1px 2px rgba(50, 50, 49, 0.05);
   --nav-active-bg: #fffdfa;
-  --font-family: var(--font-amplio), var(--font-inter), -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-family: var(--font-inter), -apple-system, 'Segoe UI', system-ui, sans-serif;
 }
 
 /* Typeface of the Amplio site */
 body {
-  font-family: var(--font-amplio, var(--font-family));
+  font-family: var(--font-family);
 }
 
 /* Faint halftone texture on the canvas, like the Amplio site but light */
@@ -270,4 +270,92 @@ html.dark aside [style*="background-color: var(--color-primary)"] svg {
 html.dark .amp-dd-colored {
   color: color-mix(in srgb, var(--dd-color) 38%, #fffaf5) !important;
   background-color: color-mix(in srgb, var(--dd-color) 28%, #313130) !important;
+}
+
+/* ==========================================================================
+   Round 6: sidebar depth, Set Info window
+   ========================================================================== */
+:root { --color-navbar-sidebar: #f5f1eb; }
+html.dark { --color-navbar-sidebar: #262625; }
+
+/* Sidebar: halftone dots rising from the bottom edge for depth */
+aside[style*="--color-navbar-sidebar"] {
+  background-image:
+    linear-gradient(to bottom, var(--color-navbar-sidebar) 38%, rgba(245, 241, 235, 0) 100%),
+    radial-gradient(rgba(50, 50, 49, 0.16) 1px, transparent 1.35px);
+  background-size: 100% 100%, 11px 11px;
+}
+html.dark aside[style*="--color-navbar-sidebar"] {
+  background-image:
+    linear-gradient(to bottom, var(--color-navbar-sidebar) 38%, rgba(38, 38, 37, 0) 100%),
+    radial-gradient(rgba(255, 250, 245, 0.13) 1px, transparent 1.35px);
+}
+
+/* Set Info / Manage Access window */
+.amp-modal-scrim {
+  background: rgba(43, 43, 42, 0.38) !important;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.amp-modal {
+  border: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+  background: var(--bg-surface) !important;
+  box-shadow: 0 0 0 1px rgba(50, 50, 49, 0.08), 0 24px 60px -16px rgba(50, 50, 49, 0.35) !important;
+}
+.amp-modal-head {
+  position: relative;
+  padding: 20px 20px 18px !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  background-color: #f6f2ec;
+  background-image:
+    linear-gradient(to right, #f6f2ec 30%, rgba(246, 242, 236, 0.4) 100%),
+    radial-gradient(rgba(50, 50, 49, 0.18) 1px, transparent 1.35px);
+  background-size: 100% 100%, 10px 10px;
+}
+.amp-modal-head h2 {
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+}
+.amp-modal-head p {
+  font-size: 12px !important;
+  margin-top: 2px;
+}
+.amp-modal-head > div:first-child > div:first-child {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 11px !important;
+  background: #323231 !important;
+  color: #fffaf5 !important;
+}
+.amp-modal form {
+  padding: 20px !important;
+}
+.amp-modal form label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted) !important;
+}
+.amp-modal input[type="text"],
+.amp-modal input:not([type]),
+.amp-modal textarea,
+.amp-modal select {
+  font-size: 13px;
+  border-radius: 10px !important;
+}
+html.dark .amp-modal-scrim { background: rgba(0, 0, 0, 0.55) !important; }
+html.dark .amp-modal { box-shadow: 0 0 0 1px rgba(255, 250, 245, 0.08), 0 24px 60px -16px rgba(0, 0, 0, 0.7) !important; }
+html.dark .amp-modal-head {
+  background-color: #393937;
+  background-image:
+    linear-gradient(to right, #393937 30%, rgba(57, 57, 55, 0.4) 100%),
+    radial-gradient(rgba(255, 250, 245, 0.14) 1px, transparent 1.35px);
+}
+html.dark .amp-modal-head > div:first-child > div:first-child {
+  background: #fffaf5 !important;
+  color: #2b2b2a !important;
 }
