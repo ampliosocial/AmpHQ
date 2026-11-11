@@ -138,7 +138,7 @@ AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = auth.uid()
-      AND p.role IN ('agency_owner', 'super_admin', 'manager', 'editor')
+      AND p.role::text IN ('agency_owner', 'super_admin', 'manager', 'editor')
   );
 $$;
 
