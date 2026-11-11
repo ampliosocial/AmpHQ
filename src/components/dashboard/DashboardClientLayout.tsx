@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import DashboardNavbar from '@/components/dashboard/DashboardNavbar';
+import NavProgress from '@/components/dashboard/NavProgress';
 import { UserRole } from '@/types/crm';
 
 interface ClientLayoutProps {
@@ -40,6 +41,8 @@ export default function DashboardClientLayout({
       className="min-h-screen flex"
       style={{ backgroundColor: 'var(--bg-main)' }}
     >
+      <NavProgress />
+
       {/* Mobile Backdrop Overlay */}
       {mobileOpen && (
         <div

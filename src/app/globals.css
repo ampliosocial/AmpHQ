@@ -1466,3 +1466,23 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
     animation: none;
   }
 }
+/* Top-of-window navigation bar: instant feedback after clicking a link */
+.amp-navbar-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 100;
+  pointer-events: none;
+  background: var(--text-primary);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 300ms ease-out, opacity 300ms ease 150ms;
+}
+.amp-navbar-progress.is-active {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.1, 0.6, 0.2, 1), opacity 100ms ease;
+}

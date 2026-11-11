@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { logoutAction } from '@/actions/auth';
+import LogoutButton from '@/components/dashboard/LogoutButton';
 import {
   SFIcon,
   sfLine3Horizontal,
@@ -274,25 +274,7 @@ export default function DashboardNavbar({
 
                   {/* Logout Button */}
                   <div style={{ paddingTop: 'var(--spacing-0_5)' }}>
-                    <form action={logoutAction}>
-                      <button
-                        type="submit"
-                        className="w-full flex items-center transition-colors cursor-pointer font-medium-12"
-                        style={{
-                          gap: 'var(--spacing-1)',
-                          padding: 'var(--spacing-1) var(--spacing-2)',
-                          borderRadius: 'var(--small-BorderRadius)',
-                          color: '#ef4444',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                        }}
-                      ><SFIcon icon={sfArrowRightToLine} className="w-3.5 h-3.5" /><span>Log out</span>
-                      </button>
-                    </form>
+                    <LogoutButton className="w-full flex items-center transition-colors cursor-pointer font-medium-12" style={{ gap: 'var(--spacing-1)', padding: 'var(--spacing-1) var(--spacing-2)', borderRadius: 'var(--small-BorderRadius)', color: '#ef4444' }} />
                   </div>
                 </div>
               </div>
