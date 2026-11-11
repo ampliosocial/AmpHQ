@@ -57,10 +57,13 @@ export async function getPipelineInitialDataAction(
     ? `set_id.in.(${pipelineSetIds.join(',')}),set_id.is.null`
     : 'set_id.is.null';
 
-  const fetchGuestPage = (from: number) => {
+  const fetchGuestPage = (from: number, withCount = false) => {
     let q = supabase
       .from('guests')
-      .select('id, agency_id, set_id, set_name, set_number, name, company, website, youtube, linkedin, email, episode, episode_link, confidence, icp_tier, outreach_channel, role, status, touches, notes, created_by, created_at, updated_at')
+      .select(
+        'id, agency_id, set_id, set_name, set_number, name, company, website, youtube, linkedin, email, episode, episode_link, confidence, icp_tier, outreach_channel, role, status, touches, notes, created_by, created_at, updated_at',
+        withCount ? { count: 'exact' } : undefined
+      )
       .eq('agency_id', agencyId)
       .or(setFilter);
     if (isEditorRole) {
@@ -73,13 +76,17 @@ export async function getPipelineInitialDataAction(
   };
 
   const guestsQuery = (async () => {
-    const rows: Record<string, unknown>[] = [];
-    for (let from = 0; ; from += GUEST_PAGE) {
-      const res = await fetchGuestPage(from);
-      if (res.error) return { data: rows.length ? rows : null, error: res.error };
-      const page = (res.data || []) as Record<string, unknown>[];
-      rows.push(...page);
-      if (page.length < GUEST_PAGE) break;
+    // First page also returns the total, so the remaining pages load in parallel.
+    const first = await fetchGuestPage(0, true);
+    if (first.error) return { data: null, error: first.error };
+    const rows: Record<string, unknown>[] = [...((first.data || []) as Record<string, unknown>[])];
+    const total = first.count ?? rows.length;
+    const offsets: number[] = [];
+    for (let from = GUEST_PAGE; from < total; from += GUEST_PAGE) offsets.push(from);
+    const rest = await Promise.all(offsets.map((from) => fetchGuestPage(from)));
+    for (const res of rest) {
+      if (res.error) return { data: rows, error: res.error };
+      rows.push(...((res.data || []) as Record<string, unknown>[]));
     }
     return { data: rows, error: null };
   })();
