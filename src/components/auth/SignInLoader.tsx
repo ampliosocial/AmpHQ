@@ -48,6 +48,14 @@ export default function SignInLoader() {
           {pct}%
         </div>
       </div>
+      {/* Full-width strip along the bottom edge, filling as the page loads */}
+      <div className="absolute left-0 right-0 bottom-0 h-[3px]" style={{ background: 'rgba(255, 250, 245, 0.10)' }} aria-hidden>
+        <div
+          className="h-full origin-left"
+          style={{ background: '#fffaf5', transform: `scaleX(${pct / 100})`, transition: 'transform 120ms linear' }}
+        />
+      </div>
+      <div className="amp-wordmark" aria-hidden>AMPLIO SOCIAL</div>
       <span className="sr-only">Signing you in</span>
     </div>
   );

@@ -96,7 +96,7 @@ export default function LoginPage() {
         aria-hidden
       />
 
-      <div className="relative w-full max-w-[400px]">
+      <div className="relative z-10 w-full max-w-[400px]">
         {/* Brand */}
         <div className="flex items-center justify-center gap-2.5 mb-7 select-none">
           <Logo size={26} fill={CREAM} />
@@ -213,6 +213,9 @@ export default function LoginPage() {
           Amplio Social · Internal workspace
         </p>
       </div>
+
+      {/* Faded wordmark along the bottom, as in the Amplio Social site footer */}
+      <div className="amp-wordmark" aria-hidden>AMPLIO SOCIAL</div>
 
       {loading && <SignInLoader />}
     </div>

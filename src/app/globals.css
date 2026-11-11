@@ -1418,3 +1418,24 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
   border-color: rgba(255, 250, 245, 0.5);
   box-shadow: 0 0 0 3px rgba(255, 250, 245, 0.12);
 }
+/* Faded AMPLIO SOCIAL wordmark (login + sign-in loader), like the Amplio site footer */
+.amp-wordmark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.16em;
+  z-index: 0;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-amplio), 'Source Sans 3', var(--font-family);
+  font-weight: 800;
+  font-size: clamp(56px, 14.5vw, 280px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: transparent;
+  background: linear-gradient(180deg, rgba(255, 250, 245, 0.11) 0%, rgba(255, 250, 245, 0.03) 55%, rgba(255, 250, 245, 0) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
