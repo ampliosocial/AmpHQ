@@ -9,6 +9,7 @@ import PipelineMetricCards from '@/components/pipeline/PipelineMetricCards';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
+import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
 const EditLeadModal = dynamic(() => import('@/components/pipeline/EditLeadModal'), { ssr: false });
@@ -47,6 +48,7 @@ export default function LeadPipelineView({
 }: LeadPipelineViewProps) {
   const {
     guests,
+    setGuests,
     sets,
     selectedSetId,
     handleSelectSet,
@@ -115,6 +117,27 @@ export default function LeadPipelineView({
     const nameLower = (g.name || '').trim().toLowerCase();
     return Boolean(nameLower && nameLower !== coLower);
   }, []);
+
+  // Find People (Oppora): runs on the selected companies, or every company in view.
+  const [isFindOpen, setIsFindOpen] = useState(false);
+  const [findTargets, setFindTargets] = useState<Guest[]>([]);
+  const canFindPeople = pipelineType === 'lead' && !isEditorPipeline;
+  const openFindPeople = () => {
+    const companyRows = filteredGuests.filter((g) => !isPersonLead(g));
+    const selected = companyRows.filter((g) => selectedIds.includes(g.id));
+    setFindTargets(selected.length > 0 ? selected : companyRows);
+    setIsFindOpen(true);
+  };
+  const handleFindPeopleDone = useCallback(
+    (people: Guest[], updatedCompanies: Guest[]) => {
+      const updated = new Map(updatedCompanies.map((g) => [g.id, g]));
+      setGuests((prev) => [
+        ...people,
+        ...prev.map((g) => (updated.has(g.id) ? { ...g, ...updated.get(g.id) } : g)),
+      ]);
+    },
+    [setGuests]
+  );
 
   // Compute distinct company counts and people count within filtered scope
   const { distinctCompanyCount, peopleCount } = useMemo(() => {
@@ -416,6 +439,7 @@ export default function LeadPipelineView({
         focusedCompany={focusedCompany || undefined}
         onClearFocusedCompany={() => setFocusedCompany(null)}
         onImportPOCs={(file) => importPOCsFromFile(file)}
+        onFindPeople={canFindPeople ? openFindPeople : undefined}
         canManageLeads={canManageLeads}
       />
 
@@ -557,6 +581,18 @@ export default function LeadPipelineView({
               await handleUpdateField(editingNotesLead.id, 'notes', newNotes);
             }
           }}
+        />
+      )}
+
+      {/* Find People (Oppora) */}
+      {isFindOpen && (
+        <FindPeopleModal
+          companies={findTargets}
+          onClose={() => {
+            setIsFindOpen(false);
+            handleClearSelection();
+          }}
+          onRunDone={handleFindPeopleDone}
         />
       )}
 

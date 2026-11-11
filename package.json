@@ -24,6 +24,7 @@
     "@tanstack/react-query": "^5.104.1",
     "@tanstack/react-query-devtools": "^5.104.1",
     "@tanstack/react-table": "^9.2.5",
+    "@toon-format/toon": "4.4.0",
     "clsx": "^2.1.1",
     "figma-squircle": "^1.1.0",
     "next": "^16.4.2",

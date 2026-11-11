@@ -1,6 +1,7 @@
 'use client';
 
 import ThemeToggle from '@/components/dashboard/ThemeToggle';
+import OpporaCredits from '@/components/dashboard/OpporaCredits';
 import {
   SFIcon,
   sfMagnifyingglass,
@@ -452,7 +453,10 @@ export default function DashboardSidebar({
           )}
         </div>
       </nav>
-      <div className="pt-2 mt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}><ThemeToggle collapsed={collapsed} /></div>
+      <div className="pt-2 mt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+        <OpporaCredits collapsed={collapsed} />
+        <ThemeToggle collapsed={collapsed} />
+      </div>
     </aside>
   );
 }
