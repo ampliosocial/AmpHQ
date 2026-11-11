@@ -45,7 +45,7 @@ const niceDate = (k: string) =>
   parseKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Work out the video, thumbnails and folder for a post from its linked deliverable. */
-function assetsFor(item: ClientContentCalendarItem, files: ClientFileItem[]): PostAssets {
+export function assetsFor(item: ClientContentCalendarItem, files: ClientFileItem[]): PostAssets {
   const vertical = /short|reel|tiktok/i.test(`${item.contentType} ${item.platform === 'tiktok' ? 'tiktok' : ''}`);
   const file = files.find((f) => f.id === item.fileId);
   const entries =
@@ -127,14 +127,17 @@ function Thumb({ asset, className = '', width = 320 }: { asset: Asset | null; cl
 
 
 
-function PostWindow({
+/** The post window. Used by clients (read-only) and by the team (with Edit / Delete in headerActions). */
+export function PostWindow({
   item,
   assets,
   onClose,
+  headerActions,
 }: {
   item: ClientContentCalendarItem;
   assets: PostAssets;
   onClose: () => void;
+  headerActions?: React.ReactNode;
 }) {
   const all = useMemo(() => [assets.video, ...assets.thumbnails].filter(Boolean) as Asset[], [assets]);
   const [activeKey, setActiveKey] = useState(all[0]?.key || '');
@@ -172,6 +175,7 @@ function PostWindow({
           <span className="ml-auto text-xs text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
             {niceDate(item.publishDate)} · {item.publishTime || '18:00'}
           </span>
+          {headerActions}
           <button type="button" onClick={onClose} aria-label="Close" className="ml-2 w-8 h-8 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer">
             ✕
           </button>
@@ -258,17 +262,15 @@ function PostWindow({
 
           {/* Right: text to copy and individual files */}
           <div className="p-4 flex flex-col gap-4">
-            {item.videoTitle && (
-              <section>
-                <div className="flex items-center mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">VIDEO TITLE</span>
-                  <span className="ml-auto"><CopyButton text={item.videoTitle} /></span>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--text-primary)]">
-                  {item.videoTitle}
-                </div>
-              </section>
-            )}
+            <section>
+              <div className="flex items-center mb-1.5">
+                <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">TITLE</span>
+                <span className="ml-auto"><CopyButton text={item.videoTitle || item.title} /></span>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--text-primary)] select-all">
+                {item.videoTitle || item.title}
+              </div>
+            </section>
 
             <section>
               <div className="flex items-center mb-1.5">

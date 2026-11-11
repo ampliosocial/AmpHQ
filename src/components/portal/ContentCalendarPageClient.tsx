@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ClientContentCalendarItem } from '@/types/portal';
 import CalendarItemModal from './CalendarItemModal';
 import { PlatformIcon } from '@/components/icons/BrandIcons';
+import { PostWindow, assetsFor } from '@/components/portal/ClientCalendarView';
 import { notify } from '@/components/ui/SaveToast';
 import ConfirmationModal from './ConfirmationModal';
 import {
@@ -17,8 +18,6 @@ import {
   sfXmark,
   sfDocOnDoc,
   sfCheckmark,
-  sfArrowDownToLine,
-  sfArrowUpRight,
 } from '@/components/icons';
 
 interface ContentCalendarPageClientProps {
@@ -872,210 +871,41 @@ export default function ContentCalendarPageClient({
         </div>
       )}
 
-      {/* 3. Deliverable Inspection & Upload Modal */}
+      {/* 3. Post window: the same one clients see (video, title, caption, files), plus Edit / Delete for the team */}
       {activeItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span
-                    className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
-                    style={{
-                      backgroundColor: getPlatformMeta(activeItem.platform).bg,
-                      color: getPlatformMeta(activeItem.platform).color,
-                    }}
-                  >
-                    <PlatformIcon platform={activeItem.platform} className="w-3.5 h-3.5" />
-                    {getPlatformMeta(activeItem.platform).label}
-                  </span>
-                  {(() => {
-                    const statusMeta = getStatusBadge(activeItem.status);
-                    return (
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${statusMeta.bg} ${statusMeta.text}`}>
-                        {statusMeta.label}
-                      </span>
-                    );
-                  })()}
-                </div>
-                <h3 className="font-extrabold text-base text-[var(--text-primary)]">
-                  {activeItem.title}
-                </h3>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                {canManage && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const itemToEdit = activeItem;
-                        setActiveItem(null);
-                        handleOpenEdit(itemToEdit, e);
-                      }}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                      title="Edit Post"
-                    >
-                      <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const idToDelete = activeItem.id;
-                        handleDeletePost(idToDelete, e);
-                      }}
-                      className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                      title="Delete Post"
-                    >
-                      <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                )}
+        <PostWindow
+          item={activeItem}
+          assets={assetsFor(activeItem, availableFiles)}
+          onClose={() => setActiveItem(null)}
+          headerActions={
+            canManage ? (
+              <span className="flex items-center gap-1 ml-2">
                 <button
                   type="button"
-                  onClick={() => setActiveItem(null)}
-                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                  onClick={(e) => {
+                    const itemToEdit = activeItem;
+                    setActiveItem(null);
+                    handleOpenEdit(itemToEdit, e);
+                  }}
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  title="Edit post"
                 >
-                  <SFIcon icon={sfXmark} className="w-4 h-4" />
+                  <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
+                  Edit
                 </button>
-              </div>
-            </div>
-
-            {/* Publishing Metadata Box */}
-            <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Publish Date:</span>
-                <span className="font-bold text-[var(--text-primary)] font-mono">
-                  {activeItem.publishDate} at {activeItem.publishTime || '18:00'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Content Pillar:</span>
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {activeItem.contentType}
-                </span>
-              </div>
-              {activeItem.project && (
-                <div className="flex items-center justify-between">
-                  <span className="text-[var(--text-muted)]">Project Campaign:</span>
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {activeItem.project}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Caption & Post Copy */}
-            {activeItem.caption && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Caption / Description
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText('caption', activeItem.caption || '')}
-                    className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <SFIcon icon={copiedKey === 'caption' ? sfCheckmark : sfDocOnDoc} className="w-3 h-3" />
-                    <span>{copiedKey === 'caption' ? 'Copied' : 'Copy Caption'}</span>
-                  </button>
-                </div>
-                <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-all">
-                  {activeItem.caption}
-                </div>
-              </div>
-            )}
-
-            {/* Hashtags */}
-            {activeItem.hashtags && activeItem.hashtags.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Hashtags & Tags
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText('tags', (activeItem.hashtags || []).join(' '))}
-                    className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <SFIcon icon={copiedKey === 'tags' ? sfCheckmark : sfDocOnDoc} className="w-3 h-3" />
-                    <span>{copiedKey === 'tags' ? 'Copied' : 'Copy Tags'}</span>
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {activeItem.hashtags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--bg-subtle)] text-[var(--color-primary)] font-semibold border border-[var(--border-subtle)]"
-                    >
-                      {tag.startsWith('#') ? tag : `#${tag}`}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Associated Master Deliverable File Link */}
-            {activeItem.fileId && (
-              <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[var(--text-primary)] truncate">
-                    {activeItem.fileName || 'Master Production File'}
-                  </p>
-                  <p className="text-[10px] text-[var(--text-muted)] font-mono">
-                    {activeItem.fileSize || 'Ready for download'}
-                  </p>
-                </div>
-                {activeItem.downloadUrl && (
-                  <a
-                    href={activeItem.downloadUrl}
-                    download
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] transition-colors inline-flex items-center gap-1.5 shadow-2xs"
-                  >
-                    <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
-                    <span>Download</span>
-                  </a>
-                )}
-              </div>
-            )}
-
-            {/* Direct Routing Action Button */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setActiveItem(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] cursor-pointer"
-              >
-                Close
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const basePath = clientId ? `/clients/${clientId}/files` : '/portal/files';
-                  // Find matched file by ID, file name, or task title
-                  const matchedFile = 
-                    (activeItem.fileId ? availableFiles.find((f) => f.id === activeItem.fileId) : null) ||
-                    (activeItem.fileName ? availableFiles.find((f) => f.name.toLowerCase().trim() === activeItem.fileName?.toLowerCase().trim()) : null) ||
-                    (activeItem.title ? availableFiles.find((f) => f.name.toLowerCase().trim() === activeItem.title.toLowerCase().trim() || f.name.toLowerCase().includes(activeItem.title.toLowerCase()) || activeItem.title.toLowerCase().includes(f.name.toLowerCase())) : null) ||
-                    (availableFiles.length > 0 ? availableFiles[0] : null);
-
-                  const targetId = matchedFile?.id || activeItem.fileId || activeItem.fileName;
-                  if (targetId) {
-                    router.push(`${basePath}?fileId=${encodeURIComponent(targetId)}`);
-                  } else {
-                    router.push(basePath);
-                  }
-                }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary)]/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98]"
-              >
-                <SFIcon icon={sfArrowUpRight} className="w-3.5 h-3.5" />
-                <span>Go to Deliverable & Files Page</span>
-              </button>
-            </div>
-          </div>
-        </div>
+                <button
+                  type="button"
+                  onClick={(e) => handleDeletePost(activeItem.id, e)}
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                  title="Delete post"
+                  aria-label="Delete post"
+                >
+                  <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ) : null
+          }
+        />
       )}
 
       {/* Calendar Item Modal */}
