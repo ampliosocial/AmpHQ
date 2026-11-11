@@ -1,16 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { loginAction } from '@/actions/auth';
 import { Logo } from '@/components/ui/Logo';
-import {
-  SFIcon,
-  sfEnvelope,
-  sfLock,
-  sfEye,
-  sfEyeSlash,
-  sfArrowRight,
-} from '@/components/icons';
+import DotField from '@/components/auth/DotField';
+import SignInLoader from '@/components/auth/SignInLoader';
+import { SFIcon, sfEnvelope, sfLock, sfEye, sfEyeSlash } from '@/components/icons';
+
+const CREAM = '#fffaf5';
+const CHARCOAL = '#323231';
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -22,39 +20,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
-
-  // 3D Parallax Tilt for Showcase Logo across the whole window
-  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });
-
-  useEffect(() => {
-    const handleWindowMouseMove = (e: MouseEvent) => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      if (!width || !height) return;
-
-      const xPct = (e.clientX / width) * 2 - 1;  // -1 (far left) to 1 (far right)
-      const yPct = (e.clientY / height) * 2 - 1; // -1 (far top) to 1 (far bottom)
-
-      const rotateY = xPct * 7;
-      const rotateX = -yPct * 7;
-      const translateX = xPct * 10;
-      const translateY = yPct * 10;
-
-      setTilt({ rotateX, rotateY, translateX, translateY, isHovering: true });
-    };
-
-    const handleWindowMouseLeave = () => {
-      setTilt({ rotateX: 0, rotateY: 0, translateX: 0, translateY: 0, isHovering: false });
-    };
-
-    window.addEventListener('mousemove', handleWindowMouseMove);
-    document.addEventListener('mouseleave', handleWindowMouseLeave);
-
-    return () => {
-      window.removeEventListener('mousemove', handleWindowMouseMove);
-      document.removeEventListener('mouseleave', handleWindowMouseLeave);
-    };
-  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -72,13 +37,13 @@ export default function LoginPage() {
       setFieldErrors(errors);
       setFadingOut({});
 
-      // Start fade out after 1 second (1000ms), then remove completely after transition
+      // Start fade out after 1 second, then remove completely after transition
       setTimeout(() => {
         setFadingOut({ username: !!errors.username, password: !!errors.password });
         setTimeout(() => {
           setFieldErrors({});
           setFadingOut({});
-        }, 300); // 300ms fade transition
+        }, 300);
       }, 1000);
       return;
     }
@@ -99,200 +64,157 @@ export default function LoginPage() {
     }
   }
 
-  return (
-    <div className="h-screen w-screen bg-[var(--bg-surface)] overflow-hidden flex flex-col lg:flex-row selection:bg-[var(--color-primary)] selection:text-white">
-      {/* Left Side: Login Form Area (50% width - Centered in column) */}
-      <div className="w-full lg:w-1/2 h-full p-6 sm:p-10 md:p-12 lg:p-14 flex flex-col justify-center items-center overflow-y-auto">
-        <div className="max-w-sm w-full flex flex-col gap-8 my-auto">
-          {/* Center Content / Form */}
-          <div>
-            <div className="mb-7">
-              <h1
-                className="text-2xl sm:text-3xl font-extrabold tracking-tight"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                Log in to your account
-              </h1>
-              <p
-                className="text-xs sm:text-sm mt-1.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Please enter your credentials
-              </p>
-            </div>
-
-            {/* Error Alert */}
-            {errorMessage && (
-              <div className="mb-5 p-3 rounded-[var(--radius-md)] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2 animate-in fade-in duration-150">
-                
-                <span className="font-medium">{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} method="POST" action="#" noValidate className="space-y-4" autoComplete="on">
-              {/* Username / Email Field */}
-              <div className="relative">
-                <label
-                  className="block text-xs font-bold mb-1.5"
-                  htmlFor="username"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  Username or Email
-                </label>
-                <div className="relative"><SFIcon icon={sfEnvelope} className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]" />
-                  <input
-                    id="username"
-                    name="username"
-                    type="text"
-                    value={username}
-                    onChange={(e) => {
-                      setUsername(e.target.value);
-                      if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
-                    }}
-                    autoComplete="username webauthn"
-                    placeholder="Enter your Username or Email"
-                    className={`w-full pl-10 pr-3.5 py-2.5 bg-[var(--bg-subtle)] border ${fieldErrors.username ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
-                      } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
-                    style={{ color: 'var(--text-primary)' }}
-                  />
-                </div>
-
-                {/* Custom Tooltip Validation Message */}
-                {fieldErrors.username && (
-                  <div
-                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${fadingOut.username ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
-                      }`}
-                  >
-                    <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
-                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
-                      <div className="w-5 h-5 rounded-md bg-amber-500 flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 select-none">
-                        !
-                      </div>
-                      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 whitespace-nowrap select-text cursor-text">
-                        {fieldErrors.username}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Password Field */}
-              <div className="relative">
-                <label
-                  className="block text-xs font-bold mb-1.5"
-                  htmlFor="password"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  Password
-                </label>
-                <div className="relative flex items-center"><SFIcon icon={sfLock} className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]" />
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                    }}
-                    autoComplete="current-password"
-                    placeholder="••••••••••••"
-                    className={`w-full pl-10 pr-10 py-2.5 bg-[var(--bg-subtle)] border ${fieldErrors.password ? 'border-amber-500/80 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]'
-                      } rounded-[var(--radius-md)] text-xs transition-all focus:outline-none placeholder:text-[var(--text-muted)] placeholder:select-none`}
-                    style={{ color: 'var(--text-primary)' }}
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 p-1 transition-colors cursor-pointer"
-                    style={{ color: 'var(--text-muted)' }}
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  ><SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" /></button>
-                </div>
-
-                {/* Custom Tooltip Validation Message */}
-                {fieldErrors.password && (
-                  <div
-                    className={`absolute left-6 top-full mt-1 z-30 flex flex-col items-start ${fadingOut.password ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'
-                      }`}
-                  >
-                    <div className="w-2.5 h-2.5 bg-white dark:bg-[#1a1c23] border-t border-l border-neutral-200 dark:border-neutral-700 rotate-45 translate-y-1.5 ml-3" />
-                    <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#1a1c23] border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-xl shadow-black/10 select-text">
-                      <div className="w-5 h-5 rounded-md bg-amber-500 flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 select-none">
-                        !
-                      </div>
-                      <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 whitespace-nowrap select-text cursor-text">
-                        {fieldErrors.password}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Remember Option */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="custom-checkbox"
-                  />
-                  <span
-                    className="text-xs font-medium"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    Remember
-                  </span>
-                </label>
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-2 min-h-[44px] flex items-center justify-center gap-2 py-3 px-5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none text-white text-[15px] font-semibold rounded-[var(--radius-control, 12px)] transition-all cursor-pointer shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-              >
-                {loading ? (
-                  <div
-                    className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin flex-shrink-0"
-                  />
-                ) : (
-                  <>
-                    <span>Log in</span>
-                    <SFIcon icon={sfArrowRight} className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
+  const fieldError = (key: 'username' | 'password') =>
+    fieldErrors[key] ? (
+      <div
+        className={`absolute left-4 top-full mt-1.5 z-30 ${fadingOut[key] ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'}`}
+      >
+        <div
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
+          style={{ background: CREAM, color: CHARCOAL, boxShadow: '0 8px 24px rgba(0,0,0,0.35)' }}
+        >
+          <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">!</span>
+          <span className="text-xs font-semibold whitespace-nowrap">{fieldErrors[key]}</span>
         </div>
       </div>
+    ) : null;
 
-      {/* Right Side: Showcase Gradient Card (50% width - Top hover to bottom primary) */}
-      <div className="hidden lg:flex w-full lg:w-1/2 h-full p-4 lg:p-6 flex-col">
+  const inputClass =
+    'amp-login-input w-full h-12 pl-11 pr-4 rounded-2xl text-[14px] transition-colors focus:outline-none';
+
+  return (
+    <div
+      className="relative h-screen w-screen overflow-hidden flex items-center justify-center px-5"
+      style={{ background: CHARCOAL, color: CREAM, fontFamily: 'var(--font-amplio), var(--font-family)' }}
+    >
+      <DotField />
+
+      {/* Soft centre glow behind the panel */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'radial-gradient(60% 55% at 50% 50%, rgba(50,50,49,0.95) 0%, rgba(50,50,49,0.6) 55%, rgba(50,50,49,0) 100%)' }}
+        aria-hidden
+      />
+
+      <div className="relative w-full max-w-[400px]">
+        {/* Brand */}
+        <div className="flex items-center justify-center gap-2.5 mb-7 select-none">
+          <Logo size={26} fill={CREAM} />
+          <div className="leading-tight">
+            <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em' }}>AmpHQ</div>
+            <div style={{ fontSize: 11, opacity: 0.55 }}>A product of Feelz Films</div>
+          </div>
+        </div>
+
+        {/* Panel */}
         <div
-          className="w-full h-full rounded-[24px] relative overflow-hidden flex items-center justify-center cursor-default select-none"
+          className="rounded-[28px] p-7 sm:p-8"
           style={{
-            background: 'linear-gradient(180deg, var(--color-primary-hover) 0%, var(--color-primary) 100%)',
-            perspective: '1000px',
+            background: 'linear-gradient(180deg, rgba(255,250,245,0.07) 0%, rgba(255,250,245,0.03) 100%)',
+            border: '1px solid rgba(255,250,245,0.10)',
+            boxShadow: '0 30px 80px -20px rgba(0,0,0,0.55)',
           }}
         >
-          <div
-            className="flex items-center justify-center pointer-events-none"
-            style={{
-              transform: `perspective(1200px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg) translate3d(${tilt.translateX}px, ${tilt.translateY}px, 15px)`,
-              transition: tilt.isHovering ? 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)' : 'transform 0.7s cubic-bezier(0.25, 1, 0.5, 1)',
-              transformStyle: 'preserve-3d',
-              filter: `drop-shadow(${ -tilt.rotateY * 0.6 }px ${ tilt.rotateX * 0.6 + 6 }px 18px rgba(0, 0, 0, 0.16))`,
-            }}
-          >
-            <Logo size={360} fill="#ffffff" className="max-w-[75vw] max-h-[75vh]" />
-          </div>
+          <h1 style={{ fontSize: 32, fontWeight: 500, letterSpacing: '-1.1px', lineHeight: 1.1 }}>Welcome back.</h1>
+          <p className="mt-2" style={{ fontSize: 14, opacity: 0.65 }}>
+            Sign in to your workspace.
+          </p>
+
+          {errorMessage && (
+            <div
+              className="mt-5 px-3.5 py-2.5 rounded-xl text-[13px] animate-in fade-in duration-150"
+              style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.35)', color: '#fecdd3' }}
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} method="POST" action="#" noValidate className="mt-6 space-y-4" autoComplete="on">
+            <div className="relative">
+              <label htmlFor="username" className="block mb-1.5" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.7 }}>
+                Username or email
+              </label>
+              <div className="relative">
+                <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                  }}
+                  autoComplete="username webauthn"
+                  placeholder="you@company.com"
+                  className={inputClass}
+                  data-invalid={!!fieldErrors.username}
+                />
+              </div>
+              {fieldError('username')}
+            </div>
+
+            <div className="relative">
+              <label htmlFor="password" className="block mb-1.5" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.7 }}>
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <SFIcon icon={sfLock} className="w-3.5 h-3.5 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }}
+                  autoComplete="current-password"
+                  placeholder="••••••••••"
+                  className={`${inputClass} pr-11`}
+                  data-invalid={!!fieldErrors.password}
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3.5 p-1 cursor-pointer opacity-55 hover:opacity-100 transition-opacity"
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {fieldError('password')}
+            </div>
+
+            <label className="flex items-center gap-2 pt-1 cursor-pointer select-none w-fit">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-3.5 h-3.5 rounded accent-[#fffaf5]"
+              />
+              <span style={{ fontSize: 13, opacity: 0.7 }}>Remember me</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="amp-login-btn w-full h-12 mt-2 rounded-full flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              style={{ background: CREAM, color: CHARCOAL, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ background: CHARCOAL }} aria-hidden />
+              Sign in
+            </button>
+          </form>
         </div>
+
+        <p className="mt-6 text-center select-none" style={{ fontSize: 11.5, opacity: 0.4 }}>
+          Amplio Social · Internal workspace
+        </p>
       </div>
+
+      {loading && <SignInLoader />}
     </div>
   );
 }
-
