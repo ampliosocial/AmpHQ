@@ -49,6 +49,7 @@ function CalendarItemForm({
   const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
   const [contentType, setContentType] = useState(initialItem?.contentType || 'Long Form');
   const [selectedFileId, setSelectedFileId] = useState(initialItem?.fileId || '');
+  const [videoTitle, setVideoTitle] = useState(initialItem?.videoTitle || '');
   const [caption, setCaption] = useState(initialItem?.caption || '');
   const [hashtags, setHashtags] = useState((initialItem?.hashtags || []).join(' '));
   const [instructions, setInstructions] = useState(initialItem?.instructions || '');
@@ -97,6 +98,7 @@ function CalendarItemForm({
         contentType: contentType || matchedFile?.category || 'Long Form',
         platform: platform || 'youtube',
         status: initialItem?.status || 'draft',
+        videoTitle: videoTitle.trim(),
         caption: caption.trim(),
         // "#a #b", "a, b" or one per line all become ['#a', '#b']
         hashtags: hashtags
@@ -236,8 +238,21 @@ function CalendarItemForm({
             </p>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+          <div className="rounded-xl p-2.5" style={{ background: 'rgba(47,95,138,.07)', boxShadow: 'inset 3px 0 0 #2f5f8a' }}>
+            <label className="block text-xs font-semibold mb-1" style={{ color: '#2f5f8a' }}>
+              Video title <span className="font-normal text-[var(--text-muted)]">· what the client pastes as the title</span>
+            </label>
+            <input
+              type="text"
+              value={videoTitle}
+              onChange={(e) => setVideoTitle(e.target.value)}
+              placeholder="e.g. Why one conversation beats 30 posts | Ep. 12"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[#2f5f8a]"
+            />
+          </div>
+
+          <div className="rounded-xl p-2.5" style={{ background: 'rgba(47,122,82,.07)', boxShadow: 'inset 3px 0 0 #2f7a52' }}>
+            <label className="block text-xs font-semibold mb-1" style={{ color: '#2f7a52' }}>
               Caption
             </label>
             <textarea
@@ -245,12 +260,12 @@ function CalendarItemForm({
               onChange={(e) => setCaption(e.target.value)}
               rows={3}
               placeholder="What the client posts with it"
-              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+          <div className="rounded-xl p-2.5" style={{ background: 'rgba(106,79,163,.07)', boxShadow: 'inset 3px 0 0 #6a4fa3' }}>
+            <label className="block text-xs font-semibold mb-1" style={{ color: '#6a4fa3' }}>
               Hashtags
             </label>
             <input
@@ -258,12 +273,12 @@ function CalendarItemForm({
               value={hashtags}
               onChange={(e) => setHashtags(e.target.value)}
               placeholder="#podcast #founders"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+          <div className="rounded-xl p-2.5" style={{ background: 'rgba(138,90,34,.08)', boxShadow: 'inset 3px 0 0 #8a5a22' }}>
+            <label className="block text-xs font-semibold mb-1" style={{ color: '#8a5a22' }}>
               Note for the client
             </label>
             <input
@@ -271,7 +286,7 @@ function CalendarItemForm({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="e.g. Pin the first comment"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 

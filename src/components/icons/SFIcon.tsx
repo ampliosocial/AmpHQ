@@ -3,6 +3,7 @@
 import React from 'react';
 import type { IconDefinition } from '@bradleyhodges/sfsymbols-types';
 import { cn } from '@/lib/utils';
+import { actionLines } from './ActionIcons';
 
 export interface SFIconProps extends React.SVGProps<SVGSVGElement> {
   icon: IconDefinition;
@@ -28,6 +29,27 @@ export function SFIcon({
     ...style,
     ...(size ? { width: size, height: size } : {}),
   };
+
+  // Everyday actions (edit, save, delete, download…) use AmpHQ's own line icons
+  const lines = actionLines(icon);
+  if (lines) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.9}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className={cn('inline-block shrink-0 align-middle', className)}
+        style={styleOverrides}
+        {...props}
+      >
+        {lines}
+      </svg>
+    );
+  }
 
   return (
     <svg

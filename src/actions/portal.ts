@@ -87,6 +87,7 @@ interface DbContentCalendar {
   status?: ClientContentCalendarItem['status'];
   file_id?: string;
   file_ref?: string;
+  video_title?: string;
   project?: string;
   caption?: string;
   hashtags?: string[];
@@ -407,6 +408,7 @@ export const getClientPortalDataAction = cache(async function getClientPortalDat
         contentCalendar.push({
           id: c.id,
           title: c.title,
+          videoTitle: c.video_title || '',
           publishDate: c.publish_date,
           publishTime: c.publish_time || '18:00',
           platform: c.platform || 'youtube',
@@ -879,6 +881,7 @@ export async function saveClientCalendarItemAction(
     const newItem: ClientContentCalendarItem = {
       id: calendarData.id || '',
       title: (calendarData.title || '').trim() || 'Untitled Post',
+      videoTitle: (calendarData.videoTitle || '').trim(),
       publishDate: calendarData.publishDate || new Date().toISOString().slice(0, 10),
       publishTime: calendarData.publishTime || '18:00',
       platform: calendarData.platform || 'youtube',
@@ -916,6 +919,8 @@ export async function saveClientCalendarItemAction(
       // (kept in the client's notes) links by its text id.
       file_id: isUuid(newItem.fileId) ? newItem.fileId : null,
       file_ref: newItem.fileId || '',
+      // Only sent when set, so saving works before the video_title column is added
+      ...(newItem.videoTitle ? { video_title: newItem.videoTitle } : {}),
       updated_at: new Date().toISOString(),
     };
 

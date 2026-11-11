@@ -61,6 +61,8 @@ export interface ClientProject {
 export interface ClientContentCalendarItem {
   id: string;
   title: string;
+  /** The title the client pastes when uploading (e.g. the YouTube title). */
+  videoTitle?: string;
   publishDate: string; // YYYY-MM-DD
   publishTime?: string;
   platform: 'youtube' | 'instagram' | 'tiktok' | 'podcast' | 'linkedin' | 'x' | string;

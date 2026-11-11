@@ -183,3 +183,7 @@ CREATE POLICY portal_calendar_staff ON public.portal_content_calendar
 
 -- 5. Make the app see the new columns straight away
 NOTIFY pgrst, 'reload schema';
+
+-- 6. Video title the client copies when uploading (added 2026-11-11)
+ALTER TABLE public.portal_content_calendar ADD COLUMN IF NOT EXISTS video_title TEXT DEFAULT '';
+NOTIFY pgrst, 'reload schema';

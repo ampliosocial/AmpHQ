@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
 import { driveFileId, driveThumbUrl, isDriveFolder, startDownloads } from '@/lib/driveLinks';
 import DriveVideo from '@/components/portal/DriveVideo';
+import { SFIcon, sfArrowDownToLine } from '@/components/icons';
 import { PlatformIcon } from '@/components/icons/BrandIcons';
 
 /**
@@ -126,8 +127,43 @@ function Thumb({ asset, className = '', width = 320 }: { asset: Asset | null; cl
 
 
 
-function PostWindow({
-  item,
+/** Colours for each kind of thing a client copies, so they're easy to tell apart. */
+const TONES = {
+  title: { ink: '#2f5f8a', bg: 'rgba(47,95,138,.07)', line: 'rgba(47,95,138,.22)' },
+  caption: { ink: '#2f7a52', bg: 'rgba(47,122,82,.07)', line: 'rgba(47,122,82,.22)' },
+  tags: { ink: '#6a4fa3', bg: 'rgba(106,79,163,.07)', line: 'rgba(106,79,163,.22)' },
+  links: { ink: '#2c7a7b', bg: 'rgba(44,122,123,.07)', line: 'rgba(44,122,123,.22)' },
+  files: { ink: '#5c5853', bg: 'rgba(92,88,83,.05)', line: 'rgba(92,88,83,.16)' },
+  note: { ink: '#8a5a22', bg: 'rgba(138,90,34,.08)', line: 'rgba(138,90,34,.24)' },
+} as const;
+
+function Section({
+  tone,
+  label,
+  copy,
+  hint,
+  children,
+}: {
+  tone: keyof typeof TONES;
+  label: string;
+  copy?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  const c = TONES[tone];
+  return (
+    <section className="rounded-xl px-3 py-2.5" style={{ background: c.bg, boxShadow: `inset 3px 0 0 ${c.ink}, inset 0 0 0 1px ${c.line}` }}>
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="text-[11px] font-bold tracking-wider uppercase" style={{ color: c.ink }}>{label}</span>
+        {hint && <span className="text-[11px] text-[var(--text-muted)] truncate hidden sm:inline">{hint}</span>}
+        {copy !== undefined && <span className="ml-auto"><CopyButton text={copy} /></span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PostWindow({  item,
   assets,
   onClose,
 }: {
@@ -237,83 +273,82 @@ function PostWindow({
                 </div>
                 {assets.folderUrl ? (
                   <a href={assets.folderUrl} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform">
-                    ⇩ Download all
+                    <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5 mr-1 inline" />Download all
                   </a>
                 ) : (
                   <button type="button" onClick={() => startDownloads(all.map((a) => a.url))} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform cursor-pointer">
-                    ⇩ Download all
+                    <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5 mr-1 inline" />Download all
                   </button>
                 )}
               </div>
             )}
           </div>
 
-          {/* Right: text to copy and individual files */}
-          <div className="p-4 flex flex-col gap-4">
-            <section>
-              <div className="flex items-center mb-1.5">
-                <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">CAPTION</span>
-                <span className="ml-auto"><CopyButton text={item.caption || ''} /></span>
-              </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[13px] leading-relaxed whitespace-pre-line text-[var(--text-primary)]">
+          {/* Right: text to copy and individual files, colour-coded by kind */}
+          <div className="p-4 flex flex-col gap-3">
+            <Section tone="title" label="Video title" copy={item.videoTitle || ''} hint="Paste this as the title on the platform">
+              {item.videoTitle ? (
+                <p className="text-[14px] font-semibold leading-snug text-[var(--text-primary)]">{item.videoTitle}</p>
+              ) : (
+                <p className="text-[13px] text-[var(--text-muted)]">No title added for this post.</p>
+              )}
+            </Section>
+
+            <Section tone="caption" label="Caption" copy={item.caption || ''}>
+              <p className="text-[13px] leading-relaxed whitespace-pre-line text-[var(--text-primary)]">
                 {item.caption || <span className="text-[var(--text-muted)]">No caption for this post.</span>}
-              </div>
-            </section>
+              </p>
+            </Section>
 
             {hashtags && (
-              <section>
-                <div className="flex items-center mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">HASHTAGS</span>
-                  <span className="ml-auto"><CopyButton text={hashtags} /></span>
-                </div>
+              <Section tone="tags" label="Hashtags" copy={hashtags}>
                 <div className="flex flex-wrap gap-1.5">
                   {(item.hashtags || []).map((h) => (
-                    <span key={h} className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]">{h}</span>
+                    <span key={h} className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] text-xs font-medium" style={{ color: TONES.tags.ink }}>{h}</span>
                   ))}
                 </div>
-              </section>
+              </Section>
             )}
 
             {(all.length > 0 || assets.folderUrl) && (
-              <section>
-                <span className="block text-[11px] font-semibold tracking-wider text-[var(--text-muted)] mb-1.5">LINKS</span>
-                {[...(assets.folderUrl ? [{ key: 'folder', label: 'Drive folder', url: assets.folderUrl }] : []), ...all.map((a) => ({ key: a.key, label: a.label, url: a.url }))].map((l) => (
-                  <div key={l.key} className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 mb-1.5">
-                    <b className="text-xs shrink-0">{l.label}</b>
-                    <span className="flex-1 min-w-0 truncate text-xs text-[var(--text-secondary)]">{l.url}</span>
-                    <CopyButton text={l.url} />
-                  </div>
-                ))}
-              </section>
+              <Section tone="links" label="Links">
+                <div className="flex flex-col gap-1.5">
+                  {[...(assets.folderUrl ? [{ key: 'folder', label: 'Drive folder', url: assets.folderUrl }] : []), ...all.map((a) => ({ key: a.key, label: a.label, url: a.url }))].map((l) => (
+                    <div key={l.key} className="flex items-center gap-2 rounded-lg bg-[var(--bg-surface)] px-2.5 py-1.5">
+                      <b className="text-xs shrink-0">{l.label}</b>
+                      <span className="flex-1 min-w-0 truncate text-xs text-[var(--text-secondary)]">{l.url}</span>
+                      <CopyButton text={l.url} />
+                    </div>
+                  ))}
+                </div>
+              </Section>
             )}
 
             {all.length > 0 && (
-              <section>
-                <span className="block text-[11px] font-semibold tracking-wider text-[var(--text-muted)] mb-1">FILES</span>
-                {all.map((a) => (
-                  <div key={a.key} className="flex items-center gap-2.5 py-2 border-t first:border-t-0 border-[var(--border-subtle)]">
-                    <Thumb asset={a} className="w-12 h-8 rounded-md shrink-0" />
-                    <b className="flex-1 min-w-0 truncate text-[12.5px]">{a.label}</b>
-
-                    <button
-                      type="button"
-                      onClick={() => startDownloads([a.url])}
-                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[var(--color-primary)] text-[#fffaf5] active:scale-[0.97] transition-transform cursor-pointer"
-                    >
-                      ⇩ Download
-                    </button>
-                  </div>
-                ))}
-              </section>
+              <Section tone="files" label="Files">
+                <div className="flex flex-col">
+                  {all.map((a) => (
+                    <div key={a.key} className="flex items-center gap-2.5 py-1.5 border-t first:border-t-0 border-[var(--border-subtle)]">
+                      <Thumb asset={a} className="w-12 h-8 rounded-md shrink-0" />
+                      <b className="flex-1 min-w-0 truncate text-[12.5px]">{a.label}</b>
+                      <button
+                        type="button"
+                        onClick={() => startDownloads([a.url])}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[var(--color-primary)] text-[#fffaf5] active:scale-[0.97] transition-transform cursor-pointer"
+                      >
+                        <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
+                        Download
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </Section>
             )}
 
             {item.instructions && (
-              <section>
-                <span className="block text-[11px] font-semibold tracking-wider text-[var(--text-muted)] mb-1.5">NOTE FROM AMPLIO</span>
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2.5 text-[13px] leading-relaxed whitespace-pre-line">
-                  {item.instructions}
-                </div>
-              </section>
+              <Section tone="note" label="Note from Amplio">
+                <p className="text-[13px] leading-relaxed whitespace-pre-line">{item.instructions}</p>
+              </Section>
             )}
           </div>
         </div>
