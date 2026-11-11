@@ -8,6 +8,7 @@ import {
   sanitizeUrlValue,
 } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
+import { detectChannelHost } from '@/lib/channelHost';
 import {
   SFIcon,
   sfPlayFill,
@@ -291,7 +292,15 @@ function CompanyTableRowComponent({
       <td className="py-2 px-1 sm:px-2 min-w-[220px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
+          // Green dot: the YT sorting review found a founder or C-level executive hosting the channel.
+          const host = detectChannelHost(displayNotes, companyName);
+          const hostLabel = host
+            ? `${host.kind === 'founder' ? 'Founder-led' : 'C-level led'}${host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}` +
+              `${host.name ? `: ${host.name}${host.title ? `, ${host.title}` : ''}` : host.title ? `: ${host.title}` : ''}. ` +
+              `In Find People, search: ${host.searchTitles.join(', ')}.`
+            : '';
           return (
+            <div className="flex items-center gap-2">
             <div
               onClick={() => onEditNotes(primaryLead)}
               className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
@@ -344,6 +353,20 @@ function CompanyTableRowComponent({
                   </span>
                 </>
               )}
+            </div>
+            {host && (
+              <span
+                role="img"
+                aria-label={hostLabel}
+                title={hostLabel}
+                className="flex-none w-2.5 h-2.5 rounded-full"
+                style={
+                  host.confidence === 'confirmed'
+                    ? { backgroundColor: '#16a34a', boxShadow: '0 0 0 2px rgba(22, 163, 74, 0.18)' }
+                    : { backgroundColor: 'transparent', border: '2px solid #16a34a' }
+                }
+              />
+            )}
             </div>
           );
         })()}
