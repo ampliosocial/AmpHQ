@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Page loading state: three blue bars that rise and fall in sequence, over a
+ * Page loading state: a small rotating 3D cube in the blue palette, over a
  * soft skeleton of the page (cards + table rows with a moving sheen).
  * Pure CSS (transform/opacity only), so it costs nothing in speed and keeps
  * animating smoothly while the page's data streams in.
@@ -10,11 +10,7 @@ export default function PageLoader({ variant = 'table' }: { variant?: 'table' | 
   return (
     <div className="w-full animate-in fade-in duration-200" role="status" aria-live="polite">
       <div className="flex items-center gap-3 mb-6 px-0.5">
-        <div className="amp-bars" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </div>
+        <div className="amp-cube-wrap" aria-hidden><div className="amp-cube"><span /><span /><span /><span /><span /><span /></div><i /></div>
         <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}>
           Loading your workspace…
         </span>

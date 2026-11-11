@@ -1294,3 +1294,65 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
     transform: scale(1.06);
   }
 }
+
+/* ==========================================================================
+   AmpHQ refresh — loader: a small tumbling 3D cube with a breathing shadow
+   transform/opacity only, so it stays smooth while the page loads data
+   ========================================================================== */
+.amp-cube-wrap {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  perspective: 160px;
+}
+.amp-cube {
+  --s: 16px;
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(45deg);
+  animation: amp-cube-tumble 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.amp-cube span {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  border: 1.5px solid rgba(37, 99, 235, 0.55);
+  background: rgba(219, 234, 254, 0.75);
+}
+.amp-cube span:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); background: rgba(59, 130, 246, 0.85); border-color: #2563eb; }
+.amp-cube span:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.amp-cube span:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); background: rgba(14, 165, 233, 0.55); border-color: #0284c7; }
+.amp-cube span:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.amp-cube span:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); background: rgba(99, 102, 241, 0.45); border-color: #6366f1; }
+.amp-cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+.amp-cube-wrap > i {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.25);
+  animation: amp-cube-shadow 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes amp-cube-tumble {
+  0% { transform: rotateX(-24deg) rotateY(45deg); }
+  50% { transform: rotateX(156deg) rotateY(225deg); }
+  100% { transform: rotateX(336deg) rotateY(405deg); }
+}
+@keyframes amp-cube-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.6); opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amp-cube,
+  .amp-cube-wrap > i {
+    animation: none;
+  }
+}
