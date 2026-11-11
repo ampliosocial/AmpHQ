@@ -9,6 +9,7 @@ import {
   deleteClientCalendarItemAction,
 } from '@/actions/portal';
 import ContentCalendarPageClient from '@/components/portal/ContentCalendarPageClient';
+import ClientCalendarView from '@/components/portal/ClientCalendarView';
 
 export const metadata: Metadata = {
   title: 'Content Calendar',
@@ -63,6 +64,10 @@ export default async function PortalContentCalendarPage() {
     revalidatePath('/portal');
     return result;
   };
+
+  if (isClientRole) {
+    return <ClientCalendarView items={data.contentCalendar || []} files={data.files || []} />;
+  }
 
   return (
     <ContentCalendarPageClient

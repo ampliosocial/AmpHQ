@@ -12,6 +12,7 @@ interface ClientPortalClientLayoutProps {
   clientEmail: string;
   navCounts?: PortalNavCounts;
   basePath?: string;
+  clientMode?: boolean;
   backHref?: string;
   backLabel?: string;
 }
@@ -22,6 +23,7 @@ function ClientPortalLayoutInner({
   clientName,
   clientEmail,
   basePath = '/portal',
+  clientMode = false,
   backHref,
   backLabel,
 }: Omit<ClientPortalClientLayoutProps, 'navCounts'>) {
@@ -61,6 +63,7 @@ function ClientPortalLayoutInner({
         onMobileClose={() => setMobileOpen(false)}
         companyName={companyName}
         basePath={basePath}
+        clientMode={clientMode}
         navCounts={navCounts}
       />
 
@@ -103,6 +106,7 @@ export default function ClientPortalClientLayout(props: ClientPortalClientLayout
           clientName={props.clientName}
           clientEmail={props.clientEmail}
           basePath={props.basePath}
+          clientMode={props.clientMode}
           backHref={props.backHref}
           backLabel={props.backLabel}
         >

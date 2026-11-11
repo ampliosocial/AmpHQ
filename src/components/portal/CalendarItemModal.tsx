@@ -49,6 +49,9 @@ function CalendarItemForm({
   const [platform, setPlatform] = useState(initialItem?.platform || 'youtube');
   const [contentType, setContentType] = useState(initialItem?.contentType || 'Long Form');
   const [selectedFileId, setSelectedFileId] = useState(initialItem?.fileId || '');
+  const [caption, setCaption] = useState(initialItem?.caption || '');
+  const [hashtags, setHashtags] = useState((initialItem?.hashtags || []).join(' '));
+  const [instructions, setInstructions] = useState(initialItem?.instructions || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -94,6 +97,14 @@ function CalendarItemForm({
         contentType: contentType || matchedFile?.category || 'Long Form',
         platform: platform || 'youtube',
         status: initialItem?.status || 'draft',
+        caption: caption.trim(),
+        // "#a #b", "a, b" or one per line all become ['#a', '#b']
+        hashtags: hashtags
+          .split(/[\s,]+/)
+          .map((h) => h.trim())
+          .filter(Boolean)
+          .map((h) => (h.startsWith('#') ? h : `#${h}`)),
+        instructions: instructions.trim(),
       });
       onClose();
     } catch (err: unknown) {
@@ -105,7 +116,7 @@ function CalendarItemForm({
   return (
     <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="amp-modal w-full max-w-md rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
+        className="amp-modal w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -221,8 +232,47 @@ function CalendarItemForm({
               ))}
             </select>
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              Links this scheduled item directly to the deliverable file in the Files page.
+              Its video and thumbnail links are what the client previews and downloads.
             </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Caption
+            </label>
+            <textarea
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              rows={3}
+              placeholder="What the client posts with it"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Hashtags
+            </label>
+            <input
+              type="text"
+              value={hashtags}
+              onChange={(e) => setHashtags(e.target.value)}
+              placeholder="#podcast #founders"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Note for the client
+            </label>
+            <input
+              type="text"
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              placeholder="e.g. Pin the first comment"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border-subtle)]">

@@ -29,6 +29,7 @@ interface ClientPortalSidebarProps {
   onMobileClose: () => void;
   companyName: string;
   basePath?: string;
+  clientMode?: boolean;
   navCounts?: {
     pendingReviewsCount?: number;
     upcomingDeadlinesCount?: number;
@@ -36,7 +37,19 @@ interface ClientPortalSidebarProps {
   };
 }
 
-export const getPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts'], basePath: string = '/portal') => [
+/** A client login sees only these: no reviews/approvals, billing or referrals. */
+const CLIENT_NAV = ['Overview', 'Content Calendar', 'Files & Deliverables'];
+
+export const getPortalNavItems = (
+  navCounts?: ClientPortalSidebarProps['navCounts'],
+  basePath: string = '/portal',
+  clientMode = false
+) =>
+  allPortalNavItems(navCounts, basePath)
+    .filter((item) => !clientMode || CLIENT_NAV.includes(item.name))
+    .map((item) => (clientMode && item.name === 'Files & Deliverables' ? { ...item, name: 'All Downloads' } : item));
+
+const allPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts'], basePath: string = '/portal') => [
   {
     name: 'Overview',
     href: basePath,
@@ -82,6 +95,7 @@ export default function ClientPortalSidebar({
   onMobileClose,
   companyName,
   basePath = '/portal',
+  clientMode = false,
   navCounts: propsNavCounts,
 }: ClientPortalSidebarProps) {
   const router = useRouter();
@@ -89,7 +103,7 @@ export default function ClientPortalSidebar({
   const { startNavigation } = usePortalLoading();
   const contextCounts = usePortalCounts();
   const activeNavCounts = contextCounts?.navCounts ?? propsNavCounts;
-  const navItems = getPortalNavItems(activeNavCounts, basePath);
+  const navItems = getPortalNavItems(activeNavCounts, basePath, clientMode);
 
   return (
     <aside

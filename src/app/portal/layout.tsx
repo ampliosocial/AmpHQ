@@ -32,6 +32,7 @@ export default async function ClientPortalLayout({
       clientName={clientName}
       clientEmail={clientEmail}
       navCounts={portalData.navCounts}
+      clientMode={profile?.role === 'client'}
     >
       {children}
     </ClientPortalClientLayout>

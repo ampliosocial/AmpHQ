@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { getPortalCaller } from '@/lib/portalAccess';
 import type { Metadata } from 'next';
 import { revalidatePath } from 'next/cache';
 import {
@@ -17,6 +19,9 @@ import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 
 export default async function PortalReviewsPage() {
+  // Client logins only get the calendar and downloads
+  if ((await getPortalCaller())?.isClient) redirect('/portal/content-calendar');
+
   const supabase = await createClient();
   const {
     data: { user },

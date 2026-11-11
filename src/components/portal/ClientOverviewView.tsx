@@ -19,11 +19,14 @@ import {
 interface ClientOverviewViewProps {
   data: ClientPortalContextData;
   basePath?: string;
+  /** Client login: hide the approvals panel (clients don't approve or comment here). */
+  clientMode?: boolean;
 }
 
 export default function ClientOverviewView({
   data,
   basePath = '/portal',
+  clientMode = false,
 }: ClientOverviewViewProps) {
   const packageAmount = data.clientProfile.package_amount;
   const status = data.clientProfile.deliverablesStatus || {
@@ -297,9 +300,9 @@ export default function ClientOverviewView({
       </div>
 
       {/* 3. Items to Check & Approve & Remaining Calendar */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 gap-6 ${clientMode ? '' : 'lg:grid-cols-2'}`}>
         {/* Left Column: What is Remaining / Pending Review */}
-        <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.03] shadow-xs space-y-4">
+        <div className={`p-5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.03] shadow-xs space-y-4 ${clientMode ? 'hidden' : ''}`}>
           <div className="flex items-center justify-between pb-2 border-b border-amber-500/20">
             <div className="flex items-center gap-2">
               <SFIcon icon={sfExclamationmarkWarninglightFill} className="w-4 h-4 text-amber-500" />
