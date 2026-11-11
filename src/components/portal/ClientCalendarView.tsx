@@ -2,13 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
-import {
-  driveDownloadUrl,
-  driveFileId,
-  drivePreviewUrl,
-  driveThumbUrl,
-  isDriveFolder,
-} from '@/lib/driveLinks';
+import { driveFileId, driveThumbUrl, isDriveFolder, startDownloads } from '@/lib/driveLinks';
+import DriveVideo from '@/components/portal/DriveVideo';
 
 /**
  * What a client sees on Content Calendar: a month calendar of their posts.
@@ -128,19 +123,7 @@ function Thumb({ asset, className = '', width = 320 }: { asset: Asset | null; cl
   );
 }
 
-/** Start each download in a hidden frame so the browser doesn't block the second one. */
-function downloadAll(assets: Asset[]) {
-  assets.forEach((a, i) => {
-    const href = a.driveId ? driveDownloadUrl(a.driveId) : a.url;
-    setTimeout(() => {
-      const frame = document.createElement('iframe');
-      frame.style.display = 'none';
-      frame.src = href;
-      document.body.appendChild(frame);
-      setTimeout(() => frame.remove(), 60000);
-    }, i * 700);
-  });
-}
+
 
 function PostWindow({
   item,
@@ -191,26 +174,21 @@ function PostWindow({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] overflow-y-auto">
           {/* Left: preview and downloads */}
           <div className="p-4 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
+            {active?.kind === 'video' && playing && active.driveId ? (
+              <DriveVideo driveId={active.driveId} vertical={assets.vertical} title={`${item.title} – video`} />
+            ) : (
             <div
               className={`relative rounded-xl overflow-hidden bg-[#111] mx-auto ${
-                active?.kind === 'video' && assets.vertical ? 'aspect-[9/16] max-h-[460px]' : 'aspect-video w-full'
+                active?.kind === 'video' && assets.vertical ? 'aspect-[9/16] max-w-[300px]' : 'aspect-video w-full'
               }`}
             >
               {!active ? (
                 <div className="absolute inset-0 grid place-items-center text-center text-xs text-white/70 px-6">
                   The files for this post will appear here once the team adds them.
                 </div>
-              ) : active.kind === 'video' && playing && active.driveId ? (
-                <iframe
-                  src={drivePreviewUrl(active.driveId)}
-                  className="absolute inset-0 w-full h-full"
-                  allow="autoplay; fullscreen"
-                  allowFullScreen
-                  title={`${item.title} – video`}
-                />
               ) : (
                 <>
                   <Thumb asset={active} width={1280} className="absolute inset-0 w-full h-full" />
@@ -227,6 +205,7 @@ function PostWindow({
                 </>
               )}
             </div>
+            )}
 
             {all.length > 1 && (
               <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
@@ -259,7 +238,7 @@ function PostWindow({
                     ⇩ Download all
                   </a>
                 ) : (
-                  <button type="button" onClick={() => downloadAll(all)} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform cursor-pointer">
+                  <button type="button" onClick={() => startDownloads(all.map((a) => a.url))} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform cursor-pointer">
                     ⇩ Download all
                   </button>
                 )}
@@ -316,14 +295,13 @@ function PostWindow({
                     <button type="button" onClick={() => show(a.key)} className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] cursor-pointer">
                       Preview
                     </button>
-                    <a
-                      href={a.driveId ? driveDownloadUrl(a.driveId) : a.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[var(--color-primary)] text-[#fffaf5] active:scale-[0.97] transition-transform"
+                    <button
+                      type="button"
+                      onClick={() => startDownloads([a.url])}
+                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[var(--color-primary)] text-[#fffaf5] active:scale-[0.97] transition-transform cursor-pointer"
                     >
                       ⇩ Download
-                    </a>
+                    </button>
                   </div>
                 ))}
               </section>
