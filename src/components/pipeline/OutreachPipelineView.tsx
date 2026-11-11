@@ -10,6 +10,7 @@ import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
+import { orderPeopleByCompany } from '@/lib/pipelineOrder';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
 const EditLeadModal = dynamic(() => import('@/components/pipeline/EditLeadModal'), { ssr: false });
@@ -121,11 +122,13 @@ export default function LeadPipelineView({
   // Find People (Oppora): runs on the selected companies, or every company in view.
   const [isFindOpen, setIsFindOpen] = useState(false);
   const [findTargets, setFindTargets] = useState<Guest[]>([]);
+  const [findFromSelection, setFindFromSelection] = useState(false);
   const canFindPeople = pipelineType === 'lead' && !isEditorPipeline;
   const openFindPeople = () => {
     const companyRows = filteredGuests.filter((g) => !isPersonLead(g));
     const selected = companyRows.filter((g) => selectedIds.includes(g.id));
     setFindTargets(selected.length > 0 ? selected : companyRows);
+    setFindFromSelection(selected.length > 0);
     setIsFindOpen(true);
   };
   const handleFindPeopleDone = useCallback(
@@ -282,8 +285,12 @@ export default function LeadPipelineView({
   const displayedGuests = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     if (subTab === 'people') {
-      // People tab should ONLY display actual individual people, never pure company records
-      const allPeople = filteredGuests.filter(isPersonLead);
+      // People tab should ONLY display actual individual people, never pure company records,
+      // listed in the same company order as the Company tab.
+      const allPeople = orderPeopleByCompany(
+        filteredGuests.filter(isPersonLead),
+        filteredGuests.filter((g) => !isPersonLead(g))
+      );
       const filteredPeople = focusedCompany
         ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
         : allPeople;
@@ -589,6 +596,7 @@ export default function LeadPipelineView({
       {isFindOpen && (
         <FindPeopleModal
           companies={findTargets}
+          fromSelection={findFromSelection}
           onClose={() => {
             setIsFindOpen(false);
             handleClearSelection();

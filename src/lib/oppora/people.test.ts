@@ -51,6 +51,24 @@ describe('toFindLeadsArgs', () => {
   });
 });
 
+describe('estimatePeopleRun with Find again', () => {
+  it('includes already-searched companies when Find again is on', () => {
+    const companies = [
+      { website: 'acme.com', searched: false },
+      { website: 'gamma.com', searched: true },
+      { website: '', searched: true },
+    ];
+    expect(estimatePeopleRun(companies, 2, { findAgain: true })).toEqual({
+      toSearch: 2,
+      alreadySearched: 1,
+      noWebsite: 1,
+      maxPeopleCredits: 4,
+      maxEmailCredits: 4,
+    });
+    expect(estimatePeopleRun(companies, 2, { findAgain: false }).toSearch).toBe(1);
+  });
+});
+
 describe('estimatePeopleRun', () => {
   it('counts companies to search and the most the run can cost', () => {
     const est = estimatePeopleRun(

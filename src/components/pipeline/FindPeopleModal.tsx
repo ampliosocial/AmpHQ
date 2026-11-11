@@ -26,7 +26,7 @@ import {
   deletePeopleFilterAction,
   type SavedPeopleFilter,
 } from '@/actions/opporaPeople';
-import { isCompanySearched } from '@/lib/oppora/shared';
+import { companyDomain, isCompanySearched, OPPORA_STATUS_KEY } from '@/lib/oppora/shared';
 import {
   DEFAULT_PEOPLE_FILTER,
   DEPARTMENTS,
@@ -53,6 +53,8 @@ const STEP_LABELS: Record<Step, string> = {
 
 interface Props {
   companies: Guest[];
+  /** True when the user picked these companies by hand; Find again then starts ticked. */
+  fromSelection?: boolean;
   onClose: () => void;
   /** Called once when the run finishes, to update the table without a reload. */
   onRunDone: (people: Guest[], updatedCompanies: Guest[]) => void;
@@ -63,7 +65,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const inputClass =
   'h-8 w-full min-w-0 rounded-[var(--radius-md)] border px-2.5 text-xs bg-[var(--bg-app)] text-[var(--text-primary)]';
 
-export default function FindPeopleModal({ companies, onClose, onRunDone }: Props) {
+export default function FindPeopleModal({ companies, fromSelection = false, onClose, onRunDone }: Props) {
   const [phase, setPhase] = useState<'filter' | 'running' | 'done'>('filter');
   const [isMinimized, setIsMinimized] = useState(false);
   const [filter, setFilter] = useState<PeopleFilter>(DEFAULT_PEOPLE_FILTER);
@@ -86,15 +88,25 @@ export default function FindPeopleModal({ companies, onClose, onRunDone }: Props
   } | null>(null);
   const cancelledRef = useRef(false);
 
+  // Companies searched before are the user's call: ticked by default only for a hand-picked selection.
+  const [findAgain, setFindAgain] = useState(fromSelection);
+  const searchedBefore = useMemo(
+    () => companies.filter((c) => companyDomain(c.website) && isCompanySearched(c.raw_data)),
+    [companies]
+  );
   const estimate = useMemo(
     () =>
       estimatePeopleRun(
         companies.map((c) => ({ website: c.website, searched: isCompanySearched(c.raw_data) })),
-        filter.leadLimit
+        filter.leadLimit,
+        { findAgain }
       ),
-    [companies, filter.leadLimit]
+    [companies, filter.leadLimit, findAgain]
   );
-  const toSearch = useMemo(() => companies.filter((c) => !isCompanySearched(c.raw_data)), [companies]);
+  const toSearch = useMemo(
+    () => companies.filter((c) => companyDomain(c.website) && (findAgain || !isCompanySearched(c.raw_data))),
+    [companies, findAgain]
+  );
   const maxCredits = estimate.maxPeopleCredits + estimate.maxEmailCredits;
   const canStart =
     estimate.toSearch > 0 &&
@@ -199,7 +211,8 @@ export default function FindPeopleModal({ companies, onClose, onRunDone }: Props
       mark('prepare');
       const started = await startFindPeopleAction(
         toSearch.map((c) => c.id),
-        filter
+        filter,
+        { findAgain }
       );
       if (!started.success) throw new Error(started.error);
       const { run: peopleRun } = started;
@@ -460,16 +473,40 @@ export default function FindPeopleModal({ companies, onClose, onRunDone }: Props
                     value={typeof balance === 'number' ? fmt(Math.max(0, balance - maxCredits)) : '—'}
                   />
                 </div>
-                {(estimate.alreadySearched > 0 || estimate.noWebsite > 0) && (
+                {searchedBefore.length > 0 && (
+                  <label
+                    className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border px-3 py-2.5 cursor-pointer"
+                    style={{
+                      borderColor: findAgain ? 'var(--color-primary)' : 'var(--border-subtle)',
+                      backgroundColor: findAgain ? 'rgba(25, 162, 0, 0.06)' : 'var(--bg-app)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={findAgain}
+                      onChange={(e) => setFindAgain(e.target.checked)}
+                      className="custom-checkbox mt-0.5 flex-none"
+                    />
+                    <span className="min-w-0 text-[11.5px] leading-relaxed">
+                      <span className="block font-semibold text-[var(--text-primary)]">
+                        Find again for {searchedBefore.length} already searched
+                      </span>
+                      <span className="block text-[var(--text-muted)] truncate" title={searchedBefore.map((c) => `${c.company}: ${c.raw_data?.[OPPORA_STATUS_KEY] || ''}`).join('\n')}>
+                        {searchedBefore
+                          .slice(0, 2)
+                          .map((c) => `${c.company} (${c.raw_data?.[OPPORA_STATUS_KEY] || 'searched'})`)
+                          .join(', ')}
+                        {searchedBefore.length > 2 ? ` +${searchedBefore.length - 2} more` : ''}
+                      </span>
+                      <span className="block text-[var(--text-muted)]">
+                        {findAgain ? 'They will be searched again.' : 'They will be skipped.'}
+                      </span>
+                    </span>
+                  </label>
+                )}
+                {estimate.noWebsite > 0 && (
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Skipping{' '}
-                    {[
-                      estimate.alreadySearched ? `${estimate.alreadySearched} already searched` : '',
-                      estimate.noWebsite ? `${estimate.noWebsite} without a website` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' and ')}
-                    .
+                    {estimate.noWebsite} without a website can&apos;t be searched.
                   </p>
                 )}
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">

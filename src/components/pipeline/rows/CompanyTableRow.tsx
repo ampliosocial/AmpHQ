@@ -17,7 +17,6 @@ import {
   sfPlus,
   sfPerson2,
   sfPersonCropCircle,
-  sfPerson2Slash,
   sfArrowClockwise,
   sfExclamationmarkMagnifyingglass,
 } from '@/components/icons';
@@ -366,19 +365,26 @@ function CompanyTableRowComponent({
 
             if (actualPeopleCount === 0) {
               // No people yet: show the last Find People result, if there was one.
+              // Red people icon = searched before and nobody with a valid email was found.
               const opporaStatus = primaryLead?.raw_data?.[OPPORA_STATUS_KEY];
               if (!opporaStatus) return null;
               const isSearching = opporaStatus === OPPORA_STATUS.searching;
               const isFailed = opporaStatus === OPPORA_STATUS.failed;
+              const label = isSearching
+                ? 'Find People is searching this company'
+                : isFailed
+                  ? 'Find People failed for this company. You can run it again.'
+                  : `Searched: ${opporaStatus === OPPORA_STATUS.noVerifiedContact || opporaStatus === OPPORA_STATUS.nobodyFound ? opporaStatus : 'no people left'}`;
               return (
                 <span
                   className="p-1.5 inline-flex"
-                  title={`Find People: ${opporaStatus}`}
-                  aria-label={`Find People: ${opporaStatus}`}
-                  style={{ color: isFailed ? '#ef4444' : 'var(--text-muted)' }}
+                  title={label}
+                  aria-label={label}
+                  role="img"
+                  style={{ color: isSearching ? 'var(--text-muted)' : isFailed ? '#d97706' : '#dc2626' }}
                 >
                   <SFIcon
-                    icon={isSearching ? sfArrowClockwise : isFailed ? sfExclamationmarkMagnifyingglass : sfPerson2Slash}
+                    icon={isSearching ? sfArrowClockwise : isFailed ? sfExclamationmarkMagnifyingglass : sfPerson2}
                     className={`w-3.5 h-3.5${isSearching ? ' animate-spin' : ''}`}
                   />
                 </span>

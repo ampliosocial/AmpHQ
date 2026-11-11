@@ -160,7 +160,9 @@ export async function getOpporaBalanceAction(): Promise<{ success: true; remaini
 /** Step 1: put the companies in an Oppora list (free) and start Find People with the main filter. */
 export async function startFindPeopleAction(
   companyIds: string[],
-  rawFilter: PeopleFilter
+  rawFilter: PeopleFilter,
+  /** findAgain: also search companies that were searched before (the user chose Find again). */
+  options: { findAgain?: boolean } = {}
 ): Promise<{ success: true; run: PeopleRun; taskId: number | null; done: boolean } | Fail> {
   try {
     const ctx = await requireUser();
@@ -178,7 +180,7 @@ export async function startFindPeopleAction(
         !isPersonRow(r) &&
         meta.pipeline_type === 'lead' &&
         companyDomain(r.website) &&
-        !isCompanySearched(meta.raw_data)
+        (options.findAgain || !isCompanySearched(meta.raw_data))
       );
     });
     if (companies.length === 0) return { success: false, error: 'None of these companies can be searched.' };
@@ -369,22 +371,30 @@ export async function finishFindPeopleAction(
       if (!row) continue;
       const meta = extractGuestMetadata(row);
       const all = collected.leads.filter((l) => l.companyId === c.id);
-      const valid = all
-        .filter((l) => l.emailStatus.toLowerCase() === 'valid' && l.email)
-        .filter((l) => !known.has(l.email.toLowerCase()) && !(l.linkedin && known.has(l.linkedin.toLowerCase())))
-        .slice(0, run.filter.leadLimit);
+      // On a repeat search, people already in AmpHQ still count as found but are not added again,
+      // and only enough new people are added to reach the per-company limit.
+      const isKnown = (l: RunLead) => known.has(l.email.toLowerCase()) || Boolean(l.linkedin && known.has(l.linkedin.toLowerCase()));
+      const allValid = all.filter((l) => l.emailStatus.toLowerCase() === 'valid' && l.email);
+      const alreadyAdded = allValid.filter(isKnown);
+      const valid = allValid
+        .filter((l) => !isKnown(l))
+        .slice(0, Math.max(0, run.filter.leadLimit - alreadyAdded.length));
       valid.forEach((l) => {
         known.add(l.email.toLowerCase());
         if (l.linkedin) known.add(l.linkedin.toLowerCase());
       });
 
+      const foundCount = Math.min(run.filter.leadLimit, valid.length + alreadyAdded.length);
       const status =
-        valid.length > 0
-          ? OPPORA_STATUS.found(valid.length)
+        foundCount > 0
+          ? OPPORA_STATUS.found(foundCount)
           : all.length > 0
             ? OPPORA_STATUS.noVerifiedContact
             : OPPORA_STATUS.nobodyFound;
-      perCompany[c.id] = { status, names: valid.map((l) => l.name) };
+      perCompany[c.id] = {
+        status,
+        names: [...valid.map((l) => l.name), ...alreadyAdded.map((l) => `${l.name} (already added)`)],
+      };
 
       const key = String(row.set_id || '');
       toInsert.set(key, [

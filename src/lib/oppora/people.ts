@@ -78,15 +78,22 @@ export function toFindLeadsArgs(filter: PeopleFilter, target: { listId: number; 
 /**
  * What a Find People run will do, shown before anything is spent.
  * Each person found costs 1 credit and each email found costs 1, so a company costs at most 2 x leadLimit.
+ * Companies searched before are only counted when `findAgain` is on; companies without a website never are.
  */
-export function estimatePeopleRun(companies: { website: string | null | undefined; searched: boolean }[], leadLimit: number) {
+export function estimatePeopleRun(
+  companies: { website: string | null | undefined; searched: boolean }[],
+  leadLimit: number,
+  options: { findAgain?: boolean } = {}
+) {
   let toSearch = 0;
   let alreadySearched = 0;
   let noWebsite = 0;
   for (const c of companies) {
-    if (c.searched) alreadySearched++;
-    else if (!companyDomain(c.website)) noWebsite++;
-    else toSearch++;
+    if (!companyDomain(c.website)) noWebsite++;
+    else {
+      if (c.searched) alreadySearched++;
+      if (!c.searched || options.findAgain) toSearch++;
+    }
   }
   return { toSearch, alreadySearched, noWebsite, maxPeopleCredits: toSearch * leadLimit, maxEmailCredits: toSearch * leadLimit };
 }
