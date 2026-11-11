@@ -1,5 +1,6 @@
 'use client';
 
+import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import React from 'react';
 import { Guest } from '@/types/crm';
 import { ICP_TIERS, OUTREACH_CHANNELS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
@@ -143,11 +144,11 @@ export function ActiveClientsTableRow({
               style={{ color: 'var(--text-secondary)' }}
               title={webUrl}
             >
-              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
+              <WebsiteIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
+              <WebsiteIcon className="w-4 h-4" />
             </div>
           )}
 
@@ -160,11 +161,11 @@ export function ActiveClientsTableRow({
               style={{ color: BRAND_COLORS.youtube }}
               title={ytUrl}
             >
-              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
+              <YouTubeIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
+              <YouTubeIcon className="w-4 h-4" />
             </div>
           )}
 
@@ -177,11 +178,11 @@ export function ActiveClientsTableRow({
               style={{ color: BRAND_COLORS.linkedin }}
               title={liUrl}
             >
-              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
+              <LinkedInIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-6 h-6 flex items-center justify-center opacity-25" style={{ color: 'var(--text-muted)' }}>
-              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
+              <LinkedInIcon className="w-4 h-4" />
             </div>
           )}
         </div>

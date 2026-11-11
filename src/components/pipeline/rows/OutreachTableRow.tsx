@@ -1,5 +1,6 @@
 'use client';
 
+import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import React, { useState } from 'react';
 import { Guest } from '@/types/crm';
 import {
@@ -252,7 +253,7 @@ function OutreachTableRowComponent({
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
                 style={{ color: BRAND_COLORS.youtube }}
               >
-                <SFIcon icon={sfPlayFill} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <YouTubeIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
             ) : null}
           </div>
@@ -267,7 +268,7 @@ function OutreachTableRowComponent({
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] transition-colors"
                 style={{ color: BRAND_COLORS.linkedin }}
               >
-                <SFIcon icon={sfPersonCropCircle} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <LinkedInIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
             ) : null}
           </div>
@@ -281,7 +282,7 @@ function OutreachTableRowComponent({
                 title="Website"
                 className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors text-[var(--text-muted)]"
               >
-                <SFIcon icon={sfGlobe} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <WebsiteIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
             ) : null}
           </div>

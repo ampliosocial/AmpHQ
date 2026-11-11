@@ -499,30 +499,27 @@ export default function SetLibraryView({
                       {/* Breakdown Stats */}
                       <td className="py-2 px-1 sm:px-2">
                         {isYt ? (
-                          <div className="flex items-center gap-2 text-[10.5px] whitespace-nowrap">
-                            <span className="flex items-center gap-1 font-semibold text-emerald-500" title="Tier A (Podcasts)">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              A: {stats.tierA}
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <span className="amp-chip" data-zero={stats.tierA === 0} style={{ ['--chip' as string]: '#0ea5e9' }} title="Tier A (Podcasts)">
+                              <i />A <b className="tabular">{stats.tierA}</b>
                             </span>
-                            <span className="flex items-center gap-1 font-semibold text-blue-500" title="Tier B (Long Form)">
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                              B: {stats.tierB}
+                            <span className="amp-chip" data-zero={stats.tierB === 0} style={{ ['--chip' as string]: '#6366f1' }} title="Tier B (Long Form)">
+                              <i />B <b className="tabular">{stats.tierB}</b>
                             </span>
-                            <span className="flex items-center gap-1 font-semibold text-amber-500" title="Tier C (Others)">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                              C: {stats.tierC}
+                            <span className="amp-chip" data-zero={stats.tierC === 0} style={{ ['--chip' as string]: '#f59e0b' }} title="Tier C (Others)">
+                              <i />C <b className="tabular">{stats.tierC}</b>
                             </span>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2 text-[10.5px] whitespace-nowrap">
-                            <span className="text-indigo-400 font-semibold" title="Contacted prospects">
-                              Contacted: {stats.contacted}
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <span className="amp-chip" data-zero={stats.contacted === 0} style={{ ['--chip' as string]: '#3b82f6' }} title="Contacted prospects">
+                              Contacted <b className="tabular">{stats.contacted}</b>
                             </span>
-                            <span className="text-blue-400 font-semibold" title="Meetings booked">
-                              Meetings: {stats.meetings}
+                            <span className="amp-chip" data-zero={stats.meetings === 0} style={{ ['--chip' as string]: '#6366f1' }} title="Meetings booked">
+                              Meetings <b className="tabular">{stats.meetings}</b>
                             </span>
-                            <span className="text-emerald-400 font-semibold" title="Closed deals">
-                              Closed: {stats.closed}
+                            <span className="amp-chip" data-zero={stats.closed === 0} style={{ ['--chip' as string]: '#16a34a' }} title="Closed deals">
+                              Closed <b className="tabular">{stats.closed}</b>
                             </span>
                           </div>
                         )}

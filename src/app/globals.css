@@ -5,74 +5,74 @@
     /* ==========================================================================
      CANVAS & BASE SURFACES
      ========================================================================== */
-    --bg-main: #f5f7f9;
+    --bg-main: #f3f6fb;
     /* Main App / Page Background */
-    --bg-app: #f5f7f9;
+    --bg-app: #f3f6fb;
     --bg-surface: #ffffff;
     /* Cards, Tables, Modals, Containers */
     --color-card: #ffffff;
     --bg-container: #ffffff;
 
     /* Elements residing ON white surfaces (dropdowns, bars, subtle buttons) */
-    --bg-subtle: #f5f7f9;
+    --bg-subtle: #f1f5fb;
     /* Input background, Table headers, Unselected tabs */
-    --bg-surface-hover: #eceff2;
+    --bg-surface-hover: #e8eef8;
     /* Slightly darker hover for elements on white */
 
     /* ==========================================================================
      PRIMARY & SECONDARY ACTION ACCENTS (#64ca75)
      ========================================================================== */
     /* Primary Button / Active Button on Main BG */
-    --color-primary: #64ca75;
+    --color-primary: #2563eb;
     /* Main Accent */
-    --btn-primary-bg: #64ca75;
-    --color-card-active: #64ca75;
-    --color-primary-hover: #52b863;
+    --btn-primary-bg: #2563eb;
+    --color-card-active: #2563eb;
+    --color-primary-hover: #1d4ed8;
     /* Slightly darker shade for hover states */
     --text-on-primary: #ffffff;
     /* White text on primary button */
     --color-button-text: #ffffff;
 
     /* Secondary Button (border/tint with text) */
-    --btn-secondary-bg: rgba(100, 202, 117, 0.08);
+    --btn-secondary-bg: rgba(37, 99, 235, 0.07);
     /* Light tint background */
-    --btn-secondary-border: #64ca75;
+    --btn-secondary-border: rgba(37, 99, 235, 0.35);
     /* Outline */
-    --btn-secondary-text: #64ca75;
+    --btn-secondary-text: #1d4ed8;
     /* Text */
-    --btn-secondary-hover-bg: rgba(100, 202, 117, 0.16);
+    --btn-secondary-hover-bg: rgba(37, 99, 235, 0.12);
 
     /* Selected States & Highlights */
-    --color-primary-subtle: rgba(100, 202, 117, 0.12);
-    --color-primary-light: rgba(100, 202, 117, 0.12);
+    --color-primary-subtle: rgba(37, 99, 235, 0.10);
+    --color-primary-light: rgba(37, 99, 235, 0.10);
     /* Soft tint for badges */
-    --color-row-selected: rgba(100, 202, 117, 0.08);
+    --color-row-selected: rgba(37, 99, 235, 0.06);
     /* Soft table row highlight */
-    --bg-row-selected: rgba(100, 202, 117, 0.08);
+    --bg-row-selected: rgba(37, 99, 235, 0.06);
 
     /* ==========================================================================
      TYPOGRAPHY & BORDERS
      ========================================================================== */
-    --text-primary: #181d27;
+    --text-primary: #0f172a;
     /* High-contrast slate charcoal for headings */
-    --color-text-main: #181d27;
-    --color-table-title: #181d27;
-    --text-secondary: #535862;
+    --color-text-main: #0f172a;
+    --color-table-title: #0f172a;
+    --text-secondary: #475569;
     /* Body and muted text */
-    --color-text-nav: #535862;
-    --text-muted: #8f94a0;
+    --color-text-nav: #475569;
+    --text-muted: #8a96a8;
     /* Secondary labels and placeholders */
 
-    --border-subtle: #e2e8f0;
+    --border-subtle: #e3e9f2;
     /* Clean card and table divider strokes */
-    --color-border: #e2e8f0;
-    --border-focus: #64ca75;
+    --color-border: #e3e9f2;
+    --border-focus: #3b82f6;
 
     /* Status Tokens (Strictly in badges & small dots) */
     --status-neutral: #78716c;
     --status-info: #0284c7;
     --status-warning: #d97706;
-    --status-success: #64ca75;
+    --status-success: #16a34a;
     --status-danger: #e11d48;
 
     /* ==========================================================================
@@ -1037,4 +1037,147 @@ a[style*="--nav-active-bg"] svg {
     transition: none;
     transform: none;
   }
+}
+
+/* ==========================================================================
+   AmpHQ refresh — blue palette: buttons, loader, tables, chips, brand icons
+   Everything here is CSS-only (transform/opacity animations), so no speed cost.
+   ========================================================================== */
+:root {
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-300: #93c5fd;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --sky-500: #0ea5e9;
+  --indigo-500: #6366f1;
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --shadow-sm: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* Primary buttons: soft top light, blue ring, gentle lift */
+button[style*="var(--btn-primary-bg)"],
+button[style*="background-color: var(--color-primary)"],
+a[style*="background-color: var(--color-primary)"] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  box-shadow: 0 0 0 1px var(--blue-700), 0 1px 2px rgba(29, 78, 216, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Every enabled button acknowledges the press */
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Focus ring for keyboard users only */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--blue-300);
+  outline-offset: 2px;
+}
+
+/* Tables: quieter header, airy rows, soft blue hover */
+table thead th {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  table tbody tr:hover > td {
+    background-color: rgba(37, 99, 235, 0.035);
+  }
+}
+
+/* Count chips: coloured when there is something, grey when it is zero */
+.amp-chip {
+  --chip: var(--blue-500);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--chip) 85%, #0f172a);
+  background: color-mix(in srgb, var(--chip) 11%, white);
+}
+.amp-chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.amp-chip b {
+  font-weight: 650;
+}
+.amp-chip[data-zero="true"] {
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+}
+.amp-chip[data-zero="true"] i {
+  background: #cbd5e1;
+}
+
+/* Brand icons: website gets the sky tone; empty slots go grey and faint */
+a[title*="Website"] svg[data-brand="web"] {
+  color: var(--sky-500);
+}
+.opacity-25 svg[data-brand] {
+  color: #94a3b8;
+}
+
+/* Loader: three bars rising in sequence */
+.amp-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 20px;
+}
+.amp-bars span {
+  width: 5px;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: bottom;
+  animation: amp-bar 900ms var(--ease-in-out-strong) infinite;
+}
+.amp-bars span:nth-child(1) { background: var(--blue-300); }
+.amp-bars span:nth-child(2) { background: var(--blue-500); animation-delay: 120ms; }
+.amp-bars span:nth-child(3) { background: var(--blue-700); animation-delay: 240ms; }
+@keyframes amp-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+/* Skeleton blocks with a moving sheen */
+.amp-skel {
+  position: relative;
+  overflow: hidden;
+  background: #e9eef6;
+  border-radius: 6px;
+}
+.amp-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: amp-sheen 1.3s ease-in-out infinite;
+}
+@keyframes amp-sheen {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amp-bars span,
+  .amp-skel::after {
+    animation: none;
+  }
+  .amp-bars span { transform: scaleY(0.7); }
+  button:not(:disabled):active { transform: none; }
 }

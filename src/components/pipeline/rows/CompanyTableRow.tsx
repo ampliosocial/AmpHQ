@@ -1,5 +1,6 @@
 'use client';
 
+import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import React from 'react';
 import { Guest } from '@/types/crm';
 import {
@@ -184,11 +185,11 @@ function CompanyTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.youtube }}
             >
-              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
+              <YouTubeIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
+              <YouTubeIcon className="w-4 h-4" />
             </div>
           )}
 
@@ -202,11 +203,11 @@ function CompanyTableRowComponent({
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity"
               style={{ color: BRAND_COLORS.linkedin }}
             >
-              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
+              <LinkedInIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <SFIcon icon={sfPersonCropCircle} className="w-3.5 h-3.5" />
+              <LinkedInIcon className="w-4 h-4" />
             </div>
           )}
 
@@ -219,11 +220,11 @@ function CompanyTableRowComponent({
               title="Website"
               className="w-5 h-5 flex items-center justify-center rounded hover:opacity-80 transition-opacity text-[var(--text-secondary)]"
             >
-              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
+              <WebsiteIcon className="w-4 h-4" />
             </a>
           ) : (
             <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
-              <SFIcon icon={sfGlobe} className="w-3.5 h-3.5" />
+              <WebsiteIcon className="w-4 h-4" />
             </div>
           )}
         </div>
