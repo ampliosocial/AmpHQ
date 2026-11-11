@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import { Providers } from '@/components/providers';
+
+// Self-hosted web font so Windows, Mac and phones all render the same type
+// (the previous 'SF Pro Display' only exists on Apple devices).
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 import { APP_CONFIG } from '@/lib/constants';
 import './globals.css';
 
@@ -37,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="overflow-x-hidden">
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} overflow-x-hidden`}>
       <body className="antialiased min-h-screen overflow-x-hidden bg-[var(--background)] text-[var(--foreground)]">
         <Providers>{children}</Providers>
       </body>

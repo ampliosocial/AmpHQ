@@ -1,7 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
-import { getOrCreateProfile } from '@/lib/profiles';
+import { getSessionContext } from '@/lib/supabase/session';
 import { EXTERNAL_LINKS } from '@/lib/constants';
 import type { Metadata } from 'next';
 import {
@@ -23,37 +22,47 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Shared per-request sign-in check (the layout already ran it)
+  const { supabase, user, profile } = await getSessionContext();
 
   if (!user) {
     return null;
   }
 
-  const profile = await getOrCreateProfile(supabase, user);
   if (!profile?.agency_id) {
     return null;
   }
 
   const isEditor = profile?.role === 'editor' || profile?.role === 'manager' || profile?.role === 'client';
+  const agencyId = profile.agency_id;
 
-  let guestsQuery = supabase
+  // Counts come from the database itself, so they are exact (the old version
+  // counted the rows it received, which Supabase caps at 1,000).
+  const countGuests = (filter?: (q: any) => any) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let q: any = supabase
+      .from('guests')
+      .select('id', { count: 'exact', head: true })
+      .eq('agency_id', agencyId);
+    if (isEditor) q = q.eq('outreach_channel', 'sample');
+    if (filter) q = filter(q);
+    return q.then((r: { count: number | null }) => r.count || 0);
+  };
+
+  let recentQuery = supabase
     .from('guests')
-    .select('id, name, company, email, icp_tier, status, touches, outreach_channel, created_at')
-    .eq('agency_id', profile.agency_id);
+    .select('id, name, company, email, icp_tier, status, created_at')
+    .eq('agency_id', agencyId);
+  if (isEditor) recentQuery = recentQuery.eq('outreach_channel', 'sample');
 
-  if (isEditor) {
-    guestsQuery = guestsQuery.eq('outreach_channel', 'sample');
-  }
-
-  const { data: rawGuests } = await guestsQuery;
-  const guests = rawGuests || [];
-
-  // Metrics
-  const totalLeads = guests.length;
-  const contactedLeads = guests.filter((g) => g.status === 'contacted' || (g.touches && g.touches.length > 0)).length;
-  const meetingsSet = guests.filter((g) => g.status === 'meeting').length;
-  const closedLeads = guests.filter((g) => g.status === 'closed').length;
+  const [totalLeads, newLeads, contactedLeads, meetingsSet, closedLeads, recentRes] = await Promise.all([
+    countGuests(),
+    countGuests((q) => q.eq('status', 'new')),
+    countGuests((q) => q.or('status.eq.contacted,touches.neq.[]')),
+    countGuests((q) => q.eq('status', 'meeting')),
+    countGuests((q) => q.eq('status', 'closed')),
+    recentQuery.order('created_at', { ascending: false }).limit(5),
+  ]);
 
   const conversionRate =
     totalLeads > 0 ? Math.round(((meetingsSet + closedLeads) / totalLeads) * 100) : 0;
@@ -62,7 +71,7 @@ export default async function DashboardPage() {
     {
       title: 'Total Pipeline',
       value: totalLeads,
-      trend: `${guests.filter((g) => g.status === 'new').length} new prospects`,
+      trend: `${newLeads} new prospects`,
       color: 'var(--color-primary)',
       icon: sfPerson2,
     },
@@ -89,7 +98,7 @@ export default async function DashboardPage() {
     },
   ];
 
-  const recentLeads = guests.slice(0, 5);
+  const recentLeads = recentRes.data || [];
 
   return (
     <div className="space-y-6">

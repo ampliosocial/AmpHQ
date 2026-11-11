@@ -128,8 +128,8 @@
     --timing-shadow: cubic-bezier(0, 0.65, 0.35, 1);
 
     /* SF Pro Display Font System */
-    --font-family: 'SF Pro Display';
-    --mono-font: 'SF Pro Display';
+    --font-family: var(--font-inter), 'SF Pro Display', -apple-system, 'Segoe UI', system-ui, sans-serif;
+    --mono-font: var(--font-inter), 'SF Pro Display', -apple-system, 'Segoe UI', system-ui, sans-serif;
     --body-font-size: 0.875rem; /* 14px */
 
     /* Standard Spacing Aliases */
@@ -356,17 +356,17 @@
 *,
 *::before,
 *::after {
-  font-family: 'SF Pro Display';
+  font-family: var(--font-family);
   border-color: var(--border-subtle);
   box-sizing: border-box;
 }
 
 html, body, button, input, select, textarea, kbd, code, pre, samp {
-  font-family: 'SF Pro Display';
+  font-family: var(--font-family);
 }
 
 body {
-  font-family: 'SF Pro Display';
+  font-family: var(--font-family);
   font-size: var(--body-font-size);
   color: var(--text-primary);
   background: var(--bg-app);
@@ -379,25 +379,25 @@ body {
    HULY EXACT TYPOGRAPHY HIERARCHY WITH APPLE OPTICAL TRACKING
    (Negative tracking for large headings, neutral for body, slight positive for captions/caps)
    ========================================================================== */
-.font-regular-11 { font-family: 'SF Pro Display'; font-size: 0.6875rem; font-weight: 400; line-height: 1rem; letter-spacing: 0.01em; }
-.font-medium-11  { font-family: 'SF Pro Display'; font-size: 0.6875rem; font-weight: 500; line-height: 1rem; letter-spacing: 0.01em; }
-.font-regular-12 { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 400; line-height: 1rem; letter-spacing: 0; }
-.font-medium-12  { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 500; line-height: 1rem; letter-spacing: 0; }
-.font-caps-medium-12 { font-family: 'SF Pro Display'; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1rem; }
-.font-bold-12    { font-family: 'SF Pro Display'; font-size: 0.75rem;   font-weight: 700; line-height: 1rem; letter-spacing: 0; }
-.font-regular-14 { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 400; line-height: 1.25rem; letter-spacing: -0.006em; }
-.font-medium-14  { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 500; line-height: 1.25rem; letter-spacing: -0.006em; }
-.font-bold-14    { font-family: 'SF Pro Display'; font-size: 0.875rem;  font-weight: 700; line-height: 1.25rem; letter-spacing: -0.006em; }
-.paragraph-regular-14 { font-family: 'SF Pro Display'; font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--text-secondary); letter-spacing: -0.006em; }
-.heading-medium-16 { font-family: 'SF Pro Display'; font-size: 1rem;    font-weight: 500; line-height: 1.35rem; letter-spacing: -0.011em; }
-.heading-bold-16   { font-family: 'SF Pro Display'; font-size: 1rem;    font-weight: 700; line-height: 1.35rem; letter-spacing: -0.011em; }
-.heading-ui-H2     { font-family: 'SF Pro Display'; font-size: 1.125rem; font-weight: 600; line-height: 1.25rem; letter-spacing: -0.014em; }
-.heading-medium-20 { font-family: 'SF Pro Display'; font-size: 1.25rem; font-weight: 500; line-height: 1.5rem; letter-spacing: -0.017em; }
-.heading-bold-20   { font-family: 'SF Pro Display'; font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; letter-spacing: -0.017em; }
+.font-regular-11 { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 400; line-height: 1rem; letter-spacing: 0.01em; }
+.font-medium-11  { font-family: var(--font-family); font-size: 0.6875rem; font-weight: 500; line-height: 1rem; letter-spacing: 0.01em; }
+.font-regular-12 { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 400; line-height: 1rem; letter-spacing: 0; }
+.font-medium-12  { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 500; line-height: 1rem; letter-spacing: 0; }
+.font-caps-medium-12 { font-family: var(--font-family); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1rem; }
+.font-bold-12    { font-family: var(--font-family); font-size: 0.75rem;   font-weight: 700; line-height: 1rem; letter-spacing: 0; }
+.font-regular-14 { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 400; line-height: 1.25rem; letter-spacing: -0.006em; }
+.font-medium-14  { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 500; line-height: 1.25rem; letter-spacing: -0.006em; }
+.font-bold-14    { font-family: var(--font-family); font-size: 0.875rem;  font-weight: 700; line-height: 1.25rem; letter-spacing: -0.006em; }
+.paragraph-regular-14 { font-family: var(--font-family); font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--text-secondary); letter-spacing: -0.006em; }
+.heading-medium-16 { font-family: var(--font-family); font-size: 1rem;    font-weight: 500; line-height: 1.35rem; letter-spacing: -0.011em; }
+.heading-bold-16   { font-family: var(--font-family); font-size: 1rem;    font-weight: 700; line-height: 1.35rem; letter-spacing: -0.011em; }
+.heading-ui-H2     { font-family: var(--font-family); font-size: 1.125rem; font-weight: 600; line-height: 1.25rem; letter-spacing: -0.014em; }
+.heading-medium-20 { font-family: var(--font-family); font-size: 1.25rem; font-weight: 500; line-height: 1.5rem; letter-spacing: -0.017em; }
+.heading-bold-20   { font-family: var(--font-family); font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; letter-spacing: -0.017em; }
 
 /* Large Display typography with Apple optical sizing & negative tracking */
 .display-title {
-  font-family: 'SF Pro Display';
+  font-family: var(--font-family);
   font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   line-height: 1.1;
   letter-spacing: -0.022em;
@@ -406,7 +406,7 @@ body {
 
 /* Technical Data and Monospace elements */
 code, kbd, samp, pre, .font-mono {
-  font-family: 'SF Pro Display' !important;
+  font-family: var(--font-family) !important;
 }
 
 /* ==========================================================================

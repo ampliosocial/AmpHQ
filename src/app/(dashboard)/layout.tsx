@@ -1,6 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { getOrCreateProfile } from '@/lib/profiles';
+import { getSessionContext } from '@/lib/supabase/session';
 import DashboardClientLayout from '@/components/dashboard/DashboardClientLayout';
 
 export default async function DashboardLayout({
@@ -8,26 +7,10 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  let user = null;
-  try {
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-    user = authUser;
-  } catch (err) {
-    console.error('Failed to get user in DashboardLayout:', err);
-  }
+  const { user, profile } = await getSessionContext();
 
   if (!user) {
     redirect('/login');
-  }
-
-  let profile = null;
-  try {
-    profile = await getOrCreateProfile(supabase, user);
-  } catch (err) {
-    console.error('Failed to resolve profile in DashboardLayout:', err);
   }
 
   const userRole = profile?.role || 'agency_owner';

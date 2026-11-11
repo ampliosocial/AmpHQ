@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { Guest, Profile, LeadSet } from '@/types/crm';
 import { getOrCreateProfile } from '@/lib/profiles';
+import { getSessionContext } from '@/lib/supabase/session';
 import { extractGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSerializer';
 
 /**
@@ -20,25 +21,12 @@ export async function getPipelineInitialDataAction(
   editors: { id: string; name: string }[];
 }> {
   const t0 = Date.now();
-  const supabase = await createClient();
+  // Shared per-request sign-in check: the dashboard layout already ran it,
+  // so pages get the user, profile and Supabase client without new round trips.
+  const session = await getSessionContext();
+  const supabase = session.supabase;
   const tClient = Date.now();
-
-  // Start profile resolution and data queries in parallel to avoid waterfall
-  const profilePromise = preloadedProfile
-    ? Promise.resolve(preloadedProfile)
-    : (async () => {
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (!user) return null;
-          return await getOrCreateProfile(supabase, user);
-        } catch (err) {
-          console.error('Failed to resolve user/profile in getPipelineInitialDataAction:', err);
-          return null;
-        }
-      })();
-
-  // Wait for profile first, then start data queries
-  const profile = await profilePromise;
+  const profile = preloadedProfile ?? session.profile;
   const tProfile = Date.now();
 
   if (!profile?.agency_id) {
@@ -48,27 +36,53 @@ export async function getPipelineInitialDataAction(
   const agencyId = profile.agency_id;
   const isEditorRole = profile.role === 'editor' || profile.role === 'manager' || profile.role === 'client';
 
-  // Build guests query (capped to prevent egress abuse / out of memory)
-  let guestsQuery = supabase
-    .from('guests')
-    .select('id, agency_id, set_id, set_name, set_number, name, company, website, youtube, linkedin, email, episode, episode_link, confidence, icp_tier, outreach_channel, role, status, touches, notes, created_by, created_at, updated_at')
-    .eq('agency_id', agencyId);
-
-  if (isEditorRole) {
-    guestsQuery = guestsQuery.eq('outreach_channel', 'sample');
-  }
-
-  guestsQuery = guestsQuery
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: true })
-    .limit(1000);
-
-  // Build sets query
-  const setsQuery = supabase
+  // Sets first (a small table). Each set's pipeline type lives in its metadata,
+  // so this tells us which sets belong to the page being opened.
+  const setsRes = await supabase
     .from('lead_sets')
     .select('id, agency_id, set_name, set_number, created_by, creator_name, created_at, updated_at')
     .eq('agency_id', agencyId)
     .order('set_number', { ascending: false });
+
+  const rawSetRows = (setsRes.data || []) as Record<string, unknown>[];
+  const pipelineSetIds = rawSetRows
+    .filter((s) => (extractLeadSetMetadata(s).pipeline_type || 'lead') === pipelineType)
+    .map((s) => String(s.id));
+
+  // Guests: only rows in this pipeline's sets (or in no set), fetched in pages
+  // of 1,000 so large agencies are no longer cut off at the first 1,000 rows.
+  // Rows are still checked against their own pipeline type below, as before.
+  const GUEST_PAGE = 1000;
+  const setFilter = pipelineSetIds.length > 0
+    ? `set_id.in.(${pipelineSetIds.join(',')}),set_id.is.null`
+    : 'set_id.is.null';
+
+  const fetchGuestPage = (from: number) => {
+    let q = supabase
+      .from('guests')
+      .select('id, agency_id, set_id, set_name, set_number, name, company, website, youtube, linkedin, email, episode, episode_link, confidence, icp_tier, outreach_channel, role, status, touches, notes, created_by, created_at, updated_at')
+      .eq('agency_id', agencyId)
+      .or(setFilter);
+    if (isEditorRole) {
+      q = q.eq('outreach_channel', 'sample');
+    }
+    return q
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + GUEST_PAGE - 1);
+  };
+
+  const guestsQuery = (async () => {
+    const rows: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += GUEST_PAGE) {
+      const res = await fetchGuestPage(from);
+      if (res.error) return { data: rows.length ? rows : null, error: res.error };
+      const page = (res.data || []) as Record<string, unknown>[];
+      rows.push(...page);
+      if (page.length < GUEST_PAGE) break;
+    }
+    return { data: rows, error: null };
+  })();
 
   // Build editors/team query (exclude clients/merchants)
   const editorsQuery = supabase
@@ -78,10 +92,9 @@ export async function getPipelineInitialDataAction(
     .neq('role', 'client')
     .order('full_name', { ascending: true });
 
-  // Execute all 3 data queries simultaneously
-  const [guestsRes, setsRes, editorsRes] = await Promise.all([
+  // Guests and editors load together
+  const [guestsRes, editorsRes] = await Promise.all([
     guestsQuery.then((r) => { console.log(`⏱️ [DB: guests query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
-    setsQuery.then((r) => { console.log(`⏱️ [DB: lead_sets query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
     editorsQuery.then((r) => { console.log(`⏱️ [DB: profiles/editors query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
   ]);
   const tQueries = Date.now();
@@ -111,8 +124,7 @@ export async function getPipelineInitialDataAction(
 
   const guests = allGuests.filter((g) => (g.pipeline_type || 'lead') === pipelineType);
 
-  const rawSets = (setsRes.data || []) as Record<string, unknown>[];
-  const allSets: LeadSet[] = rawSets.map((s) => {
+  const allSets: LeadSet[] = rawSetRows.map((s) => {
     const meta = extractLeadSetMetadata(s);
     return {
       ...(s as unknown as LeadSet),
