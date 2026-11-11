@@ -511,7 +511,7 @@ export default function FilesPageClient({
           <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-4">
             <div className={`rounded-2xl border border-[var(--border-subtle)] bg-black overflow-hidden shadow-xl relative group ${isVideo && activeUrl && driveFileId(activeUrl) ? '' : 'aspect-video flex items-center justify-center'}`}>
               {isVideo && activeUrl && driveFileId(activeUrl) ? (
-                <DriveVideo driveId={driveFileId(activeUrl)} title={activeDeliverable.name || previewingFile.name} className="rounded-none" />
+                <DriveVideo driveId={driveFileId(activeUrl)} vertical={/short|reel|tiktok/i.test(`${activeDeliverable.type || '} ${previewingFile.category || '}`)} title={activeDeliverable.name || previewingFile.name} className="rounded-none" />
               ) : isImage && activeUrl ? (
                 <div className="w-full h-full relative flex items-center justify-center bg-black/95 p-4">
                   <Image
