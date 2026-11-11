@@ -127,7 +127,7 @@ export default function DashboardSidebar({
               color: 'var(--color-text-nav)',
             }}
           >
-            {APP_CONFIG.productName}
+            <span className="block leading-tight">{APP_CONFIG.productName}</span><span className="block leading-tight" style={{ fontSize: 10.5, fontWeight: 500, letterSpacing: 0, color: 'var(--text-muted)' }}>A product of Feelz Films</span>
           </span>
         </div>
 
@@ -161,44 +161,6 @@ export default function DashboardSidebar({
 
       {/* Navigation Items */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden pt-2 flex flex-col gap-1.5">
-        {/* Search Bar */}
-        <div className="mb-1 flex justify-center">
-          {!collapsed ? (
-            <div
-              className="group relative flex items-center w-full h-10 px-3 rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)]/60 hover:bg-[var(--bg-surface-hover)] focus-within:bg-[var(--bg-surface-hover)] focus-within:ring-1 focus-within:ring-[var(--border-subtle)] focus-within:brightness-90 transition-colors duration-150 cursor-text"
-              onClick={() => searchInputRef.current?.focus()}
-            >
-              <div className="w-4 h-4 flex-none flex items-center justify-center mr-2.5">
-                <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5 text-[var(--text-secondary)] opacity-70 group-focus-within:opacity-100 group-focus-within:text-[var(--text-primary)] transition-all" />
-              </div>
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="Search"
-                className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 outline-none border-none p-0 focus:ring-0"
-              />
-              <kbd className="hidden sm:inline-flex group-focus-within:hidden items-center justify-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] shadow-xs opacity-80 select-none pointer-events-none transition-all">
-                /
-              </kbd>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                onToggle();
-                setTimeout(() => {
-                  searchInputRef.current?.focus();
-                }, 150);
-              }}
-              className="flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors cursor-pointer"
-              title="Search (/)"
-            >
-              <div className="w-4 h-4 flex-none flex items-center justify-center">
-                <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5" />
-              </div>
-            </button>
-          )}
-        </div>
 
         {/* 1. Dashboard Link */}
         <Link

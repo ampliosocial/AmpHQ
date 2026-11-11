@@ -1242,3 +1242,55 @@ a[href="/pipeline/sets"] svg,
 a[href="/editors"] svg { color: #4f46e5; }
 a[href="/clients/leads"] svg,
 a[href="/clients/users"] svg { color: #0d9488; }
+
+/* ==========================================================================
+   AmpHQ refresh — round 4: sidebar icon tiles, compact filter-bar buttons
+   ========================================================================== */
+/* Filter-bar buttons match the 28px controls beside them */
+.huly-btn.size-sm.amp-compact {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  gap: 5px;
+}
+.huly-btn.size-sm.amp-compact svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Sidebar: each section gets its own colour tile */
+nav a[href="/dashboard"] > div:first-child,
+nav a[href="/yt-sorting/sets"] > div:first-child,
+nav a[href="/pipeline/sets"] > div:first-child,
+nav a[href="/editors"] > div:first-child,
+nav a[href="/clients/leads"] > div:first-child,
+nav a[href="/clients/users"] > div:first-child {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 7px;
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+  transition: transform 160ms var(--ease-out);
+}
+nav a[href="/dashboard"] { --tile-bg: #dbeafe; --tile-fg: #2563eb; }
+nav a[href="/yt-sorting/sets"] { --tile-bg: #e0f2fe; --tile-fg: #0284c7; }
+nav a[href="/pipeline/sets"] { --tile-bg: #e0e7ff; --tile-fg: #4f46e5; }
+nav a[href="/editors"] { --tile-bg: #ede9fe; --tile-fg: #7c3aed; }
+nav a[href="/clients/leads"] { --tile-bg: #ccfbf1; --tile-fg: #0d9488; }
+nav a[href="/clients/users"] { --tile-bg: #ffedd5; --tile-fg: #ea580c; }
+nav a[href] > div:first-child svg {
+  color: var(--tile-fg) !important;
+}
+/* Active item: tile turns solid, icon white */
+nav a[style*="--nav-active-bg"] > div:first-child {
+  background: var(--tile-fg);
+}
+nav a[style*="--nav-active-bg"] > div:first-child svg {
+  color: #ffffff !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  nav a[href]:hover > div:first-child {
+    transform: scale(1.06);
+  }
+}

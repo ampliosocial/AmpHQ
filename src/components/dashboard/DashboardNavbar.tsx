@@ -203,22 +203,6 @@ export default function DashboardNavbar({
       <div className="flex items-center gap-2">
         {/* Action Cluster: Notification -> Profile */}
         <div className="flex items-center gap-1">
-          {/* 1. Notification Button */}
-          <button
-            type="button"
-            className="relative w-8 h-8 rounded-[var(--small-BorderRadius)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
-            title="Notifications"
-          ><SFIcon icon={sfBell} className="w-3.5 h-3.5" /><span
-              className="absolute rounded-full"
-              style={{
-                top: '6px',
-                right: '6px',
-                width: '5px',
-                height: '5px',
-                backgroundColor: 'var(--color-primary)',
-              }}
-            />
-          </button>
 
           {/* 2. Profile Button & Minimal Popover Card */}
           <div

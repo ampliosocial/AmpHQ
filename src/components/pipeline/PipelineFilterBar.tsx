@@ -359,7 +359,7 @@ export default function PipelineFilterBar({
           <button
             type="button"
             onClick={onMoveToLeads}
-            className="huly-btn size-sm amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
+            className="huly-btn size-sm amp-compact amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
             title="Copy selected rows or all rows from this view to Lead Pipeline in a new Set"
           >
             <SFIcon icon={sfArrowRight} className="w-3 h-3" />
@@ -380,7 +380,7 @@ export default function PipelineFilterBar({
             <button
               type="button"
               onClick={() => pocFileInputRef.current?.click()}
-              className="huly-btn size-sm amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
+              className="huly-btn size-sm amp-compact amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
               title="Import POCs/People for companies in this set"
             >
               <SFIcon icon={sfPersonBadgePlus} className="w-3.5 h-3.5" />

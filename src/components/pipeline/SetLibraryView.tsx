@@ -358,206 +358,149 @@ export default function SetLibraryView({
         </div>
       </div>
 
-      {/* Rows & Columns Table */}
-      <div
-        className="border rounded-[var(--medium-BorderRadius)] overflow-hidden"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div
-          {...containerProps}
-          className={`overflow-x-auto w-full ${containerProps.className}`}
-        >
-          <table
-            className="antiTable pipeline-grid-table"
-          >
-            <thead>
-              <tr
-                style={{
-                  backgroundColor: 'var(--bg-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <th className="font-caps-medium-12 w-16 min-w-[60px]" style={{ color: 'var(--text-secondary)' }}>
-                  Set #
-                </th>
-                <th className="font-caps-medium-12 min-w-[200px]" style={{ color: 'var(--text-secondary)' }}>
-                  Set
-                </th>
-                <th className="font-caps-medium-12 min-w-[70px] text-right" style={{ color: 'var(--text-secondary)' }}>
-                  Leads
-                </th>
-                {isYt ? (
-                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
-                    Classification Breakdown
-                  </th>
-                ) : (
-                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
-                    Outreach Progress
-                  </th>
-                )}
-                <th className="font-caps-medium-12 text-right min-w-[120px]" style={{ color: 'var(--text-secondary)' }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-              {filteredSets.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 px-4 text-center font-regular-12 text-[var(--text-muted)]">
-                    {searchQuery ? 'No sets match your search query.' : 'No sets created yet. Click "New Set" to create your first organized batch.'}
-                  </td>
-                </tr>
-              ) : (
-                filteredSets.map((set) => {
-                  const stats = setMetrics[set.id] || {
-                    total: 0,
-                    tierA: 0,
-                    tierB: 0,
-                    tierC: 0,
-                    contacted: 0,
-                    meetings: 0,
-                    closed: 0,
-                  };
-
-                  const createdDate = formatDate(set.created_at);
-                  const isOwner = isOwnerOfSet(set);
-                  const isHighlighted = set.id === highlightedId;
-
-                  return (
-                    <tr
-                      key={set.id}
-                      id={`set-row-${set.id}`}
-                      className={`transition-all group ${
-                        isHighlighted
-                          ? 'bg-[var(--color-primary-subtle)] ring-1 ring-[var(--color-primary)]'
-                          : 'hover:bg-[var(--bg-surface-hover)]'
-                      }`}
-                    >
-                      {/* Set Number */}
-                      <td className="py-2 px-1 sm:px-2">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10.5px] font-bold inline-block ${
-                            isHighlighted ? 'ring-1 ring-[var(--color-primary)] animate-pulse' : ''
-                          }`}
-                          style={{
-                            backgroundColor: 'var(--color-primary-subtle)',
-                            color: 'var(--color-primary)',
-                          }}
-                        >
-                          #{set.set_number}
-                        </span>
-                      </td>
-
-                      {/* Set Name */}
-                      <td className="py-2.5 px-1 sm:px-2 max-w-[260px] sm:max-w-[380px]">
-                        <Link
-                          href={`${pipelineHref}?set=${set.id}`}
-                          onClick={(e) => handleOpenSet(e, set.id)}
-                          className="text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors block max-w-full truncate"
-                          style={{ fontSize: 13, fontWeight: 600 }}
-                          title={set.set_name || `Set #${set.set_number}`}
-                        >
-                          {set.set_name || `Set #${set.set_number}`}
-                        </Link>
-                        <div className="truncate mt-0.5" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                          {set.creator_name || 'System'} · {createdDate}
-                        </div>
-                      </td>
-
-                      {/* Total Leads */}
-                      <td className="py-2.5 px-1 sm:px-2 text-right">
-                        <span
-                          className="tabular"
-                          style={{
-                            fontSize: 14,
-                            fontWeight: 650,
-                            color: stats.total > 0 ? 'var(--text-primary)' : 'var(--text-muted)',
-                          }}
-                        >
-                          {stats.total.toLocaleString('en-US')}
-                        </span>
-                      </td>
-
-                      {/* Breakdown Stats */}
-                      <td className="py-2 px-1 sm:px-2">
-                        {isYt ? (
-                          <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span className="amp-chip" data-zero={stats.tierA === 0} style={{ ['--chip' as string]: '#0ea5e9' }} title="Tier A (Podcasts)">
-                              <i />A <b className="tabular">{stats.tierA}</b>
-                            </span>
-                            <span className="amp-chip" data-zero={stats.tierB === 0} style={{ ['--chip' as string]: '#6366f1' }} title="Tier B (Long Form)">
-                              <i />B <b className="tabular">{stats.tierB}</b>
-                            </span>
-                            <span className="amp-chip" data-zero={stats.tierC === 0} style={{ ['--chip' as string]: '#f59e0b' }} title="Tier C (Others)">
-                              <i />C <b className="tabular">{stats.tierC}</b>
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span className="amp-chip" data-zero={stats.contacted === 0} style={{ ['--chip' as string]: '#3b82f6' }} title="Contacted prospects">
-                              Contacted <b className="tabular">{stats.contacted}</b>
-                            </span>
-                            <span className="amp-chip" data-zero={stats.meetings === 0} style={{ ['--chip' as string]: '#6366f1' }} title="Meetings booked">
-                              Meetings <b className="tabular">{stats.meetings}</b>
-                            </span>
-                            <span className="amp-chip" data-zero={stats.closed === 0} style={{ ['--chip' as string]: '#16a34a' }} title="Closed deals">
-                              Closed <b className="tabular">{stats.closed}</b>
-                            </span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-2 px-1 sm:px-2 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Link
-                            href={`${pipelineHref}?set=${set.id}`}
-                            onClick={(e) => handleOpenSet(e, set.id)}
-                            className={`huly-btn size-sm amp-tone tone-blue group flex items-center gap-1.5 px-3 cursor-pointer ${
-                              openingSetId === set.id ? 'pointer-events-none opacity-70' : ''
-                            }`}
-                            title="Open Set in Table"
-                          >
-                            <span>{openingSetId === set.id ? 'Opening...' : 'Open'}</span>
-                            <SFIcon icon={sfArrowRight} className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                          </Link>
-
-                          {/* Info / Edit Set Modal Trigger */}
-                          <button
-                            type="button"
-                            onClick={() => setEditingSet(set)}
-                            className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                            title={isOwner ? "Edit Set Details & Access" : "View Set Details"}
-                          >
-                            <SFIcon icon={sfInfoCircle} className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Delete Set Button (Only for Set Owner, or placeholder to keep alignment) */}
-                          {isOwner ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSet(set.id)}
-                              className="w-6 h-6 flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
-                              title="Delete Set"
-                            >
-                              <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
-                            </button>
-                          ) : (
-                            <div className="w-6 h-6 flex-none" aria-hidden="true" />
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {/* Set cards (compact) */}
+      {filteredSets.length === 0 ? (
+        <div className="ui-card py-12 px-4 text-center" style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          {searchQuery ? 'No sets match your search.' : 'No sets yet. Use "New Set" to create your first batch.'}
         </div>
-      </div>
+      ) : (
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {filteredSets.map((set) => {
+            const stats = setMetrics[set.id] || {
+              total: 0,
+              tierA: 0,
+              tierB: 0,
+              tierC: 0,
+              contacted: 0,
+              meetings: 0,
+              closed: 0,
+            };
+            const createdDate = formatDate(set.created_at);
+            const isOwner = isOwnerOfSet(set);
+            const isHighlighted = set.id === highlightedId;
+            const isOpening = openingSetId === set.id;
+            const total = stats.total || 0;
+
+            const segments = isYt
+              ? [
+                  { key: 'A', label: 'A', value: stats.tierA, color: '#0ea5e9' },
+                  { key: 'B', label: 'B', value: stats.tierB, color: '#6366f1' },
+                  { key: 'C', label: 'C', value: stats.tierC, color: '#f59e0b' },
+                ]
+              : [
+                  { key: 'contacted', label: 'Contacted', value: stats.contacted, color: '#3b82f6' },
+                  { key: 'meetings', label: 'Meetings', value: stats.meetings, color: '#6366f1' },
+                  { key: 'closed', label: 'Closed', value: stats.closed, color: '#16a34a' },
+                ];
+            const counted = segments.reduce((sum, s) => sum + (s.value || 0), 0);
+            const remaining = Math.max(0, total - counted);
+
+            return (
+              <div
+                key={set.id}
+                id={`set-row-${set.id}`}
+                className="ui-card ui-press group relative flex flex-col gap-2.5 p-3.5"
+                style={isHighlighted ? { boxShadow: '0 0 0 2px var(--blue-300), var(--shadow-card)' } : undefined}
+              >
+                <div className="flex items-start gap-2.5">
+                  <span
+                    className="tabular flex-none mt-0.5 px-1.5 rounded-md"
+                    style={{ fontSize: 10.5, fontWeight: 650, lineHeight: '18px', background: 'var(--blue-50)', color: 'var(--blue-700)' }}
+                  >
+                    #{set.set_number}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`${pipelineHref}?set=${set.id}`}
+                      onClick={(e) => handleOpenSet(e, set.id)}
+                      className="block truncate hover:text-[var(--color-primary)] transition-colors"
+                      style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '18px' }}
+                      title={set.set_name || `Set #${set.set_number}`}
+                    >
+                      {set.set_name || `Set #${set.set_number}`}
+                    </Link>
+                    <div className="truncate mt-0.5" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {set.creator_name || 'System'} · {createdDate}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 flex-none -mr-1 -mt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingSet(set)}
+                      className="w-6 h-6 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+                      title={isOwner ? 'Edit Set Details & Access' : 'View Set Details'}
+                    >
+                      <SFIcon icon={sfInfoCircle} className="w-3.5 h-3.5" />
+                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSet(set.id)}
+                        className="w-6 h-6 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Set"
+                      >
+                        <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Breakdown: one slim stacked bar + a quiet legend */}
+                <div>
+                  <div
+                    className="flex h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ background: 'var(--bg-subtle)' }}
+                    aria-hidden
+                  >
+                    {total > 0 &&
+                      segments.map((s) =>
+                        s.value > 0 ? (
+                          <span key={s.key} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />
+                        ) : null
+                      )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5" style={{ fontSize: 11 }}>
+                    {segments.map((s) => (
+                      <span
+                        key={s.key}
+                        className="inline-flex items-center gap-1 tabular"
+                        style={{ color: s.value > 0 ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+                        title={isYt ? `Tier ${s.label}` : s.label}
+                      >
+                        <i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: s.value > 0 ? s.color : '#cbd5e1' }} />
+                        {s.label} {s.value}
+                      </span>
+                    ))}
+                    {isYt && remaining > 0 && (
+                      <span className="tabular" style={{ color: 'var(--text-muted)' }}>· {remaining} to classify</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mt-auto pt-0.5">
+                  <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <b style={{ fontSize: 13, fontWeight: 650, color: total > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                      {total.toLocaleString('en-US')}
+                    </b>{' '}
+                    {total === 1 ? 'lead' : 'leads'}
+                  </span>
+                  <Link
+                    href={`${pipelineHref}?set=${set.id}`}
+                    onClick={(e) => handleOpenSet(e, set.id)}
+                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors ${isOpening ? 'pointer-events-none opacity-60' : 'hover:bg-[var(--blue-50)]'}`}
+                    style={{ fontSize: 12, fontWeight: 600, color: 'var(--blue-600)' }}
+                    title="Open Set in Table"
+                  >
+                    {isOpening ? 'Opening…' : 'Open'}
+                    <SFIcon icon={sfArrowRight} className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
 
       {/* Create Set Modal */}
       <CreateSetModal
