@@ -4,13 +4,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import LogoutButton from '@/components/dashboard/LogoutButton';
+import ActivityBell from '@/components/dashboard/ActivityBell';
 import {
   SFIcon,
   sfLine3Horizontal,
   sfArrowLeft,
-  sfBell,
   sfPerson,
-  sfArrowRightToLine,
 } from '@/components/icons';
 
 interface NavbarProps {
@@ -203,6 +202,7 @@ export default function DashboardNavbar({
       <div className="flex items-center gap-2">
         {/* Action Cluster: Notification -> Profile */}
         <div className="flex items-center gap-1">
+          <ActivityBell />
 
           {/* 2. Profile Button & Minimal Popover Card */}
           <div

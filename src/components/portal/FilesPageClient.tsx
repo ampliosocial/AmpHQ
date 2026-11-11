@@ -24,6 +24,7 @@ import FileModal from './FileModal';
 import ConfirmationModal from './ConfirmationModal';
 import DriveVideo from './DriveVideo';
 import { notify } from '@/components/ui/SaveToast';
+import { track } from '@/lib/portalTrack';
 import { downloadHref, driveFileId, driveThumbUrl, startDownloads } from '@/lib/driveLinks';
 
 /** Every link in a deliverable (its items, or its single file link). */
@@ -455,6 +456,7 @@ export default function FilesPageClient({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
+                                track('download', `${item.name || item.type} · ${previewingFile.name}`);
                                 startDownloads([item.url]);
                               }}
                               className="w-7 h-7 shrink-0 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--color-primary)] text-[var(--text-secondary)] hover:text-[#fffaf5] border border-[var(--border-subtle)] transition-colors cursor-pointer inline-flex items-center justify-center"
@@ -533,7 +535,7 @@ export default function FilesPageClient({
           <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-4">
             <div className={`rounded-2xl border border-[var(--border-subtle)] bg-black overflow-hidden shadow-xl relative group ${isVideo && activeUrl && driveFileId(activeUrl) ? '' : 'aspect-video flex items-center justify-center'}`}>
               {isVideo && activeUrl && driveFileId(activeUrl) ? (
-                <DriveVideo driveId={driveFileId(activeUrl)} vertical={/short|reel|tiktok/i.test(`${activeDeliverable.type || '} ${previewingFile.category || '}`)} title={activeDeliverable.name || previewingFile.name} className="rounded-none" />
+                <DriveVideo driveId={driveFileId(activeUrl)} vertical={/short|reel|tiktok/i.test(`${activeDeliverable.type || ''} ${previewingFile.category || ''}`)} title={activeDeliverable.name || previewingFile.name} className="rounded-none" poster onStart={() => track('play_video', previewingFile.name)} key={activeUrl} />
               ) : isImage && activeUrl ? (
                 <div className="w-full h-full relative flex items-center justify-center bg-black/95 p-4">
                   <Image
@@ -608,6 +610,7 @@ export default function FilesPageClient({
                   <button
                     type="button"
                     onClick={() => {
+                      track('download', many ? `All files · ${previewingFile.name}` : previewingFile.name);
                       startDownloads(urls);
                       setDownloadToast(many ? `Downloading ${urls.length} files…` : `Downloading ${previewingFile.name}…`);
                       setTimeout(() => setDownloadToast(''), 3500);

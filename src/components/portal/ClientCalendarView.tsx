@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
 import { driveFileId, driveThumbUrl, isDriveFolder, startDownloads } from '@/lib/driveLinks';
 import DriveVideo from '@/components/portal/DriveVideo';
+import { track } from '@/lib/portalTrack';
 import { PlatformIcon } from '@/components/icons/BrandIcons';
 
 /**
@@ -197,7 +198,11 @@ function PostWindow({
                   {active.kind === 'video' && (
                     <button
                       type="button"
-                      onClick={() => (active.driveId ? setPlaying(true) : window.open(active.url, '_blank', 'noopener'))}
+                      onClick={() => {
+                        track('play_video', item.title);
+                        if (active.driveId) setPlaying(true);
+                        else window.open(active.url, '_blank', 'noopener');
+                      }}
                       aria-label="Play video"
                       className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#fffaf5]/95 text-[#323231] text-xl grid place-items-center shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer"
                     >
@@ -236,11 +241,14 @@ function PostWindow({
                   </span>
                 </div>
                 {assets.folderUrl ? (
-                  <a href={assets.folderUrl} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform">
+                  <a href={assets.folderUrl} target="_blank" rel="noopener noreferrer" onClick={() => track('download', `All files · ${item.title}`)} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform">
                     ⇩ Download all
                   </a>
                 ) : (
-                  <button type="button" onClick={() => startDownloads(all.map((a) => a.url))} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform cursor-pointer">
+                  <button type="button" onClick={() => {
+                    track('download', `All files · ${item.title}`);
+                    startDownloads(all.map((a) => a.url));
+                  }} className="ml-auto shrink-0 px-3 py-2 rounded-lg bg-[#fffaf5] text-[#323231] text-xs font-bold active:scale-[0.97] transition-transform cursor-pointer">
                     ⇩ Download all
                   </button>
                 )}
@@ -309,7 +317,10 @@ function PostWindow({
 
                     <button
                       type="button"
-                      onClick={() => startDownloads([a.url])}
+                      onClick={() => {
+                        track('download', `${a.label} · ${item.title}`);
+                        startDownloads([a.url]);
+                      }}
                       className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[var(--color-primary)] text-[#fffaf5] active:scale-[0.97] transition-transform cursor-pointer"
                     >
                       ⇩ Download
