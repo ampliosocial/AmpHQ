@@ -266,3 +266,8 @@ html.dark .apple-glass-chrome {
 html.dark aside [style*="background-color: var(--color-primary)"] svg {
   fill: #2b2b2a;
 }
+/* Dark: coloured dropdown pills (Classification, Potential, Status) stay readable */
+html.dark .amp-dd-colored {
+  color: color-mix(in srgb, var(--dd-color) 38%, #fffaf5) !important;
+  background-color: color-mix(in srgb, var(--dd-color) 28%, #313130) !important;
+}

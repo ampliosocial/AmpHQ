@@ -131,7 +131,7 @@ export default function CustomDropdown({
           } ${isColored
             ? disabled ? '' : 'hover:brightness-95'
             : disabled ? '' : 'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--color-primary)]'
-          } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--color-primary)]' : ''} ${buttonClassName}`}
+          } ${isOpen ? 'ring-2 ring-[var(--color-primary)]/20 border-[var(--color-primary)]' : ''} ${isColored ? 'amp-dd-colored' : ''} ${buttonClassName}`}
         style={{
           backgroundColor: isColored ? selectedOption.bg : isUnmapped ? 'var(--bg-subtle)' : 'var(--bg-subtle)',
           borderColor: isColored
@@ -142,6 +142,7 @@ export default function CustomDropdown({
           color: isColored ? selectedOption.color : isUnmapped ? 'var(--text-secondary)' : selectedOption ? 'var(--text-primary)' : 'var(--text-muted)',
           width: buttonWidth,
           minWidth: isMd ? undefined : buttonWidth,
+          ...(isColored ? ({ ['--dd-color' as string]: selectedOption.color } as React.CSSProperties) : {}),
         }}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder || 'Select'}</span>
