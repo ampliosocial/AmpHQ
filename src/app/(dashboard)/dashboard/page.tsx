@@ -1,7 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { getSessionContext } from '@/lib/supabase/session';
-import { EXTERNAL_LINKS } from '@/lib/constants';
 import type { Metadata } from 'next';
 import {
   SFIcon,
@@ -11,7 +10,6 @@ import {
   sfCheckmarkCircleFill,
   sfArrowRight,
   sfFolder,
-  sfArrowUpRight,
   sfBolt,
 } from '@/components/icons';
 
@@ -296,20 +294,6 @@ export default async function DashboardPage() {
                 </div>
                 <SFIcon icon={sfArrowRight} className="w-3 h-3 text-[var(--text-muted)]" />
               </Link>
-
-              <a
-                href={EXTERNAL_LINKS.scraperBot}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ui-card ui-press w-full flex items-center justify-between px-3.5 h-11 text-[13px] font-semibold cursor-pointer"
-                style={{ color: 'var(--text-primary)', borderRadius: 10 }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <SFIcon icon={sfArrowUpRight} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-                  <span>Open Scraper Bot</span>
-                </div>
-                <SFIcon icon={sfArrowRight} className="w-3 h-3 text-[var(--text-muted)]" />
-              </a>
             </div>
           </div>
 
