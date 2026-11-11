@@ -50,17 +50,27 @@ export function downloadHref(url: string | undefined | null): string {
  * multiple downloads). Folder links and other pages open in a new tab.
  */
 export function startDownloads(urls: string[]) {
-  urls.filter(Boolean).forEach((url, i) => {
+  const list = urls.filter(Boolean);
+  const open = (href: string, newTab: boolean) => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.rel = 'noopener noreferrer';
+    if (newTab) a.target = '_blank';
+    else a.setAttribute('download', '');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  list.forEach((url, i) => {
     const direct = !!driveFileId(url) || /\.(mp4|mov|m4v|webm|mp3|wav|m4a|png|jpe?g|webp|gif|zip|pdf|srt)(\?|$)/i.test(url);
-    setTimeout(() => {
-      const a = document.createElement('a');
-      a.href = direct ? downloadHref(url) : url;
-      a.rel = 'noopener';
-      if (direct) a.setAttribute('download', '');
-      else a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }, i * 1000);
+    const href = direct ? downloadHref(url) : url;
+    if (i === 0) {
+      // The file the person clicked opens in a new tab, so the portal stays put
+      open(href, true);
+      return;
+    }
+    // Further files (Download all): browsers allow only one new tab per click,
+    // so these download in place a second apart; a download doesn't leave the page
+    setTimeout(() => open(href, !direct), i * 1000);
   });
 }
