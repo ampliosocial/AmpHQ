@@ -95,6 +95,7 @@ export default function DashboardNavbar({
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.includes('/prospect-engine')) return 'Prospect Engine';
     if (pathname.includes('/yt-sorting/sets')) return 'Sorting Library';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/pipeline/sets')) return 'Lead Sets';

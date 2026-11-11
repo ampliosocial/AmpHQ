@@ -5,6 +5,8 @@ import OpporaCredits from '@/components/dashboard/OpporaCredits';
 import {
   SFIcon,
   sfMagnifyingglass,
+  sfBinoculars,
+  sfBinocularsFill,
   sfChartBar,
   sfChartBarXaxis,
   sfFolderFill,
@@ -43,6 +45,7 @@ export default function DashboardSidebar({
   const pathname = usePathname();
 
   const isYtSortingSetLibraryActive = pathname === '/yt-sorting/sets';
+  const isProspectEngineActive = pathname.startsWith('/prospect-engine');
   const isPipelineSetLibraryActive = pathname === '/pipeline/sets';
 
   const isPipelineActive = pathname === '/pipeline' && !isPipelineSetLibraryActive;
@@ -52,7 +55,7 @@ export default function DashboardSidebar({
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
 
   const isYtSortingActive = pathname === '/yt-sorting' && !isYtSortingSetLibraryActive;
-  const isClassifyActive = isYtSortingActive || isYtSortingSetLibraryActive;
+  const isClassifyActive = isYtSortingActive || isYtSortingSetLibraryActive || isProspectEngineActive;
   const [classifyOpenOverride, setClassifyOpenOverride] = useState<boolean | null>(null);
   const classifyOpen = classifyOpenOverride ?? (isClassifyActive ? true : true);
 
@@ -252,6 +255,38 @@ export default function DashboardSidebar({
                     } ${isYtSortingSetLibraryActive ? 'font-semibold-12' : ''}`}
                 >
                   Sorting Library
+                </span>
+              </Link>
+
+              {/* YouTube Prospect Engine */}
+              <Link
+                href="/prospect-engine"
+                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
+                style={{
+                  fontWeight: isProspectEngineActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                  backgroundColor: isProspectEngineActive ? 'var(--nav-active-bg)' : 'transparent',
+                  color: isProspectEngineActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isProspectEngineActive) {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isProspectEngineActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }
+                }}
+                title={collapsed ? 'Prospect Engine' : undefined}
+              >
+                <div className="w-4 h-4 flex-none flex items-center justify-center">
+                  <SFIcon icon={isProspectEngineActive ? sfBinocularsFill : sfBinoculars} className="w-3.5 h-3.5" />
+                </div>
+                <span
+                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                    } ${isProspectEngineActive ? 'font-semibold-12' : ''}`}
+                >
+                  Prospect Engine
                 </span>
               </Link>
             </div>

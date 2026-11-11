@@ -79,6 +79,7 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/pipeline') ||
     pathname.startsWith('/yt-sorting') ||
+    pathname.startsWith('/prospect-engine') ||
     pathname.startsWith('/editors') ||
     pathname.startsWith('/clients') ||
     pathname.startsWith('/portal');
