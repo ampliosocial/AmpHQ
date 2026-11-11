@@ -4,7 +4,7 @@ import { Providers } from '@/components/providers';
 
 // Self-hosted web font so Windows, Mac and phones all render the same type
 // (the previous 'SF Pro Display' only exists on Apple devices).
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const inter = Inter({ subsets: ['latin'], style: ['normal', 'italic'], display: 'swap', variable: '--font-inter' });
 import { APP_CONFIG } from '@/lib/constants';
 import './globals.css';
 import './theme-amplio.css';

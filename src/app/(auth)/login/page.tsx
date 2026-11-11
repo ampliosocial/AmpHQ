@@ -214,9 +214,6 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {/* Faded wordmark along the bottom, as in the Amplio Social site footer */}
-      <div className="amp-wordmark" aria-hidden>AMPLIO SOCIAL</div>
-
       {loading && <SignInLoader />}
     </div>
   );

@@ -1439,3 +1439,30 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
   -webkit-background-clip: text;
   background-clip: text;
 }
+/* Loader wordmark fades up; Dashboard greeting is italic and fades in */
+.amp-wordmark-in {
+  animation: amp-wordmark-in 900ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both;
+}
+@keyframes amp-wordmark-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.amp-greeting h1 {
+  font-style: italic;
+  letter-spacing: -0.025em !important;
+  animation: amp-fade-up 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.amp-greeting p {
+  animation: amp-fade-up 600ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both;
+}
+@keyframes amp-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amp-wordmark-in,
+  .amp-greeting h1,
+  .amp-greeting p {
+    animation: none;
+  }
+}

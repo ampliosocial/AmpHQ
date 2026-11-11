@@ -161,7 +161,7 @@ export default function DashboardSidebar({
       </div>
 
       {/* Navigation Items */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden pt-2 flex flex-col gap-1.5">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden pt-6 flex flex-col gap-1.5">
 
         {/* 1. Dashboard Link */}
         <Link

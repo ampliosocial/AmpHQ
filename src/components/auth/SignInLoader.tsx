@@ -55,7 +55,7 @@ export default function SignInLoader() {
           style={{ background: '#fffaf5', transform: `scaleX(${pct / 100})`, transition: 'transform 120ms linear' }}
         />
       </div>
-      <div className="amp-wordmark" aria-hidden>AMPLIO SOCIAL</div>
+      <div className="amp-wordmark amp-wordmark-in" aria-hidden>AMPLIO SOCIAL</div>
       <span className="sr-only">Signing you in</span>
     </div>
   );

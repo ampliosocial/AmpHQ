@@ -165,7 +165,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
+      <div className="amp-greeting flex flex-wrap items-end justify-between gap-2 px-0.5">
         <div>
           <h1
             style={{
