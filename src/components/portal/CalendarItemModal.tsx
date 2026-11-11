@@ -238,21 +238,21 @@ function CalendarItemForm({
             </p>
           </div>
 
-          <div className="rounded-xl p-2.5" style={{ background: 'rgba(47,95,138,.07)', boxShadow: 'inset 3px 0 0 #2f5f8a' }}>
-            <label className="block text-xs font-semibold mb-1" style={{ color: '#2f5f8a' }}>
-              Video title <span className="font-normal text-[var(--text-muted)]">· what the client pastes as the title</span>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Video title
             </label>
             <input
               type="text"
               value={videoTitle}
               onChange={(e) => setVideoTitle(e.target.value)}
-              placeholder="e.g. Why one conversation beats 30 posts | Ep. 12"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[#2f5f8a]"
+              placeholder="The title the client pastes on YouTube"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
-          <div className="rounded-xl p-2.5" style={{ background: 'rgba(47,122,82,.07)', boxShadow: 'inset 3px 0 0 #2f7a52' }}>
-            <label className="block text-xs font-semibold mb-1" style={{ color: '#2f7a52' }}>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               Caption
             </label>
             <textarea
@@ -260,12 +260,12 @@ function CalendarItemForm({
               onChange={(e) => setCaption(e.target.value)}
               rows={3}
               placeholder="What the client posts with it"
-              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y"
             />
           </div>
 
-          <div className="rounded-xl p-2.5" style={{ background: 'rgba(106,79,163,.07)', boxShadow: 'inset 3px 0 0 #6a4fa3' }}>
-            <label className="block text-xs font-semibold mb-1" style={{ color: '#6a4fa3' }}>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               Hashtags
             </label>
             <input
@@ -273,12 +273,12 @@ function CalendarItemForm({
               value={hashtags}
               onChange={(e) => setHashtags(e.target.value)}
               placeholder="#podcast #founders"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
-          <div className="rounded-xl p-2.5" style={{ background: 'rgba(138,90,34,.08)', boxShadow: 'inset 3px 0 0 #8a5a22' }}>
-            <label className="block text-xs font-semibold mb-1" style={{ color: '#8a5a22' }}>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               Note for the client
             </label>
             <input
@@ -286,7 +286,7 @@ function CalendarItemForm({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="e.g. Pin the first comment"
-              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
