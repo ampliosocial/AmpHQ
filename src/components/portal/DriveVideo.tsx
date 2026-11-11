@@ -4,11 +4,10 @@ import React from 'react';
 import { drivePreviewUrl } from '@/lib/driveLinks';
 
 /**
- * Google Drive's video player inside a frame. Drive puts a black bar of about
- * 56px above the video, so the frame is made that much taller than the video
- * itself; otherwise the bottom of the video and its controls get cut off.
+ * Google Drive's video player inside a frame at the video's exact shape.
+ * Drive adds a black band above the video when its player is narrower than
+ * about 560px, so callers give it at least that much room on desktop.
  */
-const DRIVE_BAR_PX = 56;
 
 export default function DriveVideo({
   driveId,
@@ -24,7 +23,7 @@ export default function DriveVideo({
   return (
     <div
       className={`relative w-full overflow-hidden rounded-xl bg-black ${vertical ? 'max-w-[300px] mx-auto' : ''} ${className}`}
-      style={{ paddingTop: `calc(${vertical ? '177.78%' : '56.25%'} + ${DRIVE_BAR_PX}px)` }}
+      style={{ paddingTop: vertical ? '177.78%' : '56.25%' }}
     >
       <iframe
         src={drivePreviewUrl(driveId)}

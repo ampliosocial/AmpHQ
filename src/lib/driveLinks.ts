@@ -42,22 +42,25 @@ export function downloadHref(url: string | undefined | null): string {
 }
 
 /**
- * Start downloads without leaving the page. Each one runs in a hidden frame,
- * a moment apart, so the browser doesn't block the second and later ones.
- * Folder links (and other pages) open in a new tab instead.
+ * Start downloads without leaving the page.
+ * Drive's download address answers "save as file" (Content-Disposition:
+ * attachment), so following it from this tab starts the download and the page
+ * stays where it is. A hidden frame does not work: Drive forbids being framed.
+ * Several files go a second apart (the browser may ask once to allow
+ * multiple downloads). Folder links and other pages open in a new tab.
  */
 export function startDownloads(urls: string[]) {
   urls.filter(Boolean).forEach((url, i) => {
-    if (isDriveFolder(url) || (!driveFileId(url) && !/\.\w{2,5}(\?|$)/.test(url))) {
-      window.open(url, '_blank', 'noopener');
-      return;
-    }
+    const direct = !!driveFileId(url) || /\.(mp4|mov|m4v|webm|mp3|wav|m4a|png|jpe?g|webp|gif|zip|pdf|srt)(\?|$)/i.test(url);
     setTimeout(() => {
-      const frame = document.createElement('iframe');
-      frame.style.display = 'none';
-      frame.src = downloadHref(url);
-      document.body.appendChild(frame);
-      setTimeout(() => frame.remove(), 120000);
-    }, i * 800);
+      const a = document.createElement('a');
+      a.href = direct ? downloadHref(url) : url;
+      a.rel = 'noopener';
+      if (direct) a.setAttribute('download', '');
+      else a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, i * 1000);
   });
 }

@@ -1,5 +1,3 @@
-import { redirect } from 'next/navigation';
-import { getPortalCaller } from '@/lib/portalAccess';
 import React from 'react';
 import type { Metadata } from 'next';
 import { getClientPortalDataAction } from '@/actions/portal';
@@ -13,9 +11,6 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function PortalBillingPage() {
-  // Client logins only get the calendar and downloads
-  if ((await getPortalCaller())?.isClient) redirect('/portal/content-calendar');
-
   const data = await getClientPortalDataAction();
 
   return (

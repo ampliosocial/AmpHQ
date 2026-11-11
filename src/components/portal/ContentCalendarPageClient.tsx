@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClientContentCalendarItem } from '@/types/portal';
 import CalendarItemModal from './CalendarItemModal';
+import { PlatformIcon } from '@/components/icons/BrandIcons';
 import ConfirmationModal from './ConfirmationModal';
 import {
   SFIcon,
@@ -17,7 +18,6 @@ import {
   sfCheckmark,
   sfArrowDownToLine,
   sfArrowUpRight,
-  sfCalendar,
 } from '@/components/icons';
 
 interface ContentCalendarPageClientProps {
@@ -635,9 +635,7 @@ export default function ContentCalendarPageClient({
                               color: meta.color,
                             }}
                           >
-                            {/* Dotted pattern grip handle */}
-                            
-                            
+                            <PlatformIcon platform={item.platform} className="w-3.5 h-3.5" />
                             <span className="truncate">{item.title}</span>
                           </div>
                         );
@@ -880,7 +878,7 @@ export default function ContentCalendarPageClient({
                       color: getPlatformMeta(activeItem.platform).color,
                     }}
                   >
-                    <SFIcon icon={sfCalendar} className="w-3 h-3" />
+                    <PlatformIcon platform={activeItem.platform} className="w-3.5 h-3.5" />
                     {getPlatformMeta(activeItem.platform).label}
                   </span>
                   {(() => {

@@ -9,7 +9,6 @@ import {
   SFIcon,
   sfHouse,
   sfCalendar,
-  sfCheckmarkCircle,
   sfArchivebox,
   sfCreditcard,
   sfGift,
@@ -37,19 +36,16 @@ interface ClientPortalSidebarProps {
   };
 }
 
-/** A client login sees only these: no reviews/approvals, billing or referrals. */
-const CLIENT_NAV = ['Overview', 'Content Calendar', 'Files & Deliverables'];
-
+/**
+ * Same menu for the team's client workspace and the client's own portal.
+ * Reviews & Approvals is no longer in the menu.
+ */
 export const getPortalNavItems = (
   navCounts?: ClientPortalSidebarProps['navCounts'],
   basePath: string = '/portal',
-  clientMode = false
-) =>
-  allPortalNavItems(navCounts, basePath)
-    .filter((item) => !clientMode || CLIENT_NAV.includes(item.name))
-    .map((item) => (clientMode && item.name === 'Files & Deliverables' ? { ...item, name: 'All Downloads' } : item));
-
-const allPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts'], basePath: string = '/portal') => [
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _clientMode = false
+) => [
   {
     name: 'Overview',
     href: basePath,
@@ -57,21 +53,15 @@ const allPortalNavItems = (navCounts?: ClientPortalSidebarProps['navCounts'], ba
     badge: undefined,
   },
   {
-    name: 'Content Calendar',
-    href: `${basePath}/content-calendar`,
-    icon: sfCalendar,
-    badge: undefined,
-  },
-  {
-    name: 'Reviews & Approvals',
-    href: `${basePath}/reviews`,
-    icon: sfCheckmarkCircle,
-    badge: navCounts?.pendingReviewsCount ? `${navCounts.pendingReviewsCount} New` : undefined,
-  },
-  {
     name: 'Files & Deliverables',
     href: `${basePath}/files`,
     icon: sfArchivebox,
+    badge: undefined,
+  },
+  {
+    name: 'Content Calendar',
+    href: `${basePath}/content-calendar`,
+    icon: sfCalendar,
     badge: undefined,
   },
   {

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ClientContentCalendarItem, ClientFileItem } from '@/types/portal';
 import { driveFileId, driveThumbUrl, isDriveFolder, startDownloads } from '@/lib/driveLinks';
 import DriveVideo from '@/components/portal/DriveVideo';
+import { PlatformIcon } from '@/components/icons/BrandIcons';
 
 /**
  * What a client sees on Content Calendar: a month calendar of their posts.
@@ -160,9 +161,10 @@ function PostWindow({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="absolute inset-0 bg-black/45 animate-in fade-in duration-150" onClick={onClose} />
-      <div className="amp-modal relative w-full max-w-[1040px] max-h-[calc(100vh-24px)] flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-[0.97] duration-200">
+      <div className="amp-modal relative w-full max-w-[1180px] max-h-[calc(100vh-24px)] flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-[0.97] duration-200">
         <div className="amp-modal-head flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ color: meta.color, background: meta.bg }}>
+          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11.5px] font-semibold" style={{ color: meta.color, background: meta.bg }}>
+            <PlatformIcon platform={item.platform} className="w-4 h-4" />
             {meta.label}
           </span>
           <h2 className="text-[15px] font-semibold text-[var(--text-primary)] truncate">{item.title}</h2>
@@ -174,7 +176,7 @@ function PostWindow({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] overflow-y-auto">
           {/* Left: preview and downloads */}
           <div className="p-4 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
             {active?.kind === 'video' && playing && active.driveId ? (
@@ -292,9 +294,7 @@ function PostWindow({
                   <div key={a.key} className="flex items-center gap-2.5 py-2 border-t first:border-t-0 border-[var(--border-subtle)]">
                     <Thumb asset={a} className="w-12 h-8 rounded-md shrink-0" />
                     <b className="flex-1 min-w-0 truncate text-[12.5px]">{a.label}</b>
-                    <button type="button" onClick={() => show(a.key)} className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] cursor-pointer">
-                      Preview
-                    </button>
+
                     <button
                       type="button"
                       onClick={() => startDownloads([a.url])}
@@ -393,8 +393,9 @@ export default function ClientCalendarView({
         <Thumb asset={preview} className="w-8 h-6 rounded shrink-0 ml-1" width={160} />
         <span className="min-w-0 leading-tight">
           <b className="block text-[11px] font-semibold truncate text-[var(--text-primary)]">{p.item.title}</b>
-          <span className="block text-[10.5px] text-[var(--text-muted)] truncate">
-            {meta.label} · {p.item.publishTime || '18:00'}
+          <span className="flex items-center gap-1 text-[10.5px] text-[var(--text-muted)] truncate">
+            <PlatformIcon platform={p.item.platform} className="w-3 h-3" />
+            {p.item.publishTime || '18:00'}
           </span>
         </span>
       </button>
@@ -435,7 +436,7 @@ export default function ClientCalendarView({
         <div className="ml-auto hidden md:flex gap-3 text-xs text-[var(--text-secondary)]">
           {['youtube', 'instagram', 'tiktok', 'linkedin', 'podcast'].map((p) => (
             <span key={p} className="inline-flex items-center gap-1.5">
-              <i className="w-2 h-2 rounded-full" style={{ background: PLATFORM[p].color }} />
+              <PlatformIcon platform={p} className="w-3.5 h-3.5" />
               {PLATFORM[p].label}
             </span>
           ))}
@@ -488,7 +489,7 @@ export default function ClientCalendarView({
                 <Thumb asset={p.assets.thumbnails[0] || p.assets.video} className="w-16 h-10 rounded-lg" width={200} />
                 <span className="min-w-0">
                   <b className="block text-[13px] truncate">{p.item.title}</b>
-                  <span className="text-xs text-[var(--text-muted)]">{platformMeta(p.item.platform).label} · {p.item.contentType}</span>
+                  <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]"><PlatformIcon platform={p.item.platform} className="w-3.5 h-3.5" />{platformMeta(p.item.platform).label} · {p.item.contentType}</span>
                 </span>
                 <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">{niceDate(p.item.publishDate)} · {p.item.publishTime || '18:00'}</span>
               </button>
@@ -509,7 +510,7 @@ export default function ClientCalendarView({
                 </span>
                 <span className="min-w-0">
                   <b className="block text-[12.5px] truncate group-hover:underline">{p.item.title}</b>
-                  <span className="text-[11.5px] text-[var(--text-muted)]">{platformMeta(p.item.platform).label} · {p.item.publishTime || '18:00'}</span>
+                  <span className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]"><PlatformIcon platform={p.item.platform} className="w-3.5 h-3.5" />{platformMeta(p.item.platform).label} · {p.item.publishTime || '18:00'}</span>
                 </span>
               </button>
             );

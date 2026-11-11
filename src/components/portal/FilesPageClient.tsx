@@ -192,15 +192,15 @@ export default function FilesPageClient({
   const getFileIcon = (type: ClientFileItem['fileType']) => {
     switch (type) {
       case 'video':
-        return <SFIcon icon={sfVideo} className="w-4 h-4 text-blue-500" />;
+        return <SFIcon icon={sfVideo} className="w-4 h-4" />;
       case 'image':
-        return <SFIcon icon={sfPhoto} className="w-4 h-4 text-emerald-500" />;
+        return <SFIcon icon={sfPhoto} className="w-4 h-4" />;
       case 'archive':
-        return <SFIcon icon={sfArchivebox} className="w-4 h-4 text-amber-500" />;
+        return <SFIcon icon={sfArchivebox} className="w-4 h-4" />;
       case 'pdf':
       case 'doc':
       default:
-        return <SFIcon icon={sfTextDocument} className="w-4 h-4 text-indigo-500" />;
+        return <SFIcon icon={sfTextDocument} className="w-4 h-4" />;
     }
   };
 
@@ -413,7 +413,7 @@ export default function FilesPageClient({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-[var(--color-primary)] text-white border-transparent' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+                            isSelected ? 'bg-[var(--color-primary)] text-[#fffaf5] border-transparent' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-subtle)]'
                           }`}>
                             {getFileIcon(itemType)}
                           </div>
@@ -486,7 +486,7 @@ export default function FilesPageClient({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
                           {getFileIcon(f.fileType)}
                         </div>
                         <div className="min-w-0">
@@ -740,7 +740,7 @@ export default function FilesPageClient({
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-[var(--text-primary)]">
                       <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
+                        <div className="w-6 h-6 rounded-md bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
                           {getFileIcon(file.fileType)}
                         </div>
                         <span className="truncate max-w-xs md:max-w-md block">{displayTitle}</span>
