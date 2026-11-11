@@ -42,6 +42,8 @@ interface PipelineFilterBarProps {
   focusedCompany?: string;
   onClearFocusedCompany?: () => void;
   onImportPOCs?: (file: File) => void;
+  /** Opens Find People (Oppora) for the selected or visible companies. */
+  onFindPeople?: () => void;
   onMoveToLeads?: () => void;
   canManageLeads?: boolean;
 }
@@ -73,6 +75,7 @@ export default function PipelineFilterBar({
   focusedCompany,
   onClearFocusedCompany,
   onImportPOCs,
+  onFindPeople,
   onMoveToLeads,
   canManageLeads = true,
 }: PipelineFilterBarProps) {
@@ -387,6 +390,19 @@ export default function PipelineFilterBar({
               <span>Add POCs</span>
             </button>
           </>
+        )}
+
+        {/* Find People (Oppora): adds people with valid emails to the People tab */}
+        {showSubTabs && onFindPeople && canManageLeads && (
+          <button
+            type="button"
+            onClick={onFindPeople}
+            className="huly-btn size-sm amp-compact amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
+            title="Find people with valid emails in Oppora, for the selected companies or every company in view"
+          >
+            <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5" />
+            <span>Find People</span>
+          </button>
         )}
 
         {/* Potential Select for YT Sorting */}

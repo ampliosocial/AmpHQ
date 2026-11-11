@@ -19,7 +19,11 @@ import {
   sfPlus,
   sfPerson2,
   sfPersonCropCircle,
+  sfPerson2Slash,
+  sfArrowClockwise,
+  sfExclamationmarkMagnifyingglass,
 } from '@/components/icons';
+import { OPPORA_STATUS, OPPORA_STATUS_KEY } from '@/lib/oppora/shared';
 
 export interface CompanyGroup {
   companyKey: string;
@@ -359,7 +363,26 @@ function CompanyTableRowComponent({
               return hasDistinctPersonName;
             }).length;
 
-            if (actualPeopleCount === 0) return null;
+            if (actualPeopleCount === 0) {
+              // No people yet: show the last Find People result, if there was one.
+              const opporaStatus = primaryLead?.raw_data?.[OPPORA_STATUS_KEY];
+              if (!opporaStatus) return null;
+              const isSearching = opporaStatus === OPPORA_STATUS.searching;
+              const isFailed = opporaStatus === OPPORA_STATUS.failed;
+              return (
+                <span
+                  className="p-1.5 inline-flex"
+                  title={`Find People: ${opporaStatus}`}
+                  aria-label={`Find People: ${opporaStatus}`}
+                  style={{ color: isFailed ? '#ef4444' : 'var(--text-muted)' }}
+                >
+                  <SFIcon
+                    icon={isSearching ? sfArrowClockwise : isFailed ? sfExclamationmarkMagnifyingglass : sfPerson2Slash}
+                    className={`w-3.5 h-3.5${isSearching ? ' animate-spin' : ''}`}
+                  />
+                </span>
+              );
+            }
 
             return (
               <button

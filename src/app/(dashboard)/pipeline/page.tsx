@@ -9,6 +9,9 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
+// Find People Server Actions (Oppora) can wait on slow external calls; allow up to 5 minutes.
+export const maxDuration = 300;
+
 interface PageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }

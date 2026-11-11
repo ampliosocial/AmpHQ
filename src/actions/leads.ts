@@ -200,7 +200,9 @@ export async function createGuestAction(
  */
 export async function updateGuestAction(
   guestId: string,
-  updatedFields: Partial<Guest>
+  updatedFields: Partial<Guest>,
+  /** skipRevalidate: the caller updates its own state; reloading the page would block its next Server Action. */
+  options?: { skipRevalidate?: boolean }
 ): Promise<{ success: boolean; data?: Guest; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -352,11 +354,13 @@ export async function updateGuestAction(
     notes: resultMeta.cleanNotes,
   };
 
-  revalidatePath('/pipeline');
-  revalidatePath('/yt-sorting');
-  revalidatePath('/clients/leads');
-  revalidatePath('/editors');
-  revalidatePath('/dashboard');
+  if (!options?.skipRevalidate) {
+    revalidatePath('/pipeline');
+    revalidatePath('/yt-sorting');
+    revalidatePath('/clients/leads');
+    revalidatePath('/editors');
+    revalidatePath('/dashboard');
+  }
   return { success: true, data: cleanResult };
 }
 
@@ -633,7 +637,9 @@ export async function bulkUpdateGuestsAction(
 export async function bulkImportGuestsAction(
   guestsList: Partial<Guest>[],
   setInfo?: { setId?: string; setName?: string; setNumber?: number },
-  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead',
+  /** skipRevalidate: the caller updates its own state; reloading the page would block its next Server Action. */
+  options?: { skipRevalidate?: boolean }
 ): Promise<{ success: boolean; count?: number; data?: Guest[]; updatedSetTime?: string; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -721,11 +727,13 @@ export async function bulkImportGuestsAction(
     };
   });
 
-  revalidatePath('/pipeline');
-  revalidatePath('/yt-sorting');
-  revalidatePath('/clients/leads');
-  revalidatePath('/clients/users');
-  revalidatePath('/dashboard');
+  if (!options?.skipRevalidate) {
+    revalidatePath('/pipeline');
+    revalidatePath('/yt-sorting');
+    revalidatePath('/clients/leads');
+    revalidatePath('/clients/users');
+    revalidatePath('/dashboard');
+  }
   return {
     success: true,
     count: cleanData.length,
