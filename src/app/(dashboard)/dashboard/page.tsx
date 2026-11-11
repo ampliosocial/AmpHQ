@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { getSessionContext } from '@/lib/supabase/session';
+import { extractLeadSetMetadata } from '@/lib/metadataSerializer';
 import type { Metadata } from 'next';
 import {
   SFIcon,
@@ -98,6 +99,43 @@ export default async function DashboardPage() {
 
 
   const recentLeads = recentRes.data || [];
+
+  // Recent sets (small table) with exact per-set lead counts; editors only see their editor pipeline
+  type RecentSet = { id: string; number: number; name: string; creator: string; kind: string; href: string; leads: number };
+  let recentSets: RecentSet[] = [];
+  if (!isEditor) {
+    const { data: setRows } = await supabase
+      .from('lead_sets')
+      .select('id, set_name, set_number, creator_name, created_at')
+      .eq('agency_id', agencyId)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    const rows = (setRows || []) as Record<string, unknown>[];
+    const counts = await Promise.all(
+      rows.map((r) =>
+        supabase
+          .from('guests')
+          .select('id', { count: 'exact', head: true })
+          .eq('agency_id', agencyId)
+          .eq('set_id', String(r.id))
+          .then((res) => res.count || 0)
+      )
+    );
+    recentSets = rows.map((r, idx) => {
+      const meta = extractLeadSetMetadata(r);
+      const type = meta.pipeline_type || 'lead';
+      const id = String(r.id);
+      return {
+        id,
+        number: Number(r.set_number) || 0,
+        name: String(r.set_name || `Set #${r.set_number}`),
+        creator: meta.cleanCreatorName || 'System',
+        kind: type === 'yt_sorting' ? 'Sorting' : type === 'client_lead' ? 'Clients' : 'Lead set',
+        href: type === 'yt_sorting' ? `/yt-sorting?set=${id}` : type === 'client_lead' ? '/clients/leads' : `/pipeline?set=${id}`,
+        leads: counts[idx],
+      };
+    });
+  }
 
   // Greeting in the team's own time zone (the server runs in Singapore/UTC)
   const now = new Date();
@@ -269,54 +307,57 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        {/* Quick actions */}
-        <div className="ui-card p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <SFIcon icon={sfBolt} className="w-4 h-4 text-[var(--color-primary)]" />
-              <h2 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                {isEditor ? 'Manager Quick Actions' : 'Admin Quick Actions'}
-              </h2>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: 'var(--space-4)' }}>
-              Manage your guest pipeline, log touchpoints, and export analytics.
-            </p>
-
-            <div className="space-y-2">
-              <Link
-                href="/pipeline"
-                className="ui-card ui-press w-full flex items-center justify-between px-3.5 h-11 text-[13px] font-semibold cursor-pointer"
-                style={{ color: 'var(--text-primary)', borderRadius: 10 }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <SFIcon icon={sfFolder} className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-                  <span>Open Lead Pipeline</span>
-                </div>
-                <SFIcon icon={sfArrowRight} className="w-3 h-3 text-[var(--text-muted)]" />
-              </Link>
-            </div>
-          </div>
-
-          <div
-            className="flex items-start gap-2.5 p-3 mt-6 text-xs"
-            style={{ backgroundColor: 'var(--bg-subtle)', borderRadius: 10, color: 'var(--text-secondary)' }}
-          >
-            <span
-              className="mt-[5px] w-1.5 h-1.5 flex-none rounded-full"
-              style={{ backgroundColor: 'var(--color-primary)' }}
-              aria-hidden
-            />
+        {/* Recent sets: jump back into the latest work */}
+        <div className="ui-card p-5">
+          <div className="flex items-center justify-between mb-2">
             <div>
-              <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {isEditor ? 'Manager mode' : 'Admin access'}
-              </p>
-              <p className="text-[11.5px] mt-0.5">
-                {isEditor
-                  ? 'Viewing assigned sample edit leads and pipelines.'
-                  : 'Changes you make are published instantly.'}
-              </p>
+              <h2 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>Recent sets</h2>
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 2 }}>Pick up where the team left off.</p>
             </div>
+            <Link
+              href={isEditor ? '/editors' : '/yt-sorting/sets'}
+              className="ui-press flex items-center gap-1.5 rounded-full px-3 h-8 text-xs font-semibold cursor-pointer"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <span>All sets</span>
+              <SFIcon icon={sfArrowRight} className="w-3 h-3" />
+            </Link>
           </div>
+
+          {recentSets.length === 0 ? (
+            <div className="py-10 text-center" style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+              No sets yet.
+            </div>
+          ) : (
+            <ul className="-mx-2">
+              {recentSets.map((s) => (
+                <li key={s.id}>
+                  <Link
+                    href={s.href}
+                    className="ui-press flex items-center gap-3 px-2 py-2.5 rounded-[10px]"
+                  >
+                    <span
+                      className="w-8 h-8 flex-none rounded-[9px] flex items-center justify-center tabular"
+                      style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)', fontSize: 11, fontWeight: 650 }}
+                    >
+                      #{s.number}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {s.name}
+                      </span>
+                      <span className="block truncate" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        {s.kind} · {s.creator}
+                      </span>
+                    </span>
+                    <span className="tabular flex-none" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <b style={{ color: 'var(--text-primary)', fontWeight: 650 }}>{fmt(s.leads)}</b> leads
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>
