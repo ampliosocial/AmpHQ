@@ -47,6 +47,7 @@ interface PipelineTableProps {
   onSwitchSubTab?: (subTab: 'company' | 'people') => void;
   onSelectCompanyGroup?: (companyKey: string, leadIds: string[], primaryLeadId?: string) => void;
   onViewCompanyPeople?: (companyName: string) => void;
+  onFindHostEmail?: (company: Guest, host: import('@/lib/channelHost').ChannelHost) => void;
   // Sub Count sorting
   subCountSort?: 'original' | 'asc' | 'desc';
   onToggleSubCountSort?: () => void;
@@ -81,6 +82,7 @@ export default function PipelineTable({
   onSwitchSubTab,
   onSelectCompanyGroup,
   onViewCompanyPeople,
+  onFindHostEmail,
   subCountSort = 'original',
   onToggleSubCountSort,
 }: PipelineTableProps) {
@@ -850,6 +852,7 @@ export default function PipelineTable({
                         onSwitchSubTab('people');
                       }
                     }}
+                    onFindHostEmail={onFindHostEmail}
                   />
                 );
               })

@@ -10,6 +10,8 @@ import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
+import FindEmailModal from '@/components/pipeline/FindEmailModal';
+import type { ChannelHost } from '@/lib/channelHost';
 import { orderPeopleByCompany } from '@/lib/pipelineOrder';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
@@ -118,6 +120,9 @@ export default function LeadPipelineView({
     const nameLower = (g.name || '').trim().toLowerCase();
     return Boolean(nameLower && nameLower !== coLower);
   }, []);
+
+  // Find email by name for a channel's founder or C-level host (envelope next to the green dot).
+  const [findEmailFor, setFindEmailFor] = useState<{ company: Guest; host: ChannelHost } | null>(null);
 
   // Find People (Oppora): runs on the selected companies, or every company in view.
   const [isFindOpen, setIsFindOpen] = useState(false);
@@ -480,6 +485,7 @@ export default function LeadPipelineView({
         onSwitchSubTab={handleSubTabChange}
         onSelectCompanyGroup={handleSelectCompanyGroup}
         onViewCompanyPeople={handleViewCompanyPeople}
+        onFindHostEmail={canManageLeads ? (company, host) => setFindEmailFor({ company, host }) : undefined}
       />
 
       {/* Add Lead Modal */}
@@ -589,6 +595,15 @@ export default function LeadPipelineView({
               await handleUpdateField(editingNotesLead.id, 'notes', newNotes);
             }
           }}
+        />
+      )}
+
+      {findEmailFor && (
+        <FindEmailModal
+          company={findEmailFor.company}
+          host={findEmailFor.host}
+          onClose={() => setFindEmailFor(null)}
+          onAdded={(person) => setGuests((prev) => [person, ...prev])}
         />
       )}
 

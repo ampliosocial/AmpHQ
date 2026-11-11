@@ -8,7 +8,7 @@ import {
   sanitizeUrlValue,
 } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
-import { detectChannelHost } from '@/lib/channelHost';
+import { detectChannelHost, type ChannelHost } from '@/lib/channelHost';
 import {
   SFIcon,
   sfPlayFill,
@@ -17,6 +17,7 @@ import {
   sfTrash,
   sfPlus,
   sfPerson2,
+  sfEnvelope,
   sfPersonCropCircle,
   sfArrowClockwise,
   sfExclamationmarkMagnifyingglass,
@@ -56,6 +57,8 @@ interface CompanyTableRowProps {
   onEditLead?: (guest: Guest) => void;
   onEditNotes: (guest: Guest) => void;
   onViewCompanyPeople?: (companyName: string) => void;
+  /** Opens Find email for the channel's founder or C-level host. */
+  onFindHostEmail?: (company: Guest, host: ChannelHost) => void;
 }
 
 function CompanyTableRowComponent({
@@ -69,6 +72,7 @@ function CompanyTableRowComponent({
   onEditLead,
   onEditNotes,
   onViewCompanyPeople,
+  onFindHostEmail,
 }: CompanyTableRowProps) {
   const {
     companyName,
@@ -366,6 +370,20 @@ function CompanyTableRowComponent({
                     : { backgroundColor: 'transparent', border: '2px solid #16a34a' }
                 }
               />
+            )}
+            {host && onFindHostEmail && canManageLeads && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFindHostEmail(primaryLead, host);
+                }}
+                className="flex-none -ml-1 p-1 rounded-md text-[#16a34a] hover:bg-[rgba(22,163,74,0.12)] transition-colors cursor-pointer"
+                title={`Find ${host.name ? `${host.name}'s` : "the host's"} email`}
+                aria-label={`Find ${host.name ? `${host.name}'s` : "the host's"} email for ${companyName}`}
+              >
+                <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
+              </button>
             )}
             </div>
           );

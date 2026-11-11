@@ -37,7 +37,8 @@ function fromHostLine(text: string): ChannelHost | null | undefined {
   const [role = '', rawName = '', rawConfidence = ''] = line.split(/\s*[·|]\s*/);
   const kind: ChannelHost['kind'] | null = FOUNDER_ROLE.test(role) ? 'founder' : C_LEVEL_ROLE.test(role) ? 'c_level' : null;
   if (!kind) return null;
-  const name = /not confirmed|unknown|n\/a|^-?$/i.test(rawName.trim()) ? null : rawName.trim();
+  // Only a field that is entirely a placeholder means "no name"; "Ryan (surname not confirmed)" keeps "Ryan (…)".
+  const name = /^(name not (shown|confirmed)|not shown|unknown|n\/a|-?)$/i.test(rawName.trim()) ? null : rawName.trim();
   const title = role.trim() || null;
   return {
     kind,
@@ -90,4 +91,26 @@ export function detectChannelHost(notes: string | null | undefined, companyName?
   const structured = fromHostLine(text);
   if (structured !== undefined) return structured;
   return fromChannelType(text, companyName);
+}
+
+export interface HostPerson {
+  full: string;
+  first: string;
+  last: string;
+}
+
+/**
+ * The people named in a HOST name field, split for an email search:
+ * "Mike Canet, Ryan Herbert" -> two people; "Ryan (surname not confirmed)" -> Ryan, no surname; "Dr." dropped.
+ */
+export function hostPeople(names: string | null | undefined): HostPerson[] {
+  return String(names || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/\s*(?:,|\band\b|&)\s*/i)
+    .map((n) => n.replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').replace(/\s+/g, ' ').trim())
+    .filter((n) => n.length > 1)
+    .map((full) => {
+      const [first, ...rest] = full.split(' ');
+      return { full, first, last: rest.join(' ') };
+    });
 }

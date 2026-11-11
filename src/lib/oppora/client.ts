@@ -5,7 +5,8 @@
  */
 
 const BASE_URL = 'https://api.oppora.ai/api/v1/public';
-const TIMEOUT_MS = 30_000;
+/** Email lookups can take about 90 seconds while Oppora checks its sources. */
+const TIMEOUT_MS = 120_000;
 const MAX_RATE_LIMIT_RETRIES = 3;
 
 export class OpporaError extends Error {
@@ -54,4 +55,27 @@ export async function getCredits(): Promise<number | null> {
   const res = await request<{ data_credits?: { remaining?: number; unlimited?: boolean } }>('GET', '/credits');
   if (res.data_credits?.unlimited) return Infinity;
   return res.data_credits?.remaining ?? null;
+}
+
+export type EmailStatus = 'valid' | 'risky' | 'invalid' | 'unknown' | null;
+
+/**
+ * A person's work email from their name and the company's website domain (REST /email/search).
+ * 1 data credit only when the result is valid or risky; misses are free.
+ */
+export async function findWorkEmail(person: { firstName: string; lastName: string }, domain: string) {
+  const identity = person.lastName
+    ? { first_name: person.firstName, last_name: person.lastName }
+    : { full_name: person.firstName };
+  const res = await request<{ email?: string | null; status?: EmailStatus; credit_charged?: number; credits_remaining?: number | null }>(
+    'POST',
+    '/email/search',
+    { ...identity, domain }
+  );
+  return {
+    email: res.email ?? null,
+    status: res.status ?? null,
+    creditsCharged: res.credit_charged ?? 0,
+    creditsRemaining: res.credits_remaining ?? null,
+  };
 }

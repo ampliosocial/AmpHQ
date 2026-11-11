@@ -13,7 +13,7 @@ import { getOrCreateProfile } from '@/lib/profiles';
 import { extractGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSerializer';
 import { Guest } from '@/types/crm';
 import { updateGuestAction, bulkImportGuestsAction } from '@/actions/leads';
-import { OpporaError, getCredits } from '@/lib/oppora/client';
+import { OpporaError, getCredits, findWorkEmail } from '@/lib/oppora/client';
 import { callOpporaTool } from '@/lib/oppora/mcp';
 import {
   companyDomain,
@@ -546,6 +546,131 @@ export async function deletePeopleFilterAction(id: string): Promise<{ success: t
       .eq('agency_id', profile.agency_id);
     if (error) return { success: false, error: error.message };
     return { success: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/* ── Find one person's email by name (the envelope next to the host dot) ───── */
+
+export interface FindEmailByNameInput {
+  companyId: string;
+  firstName: string;
+  lastName: string;
+  title: string;
+  /** Website or domain; the company's website is used when empty. */
+  domain: string;
+}
+
+export type FindEmailByNameResult =
+  | {
+      success: true;
+      outcome: 'added' | 'risky' | 'not_found' | 'already_added';
+      email: string | null;
+      person: Guest | null;
+      creditsUsed: number;
+      creditsRemaining: number | null;
+    }
+  | Fail;
+
+async function loadCompanyForEdit(ctx: Awaited<ReturnType<typeof requireUser>>, companyId: string) {
+  const { data: row } = await ctx.supabase
+    .from('guests')
+    .select('*')
+    .eq('agency_id', ctx.profile.agency_id)
+    .eq('id', companyId)
+    .maybeSingle();
+  if (!row || isPersonRow(row)) throw new Error('Company not found.');
+  if (!(await canEditSet(ctx, row.set_id || null))) throw new Error('Permission denied: You do not have edit access to this Set.');
+  return row;
+}
+
+async function addPersonToCompany(
+  row: Record<string, unknown>,
+  person: { name: string; title: string; email: string; emailStatus: 'Valid' | 'Risky' }
+): Promise<Guest> {
+  const meta = extractGuestMetadata(row);
+  const imported = await bulkImportGuestsAction(
+    [
+      {
+        name: person.name,
+        company: row.company as string,
+        website: row.website as string,
+        youtube: row.youtube as string,
+        linkedin: '',
+        email: person.email,
+        role: person.title,
+        status: 'new',
+        pipeline_type: 'lead',
+        potential: meta.potential,
+        raw_data: { Source: 'Oppora (email by name)', 'Email Status': person.emailStatus },
+      },
+    ],
+    {
+      setId: (row.set_id as string) || undefined,
+      setName: (row.set_name as string) || undefined,
+      setNumber: (row.set_number as number) ?? undefined,
+    },
+    'lead',
+    { skipRevalidate: true }
+  );
+  if (!imported.success || !imported.data?.[0]) throw new Error(imported.error || 'Could not add the person.');
+  return imported.data[0];
+}
+
+/**
+ * Look up one person's work email by name and company domain, and add them to the People tab when the
+ * email is valid. A risky (catch-all) email is returned but not added; misses cost nothing.
+ */
+export async function findEmailByNameAction(input: FindEmailByNameInput): Promise<FindEmailByNameResult> {
+  try {
+    const ctx = await requireUser();
+    const firstName = input.firstName.trim();
+    const lastName = input.lastName.trim();
+    if (!firstName) return { success: false, error: 'Type the first name.' };
+    const row = await loadCompanyForEdit(ctx, input.companyId);
+    const domain = companyDomain(input.domain) || companyDomain(row.website);
+    if (!domain) return { success: false, error: "This company has no website, so there's no domain to search. Type the domain." };
+
+    const found = await findWorkEmail({ firstName, lastName }, domain);
+    const base = { success: true as const, creditsUsed: found.creditsCharged, creditsRemaining: found.creditsRemaining };
+    if (!found.email || (found.status !== 'valid' && found.status !== 'risky')) {
+      return { ...base, outcome: 'not_found', email: null, person: null };
+    }
+    if (found.status === 'risky') return { ...base, outcome: 'risky', email: found.email, person: null };
+
+    const { data: existing } = await ctx.supabase
+      .from('guests')
+      .select('id')
+      .eq('agency_id', ctx.profile.agency_id)
+      .ilike('email', found.email)
+      .limit(1);
+    if (existing && existing.length) return { ...base, outcome: 'already_added', email: found.email, person: null };
+
+    const person = await addPersonToCompany(row, {
+      name: `${firstName} ${lastName}`.trim(),
+      title: input.title.trim(),
+      email: found.email,
+      emailStatus: 'Valid',
+    });
+    return { ...base, outcome: 'added', email: found.email, person };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Adds a person with a risky email the user chose to keep (no Oppora call, no credits). */
+export async function addPersonWithEmailAction(input: {
+  companyId: string;
+  name: string;
+  title: string;
+  email: string;
+}): Promise<{ success: true; person: Guest } | Fail> {
+  try {
+    const ctx = await requireUser();
+    const row = await loadCompanyForEdit(ctx, input.companyId);
+    const person = await addPersonToCompany(row, { name: input.name.trim(), title: input.title.trim(), email: input.email.trim(), emailStatus: 'Risky' });
+    return { success: true, person };
   } catch (err) {
     return fail(err);
   }
