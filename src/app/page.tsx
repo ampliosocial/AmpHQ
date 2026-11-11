@@ -1,25 +1,22 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+'use client';
 
-export default async function RootPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import SignInLoader from '@/components/auth/SignInLoader';
 
-  if (user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
+/**
+ * Opening ampliosocial.art shows the Amplio loader straight away (this page is
+ * static, so it is served instantly even when the server is waking up), then
+ * moves on to the Dashboard. Signed-out visitors are sent to /login by the
+ * proxy on /dashboard, and clients are sent to /portal by the dashboard
+ * layout, exactly as before.
+ */
+export default function RootPage() {
+  const router = useRouter();
 
-    if (profile?.role === 'client') {
-      redirect('/portal');
-    }
+  useEffect(() => {
+    router.replace('/dashboard');
+  }, [router]);
 
-    redirect('/dashboard');
-  }
-
-  redirect('/login');
+  return <SignInLoader />;
 }

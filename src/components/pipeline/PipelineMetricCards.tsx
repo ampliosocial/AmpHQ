@@ -302,17 +302,17 @@ export default function PipelineMetricCards({
 
   const pct = (n: number) => (peopleCount > 0 ? Math.round((n / peopleCount) * 100) : 0);
   const stats: { label: string; value: number; hint?: string; tone: string }[] = [
-    { label: 'Companies', value: companiesCount, tone: '#2563eb' },
-    { label: 'People', value: peopleCount, tone: '#6366f1' },
-    { label: 'Mail', value: mailOutreachCount, hint: `${pct(mailOutreachCount)}%`, tone: '#0284c7' },
-    { label: 'LinkedIn', value: linkedinSentCount, hint: `${pct(linkedinSentCount)}%`, tone: '#0a66c2' },
+    { label: 'Companies', value: companiesCount, tone: '#3d5a73' },
+    { label: 'People', value: peopleCount, tone: '#6a6390' },
+    { label: 'Mail', value: mailOutreachCount, hint: `${pct(mailOutreachCount)}%`, tone: '#4f7f8f' },
+    { label: 'LinkedIn', value: linkedinSentCount, hint: `${pct(linkedinSentCount)}%`, tone: '#3d5a73' },
   ];
 
   return (
     <div className="ui-card px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-full flex items-center justify-center flex-none" style={{ background: 'rgba(37, 99, 235, 0.10)', color: '#2563eb' }}>
+          <span className="w-7 h-7 rounded-full flex items-center justify-center flex-none" style={{ background: 'rgba(50, 50, 49, 0.07)', color: '#323231' }}>
             <SFIcon icon={sfFolder} className="w-3.5 h-3.5" />
           </span>
           <div className="min-w-0">

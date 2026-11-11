@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Source_Sans_3 } from 'next/font/google';
 import { Providers } from '@/components/providers';
 
 // Self-hosted web font so Windows, Mac and phones all render the same type
 // (the previous 'SF Pro Display' only exists on Apple devices).
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+// Amplio Social typeface, used by the Amplio light theme
+const sourceSans = Source_Sans_3({ subsets: ['latin'], display: 'swap', variable: '--font-amplio' });
 import { APP_CONFIG } from '@/lib/constants';
 import './globals.css';
+import './theme-amplio.css';
 
 export const metadata: Metadata = {
   title: {
@@ -42,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} overflow-x-hidden`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${sourceSans.variable} overflow-x-hidden`}>
       <body className="antialiased min-h-screen overflow-x-hidden bg-[var(--background)] text-[var(--foreground)]">
         <Providers>{children}</Providers>
       </body>

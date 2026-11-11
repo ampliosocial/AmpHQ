@@ -196,9 +196,9 @@ export default function PipelineFilterBar({
                   : allGuests.filter((g) => g.set_id === selectedSetId);
 
             const tierTabs = [
-              { value: 'A', label: 'Tier A • Podcast', color: '#0ea5e9' },
-              { value: 'B', label: 'Tier B • Long Form', color: '#6366f1' },
-              { value: 'C', label: 'Tier C • Others', color: '#f59e0b' },
+              { value: 'A', label: 'Tier A • Podcast', color: '#4f7f8f' },
+              { value: 'B', label: 'Tier B • Long Form', color: '#6a6390' },
+              { value: 'C', label: 'Tier C • Others', color: '#b07a3a' },
               { value: 'unclassified', label: 'Unclassified', color: 'var(--text-muted)' },
             ];
 

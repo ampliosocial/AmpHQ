@@ -1,0 +1,126 @@
+/* ==========================================================================
+   AmpHQ — Amplio light theme
+   Same palette as the Amplio Social site (charcoal #323231, cream #fffaf5),
+   in a light, paper-like version for daily work. Overrides tokens only, plus
+   a faint halftone texture. No layout or behaviour changes.
+   ========================================================================== */
+:root {
+  --charcoal: #323231;
+  --charcoal-2: #474745;
+  --cream: #fffaf5;
+
+  /* Canvas & surfaces */
+  --bg-main: #f5f1eb;
+  --bg-app: #f5f1eb;
+  --bg-surface: #fffdfa;
+  --color-card: #fffdfa;
+  --bg-container: #fffdfa;
+  --bg-subtle: #f3eee7;
+  --bg-surface-hover: #ece6dd;
+
+  /* Primary = charcoal (like the site's pills, inverted for a light page) */
+  --color-primary: #323231;
+  --btn-primary-bg: #323231;
+  --color-card-active: #323231;
+  --color-primary-hover: #1f1f1e;
+  --text-on-primary: #fffaf5;
+  --color-button-text: #fffaf5;
+  --btn-secondary-bg: rgba(50, 50, 49, 0.05);
+  --btn-secondary-border: rgba(50, 50, 49, 0.18);
+  --btn-secondary-text: #323231;
+  --btn-secondary-hover-bg: rgba(50, 50, 49, 0.09);
+  --color-primary-subtle: rgba(50, 50, 49, 0.07);
+  --color-primary-light: rgba(50, 50, 49, 0.07);
+  --color-row-selected: rgba(50, 50, 49, 0.045);
+  --bg-row-selected: rgba(50, 50, 49, 0.045);
+
+  /* Text & borders */
+  --text-primary: #2b2b2a;
+  --color-text-main: #2b2b2a;
+  --color-table-title: #2b2b2a;
+  --text-secondary: #5c5853;
+  --color-text-nav: #5c5853;
+  --text-muted: #9a948b;
+  --border-subtle: #e8e1d7;
+  --color-border: #e8e1d7;
+  --border-focus: #323231;
+
+  /* Soft accents, muted to sit with charcoal and cream */
+  --blue-50: #f1efe9;
+  --blue-100: #e6e1d8;
+  --blue-300: #b9b2a6;
+  --blue-500: #6f6a62;
+  --blue-600: #323231;
+  --blue-700: #1f1f1e;
+  --sky-500: #4f7f8f;
+
+  --shadow-card: 0 0 0 1px rgba(50, 50, 49, 0.07), 0 1px 2px rgba(50, 50, 49, 0.05);
+  --shadow-card-hover: 0 0 0 1px rgba(50, 50, 49, 0.10), 0 8px 20px -8px rgba(50, 50, 49, 0.16);
+  --shadow-sm: 0 0 0 1px rgba(50, 50, 49, 0.06), 0 1px 2px rgba(50, 50, 49, 0.05);
+  --nav-active-bg: #fffdfa;
+  --font-family: var(--font-amplio), var(--font-inter), -apple-system, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Typeface of the Amplio site */
+body {
+  font-family: var(--font-amplio, var(--font-family));
+}
+
+/* Faint halftone texture on the canvas, like the Amplio site but light */
+body {
+  background-color: var(--bg-main);
+  background-image: radial-gradient(rgba(50, 50, 49, 0.075) 0.9px, transparent 1.15px);
+  background-size: 14px 14px;
+}
+
+/* Key action tones: same meaning, earthier shades */
+.tone-blue { --tone: #3d5a73; }
+.tone-sky { --tone: #477b8a; }
+.tone-violet { --tone: #6a5a85; }
+.tone-indigo { --tone: #535d86; }
+.tone-teal { --tone: #4b7a6c; }
+.tone-rose { --tone: #a34848; }
+.amp-tone {
+  background-color: color-mix(in srgb, var(--tone) 9%, #fffdfa) !important;
+  border-color: color-mix(in srgb, var(--tone) 22%, #fffdfa) !important;
+}
+
+/* Primary (solid) buttons: charcoal pill feel */
+button[style*="var(--btn-primary-bg)"],
+button[style*="background-color: var(--color-primary)"],
+a[style*="background-color: var(--color-primary)"] {
+  background-image: none;
+  box-shadow: 0 1px 2px rgba(50, 50, 49, 0.25);
+}
+
+/* Sidebar: neutral tiles, charcoal when active */
+nav a[href="/dashboard"],
+nav a[href="/yt-sorting/sets"],
+nav a[href="/pipeline/sets"],
+nav a[href="/editors"],
+nav a[href="/clients/leads"],
+nav a[href="/clients/users"] {
+  --tile-bg: #efe9e0;
+  --tile-fg: #474745;
+}
+nav a[style*="--nav-active-bg"] > div:first-child {
+  background: #323231;
+}
+nav a[style*="--nav-active-bg"] > div:first-child svg {
+  color: #fffaf5 !important;
+}
+
+/* Loader in the same palette */
+.amp-cube span { border-color: rgba(50, 50, 49, 0.45); background: rgba(239, 233, 224, 0.85); }
+.amp-cube span:nth-child(1) { background: rgba(50, 50, 49, 0.85); border-color: #323231; }
+.amp-cube span:nth-child(3) { background: rgba(111, 106, 98, 0.6); border-color: #6f6a62; }
+.amp-cube span:nth-child(5) { background: rgba(185, 178, 166, 0.7); border-color: #9a948b; }
+.amp-cube-wrap > i { background: rgba(50, 50, 49, 0.2); }
+.amp-skel { background: #ece6dd; }
+
+/* Table hover in warm grey */
+@media (hover: hover) and (pointer: fine) {
+  table tbody tr:hover > td {
+    background-color: rgba(50, 50, 49, 0.03);
+  }
+}

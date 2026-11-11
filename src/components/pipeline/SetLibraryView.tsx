@@ -383,14 +383,14 @@ export default function SetLibraryView({
 
             const segments = isYt
               ? [
-                  { key: 'A', label: 'A', value: stats.tierA, color: '#0ea5e9' },
-                  { key: 'B', label: 'B', value: stats.tierB, color: '#6366f1' },
-                  { key: 'C', label: 'C', value: stats.tierC, color: '#f59e0b' },
+                  { key: 'A', label: 'A', value: stats.tierA, color: '#4f7f8f' },
+                  { key: 'B', label: 'B', value: stats.tierB, color: '#6a6390' },
+                  { key: 'C', label: 'C', value: stats.tierC, color: '#b07a3a' },
                 ]
               : [
-                  { key: 'contacted', label: 'Contacted', value: stats.contacted, color: '#3b82f6' },
-                  { key: 'meetings', label: 'Meetings', value: stats.meetings, color: '#6366f1' },
-                  { key: 'closed', label: 'Closed', value: stats.closed, color: '#16a34a' },
+                  { key: 'contacted', label: 'Contacted', value: stats.contacted, color: '#4f6f8f' },
+                  { key: 'meetings', label: 'Meetings', value: stats.meetings, color: '#6a6390' },
+                  { key: 'closed', label: 'Closed', value: stats.closed, color: '#4b7a6c' },
                 ];
             const counted = segments.reduce((sum, s) => sum + (s.value || 0), 0);
             const remaining = Math.max(0, total - counted);

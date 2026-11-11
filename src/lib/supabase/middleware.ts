@@ -43,10 +43,11 @@ export async function updateSession(request: NextRequest) {
 
   let user = null;
   try {
-    const {
-      data: { user: authUser },
-      error: authError,
-    } = await supabase.auth.getUser();
+    // getClaims() verifies the session token locally when the project uses
+    // signing keys (no network round trip), refreshing it when needed; pages
+    // still run the full getUser() check before showing any data.
+    const { data: claimsData, error: authError } = await supabase.auth.getClaims();
+    const authUser = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
     if (authError) {
       if (

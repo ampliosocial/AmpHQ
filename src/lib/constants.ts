@@ -84,16 +84,16 @@ export const POTENTIAL_OPTIONS = [
 
 export const CLASSIFICATION_SELECT_OPTIONS = [
   { value: 'unclassified', label: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' },
-  { value: 'A', label: 'Tier A • Podcast', color: '#0369a1', bg: 'rgba(14, 165, 233, 0.13)' },
-  { value: 'B', label: 'Tier B • Long Form', color: '#4338ca', bg: 'rgba(99, 102, 241, 0.12)' },
-  { value: 'C', label: 'Tier C • Others', color: '#b45309', bg: 'rgba(245, 158, 11, 0.15)' },
+  { value: 'A', label: 'Tier A • Podcast', color: '#3f6875', bg: 'rgba(79, 127, 143, 0.14)' },
+  { value: 'B', label: 'Tier B • Long Form', color: '#57507a', bg: 'rgba(106, 99, 144, 0.13)' },
+  { value: 'C', label: 'Tier C • Others', color: '#8a5a22', bg: 'rgba(176, 122, 58, 0.15)' },
 ];
 
 export const YT_TIER_OPTIONS = [
   { value: 'all', label: 'All Tiers' },
-  { value: 'A', label: 'Tier A • Podcast', badge: 'Tier A', color: '#0369a1', bg: 'rgba(14, 165, 233, 0.13)', border: 'rgba(14, 165, 233, 0.30)' },
-  { value: 'B', label: 'Tier B • Long Form', badge: 'Tier B', color: '#4338ca', bg: 'rgba(99, 102, 241, 0.12)', border: 'rgba(99, 102, 241, 0.28)' },
-  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#b45309', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.30)' },
+  { value: 'A', label: 'Tier A • Podcast', badge: 'Tier A', color: '#3f6875', bg: 'rgba(79, 127, 143, 0.14)', border: 'rgba(79, 127, 143, 0.30)' },
+  { value: 'B', label: 'Tier B • Long Form', badge: 'Tier B', color: '#57507a', bg: 'rgba(106, 99, 144, 0.13)', border: 'rgba(106, 99, 144, 0.28)' },
+  { value: 'C', label: 'Tier C • Others', badge: 'Tier C', color: '#8a5a22', bg: 'rgba(176, 122, 58, 0.15)', border: 'rgba(176, 122, 58, 0.30)' },
   { value: 'unclassified', label: 'Unclassified', badge: 'Unclassified', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)', border: 'var(--border-subtle)' },
 ];
 
