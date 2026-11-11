@@ -124,3 +124,135 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
     background-color: rgba(50, 50, 49, 0.03);
   }
 }
+
+
+/* ==========================================================================
+   Amplio dark theme (toggle in the sidebar). Charcoal and cream, as on the
+   Amplio Social site. html.dark beats the light :root tokens above.
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --bg-main: #262625;
+  --bg-app: #262625;
+  --bg-surface: #313130;
+  --color-card: #313130;
+  --bg-container: #313130;
+  --bg-subtle: #393937;
+  --bg-surface-hover: #41413e;
+
+  --color-primary: #fffaf5;
+  --btn-primary-bg: #fffaf5;
+  --color-card-active: #fffaf5;
+  --color-primary-hover: #ece6dd;
+  --text-on-primary: #2b2b2a;
+  --color-button-text: #2b2b2a;
+  --btn-secondary-bg: rgba(255, 250, 245, 0.06);
+  --btn-secondary-border: rgba(255, 250, 245, 0.18);
+  --btn-secondary-text: #fffaf5;
+  --btn-secondary-hover-bg: rgba(255, 250, 245, 0.10);
+  --color-primary-subtle: rgba(255, 250, 245, 0.08);
+  --color-primary-light: rgba(255, 250, 245, 0.08);
+  --color-row-selected: rgba(255, 250, 245, 0.05);
+  --bg-row-selected: rgba(255, 250, 245, 0.05);
+
+  --text-primary: #f4efe8;
+  --color-text-main: #f4efe8;
+  --color-table-title: #f4efe8;
+  --text-secondary: #c9c2b7;
+  --color-text-nav: #c9c2b7;
+  --text-muted: #8d877d;
+  --border-subtle: #44433f;
+  --color-border: #44433f;
+  --border-focus: #fffaf5;
+
+  --blue-50: #393937;
+  --blue-100: #41413e;
+  --blue-300: #6f6a62;
+  --blue-500: #b9b2a6;
+  --blue-600: #fffaf5;
+  --blue-700: #ffffff;
+
+  --shadow-card: 0 0 0 1px rgba(255, 250, 245, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 0 0 1px rgba(255, 250, 245, 0.12), 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 0 0 1px rgba(255, 250, 245, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --nav-active-bg: #393937;
+}
+html.dark body {
+  background-color: var(--bg-main);
+  background-image: radial-gradient(rgba(255, 250, 245, 0.07) 0.9px, transparent 1.15px);
+  color: var(--text-primary);
+}
+
+/* Soft action tones on charcoal */
+html.dark .amp-tone {
+  background-color: color-mix(in srgb, var(--tone) 24%, #313130) !important;
+  border-color: color-mix(in srgb, var(--tone) 45%, #313130) !important;
+  color: color-mix(in srgb, var(--tone) 30%, #fffaf5) !important;
+}
+html.dark .amp-tone svg { color: color-mix(in srgb, var(--tone) 45%, #fffaf5); }
+html.dark .huly-btn.surface-control {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+}
+html.dark .amp-chip {
+  background: color-mix(in srgb, var(--chip) 22%, #313130);
+  color: color-mix(in srgb, var(--chip) 30%, #fffaf5);
+}
+html.dark .amp-chip[data-zero="true"] { background: var(--bg-subtle); color: var(--text-muted); }
+
+/* Sidebar tiles */
+html.dark nav a[href="/dashboard"],
+html.dark nav a[href="/yt-sorting/sets"],
+html.dark nav a[href="/pipeline/sets"],
+html.dark nav a[href="/editors"],
+html.dark nav a[href="/clients/leads"],
+html.dark nav a[href="/clients/users"] {
+  --tile-bg: rgba(255, 250, 245, 0.07);
+  --tile-fg: #ddd6cb;
+}
+html.dark nav a[style*="--nav-active-bg"] > div:first-child { background: #fffaf5; }
+html.dark nav a[style*="--nav-active-bg"] > div:first-child svg { color: #2b2b2a !important; }
+
+/* Loader, skeletons, table hover */
+html.dark .amp-skel { background: #3a3a38; }
+html.dark .amp-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 250, 245, 0.08), transparent); }
+html.dark .amp-cube span { background: rgba(255, 250, 245, 0.12); border-color: rgba(255, 250, 245, 0.45); }
+html.dark .amp-cube span:nth-child(1) { background: rgba(255, 250, 245, 0.85); border-color: #fffaf5; }
+@media (hover: hover) and (pointer: fine) {
+  html.dark table tbody tr:hover > td { background-color: rgba(255, 250, 245, 0.035); }
+}
+
+/* Theme switch (sidebar footer) */
+.amp-theme-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.amp-theme-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.amp-theme-toggle button[data-active="true"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+.amp-theme-toggle-single {
+  color: var(--text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .amp-theme-toggle button:not([data-active="true"]):hover { color: var(--text-primary); }
+  .amp-theme-toggle-single:hover { background: var(--bg-surface-hover); }
+}
