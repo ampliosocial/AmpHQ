@@ -51,7 +51,7 @@ export default function ContentCalendarPageClient({
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<'month' | 'day'>('month');
-  const [modalDefaultTime, setModalDefaultTime] = useState<string>('12:00');
+  const [modalDefaultTime, setModalDefaultTime] = useState<string>(''); // empty: the form suggests a time (next hour for today)
   const [activeItem, setActiveItem] = useState<ClientContentCalendarItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -143,7 +143,7 @@ export default function ContentCalendarPageClient({
     if (targetTime) {
       setModalDefaultTime(targetTime);
     } else {
-      setModalDefaultTime('12:00');
+      setModalDefaultTime('');
     }
     setEditingItem(null);
     setIsModalOpen(true);
