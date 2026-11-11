@@ -85,7 +85,7 @@ export default function LoginPage() {
   return (
     <div
       className="relative h-screen w-screen overflow-hidden flex items-center justify-center px-5"
-      style={{ background: CHARCOAL, color: CREAM, fontFamily: 'var(--font-amplio), var(--font-family)' }}
+      style={{ background: CHARCOAL, color: CREAM, fontFamily: 'var(--font-amplio), var(--font-family)', colorScheme: 'dark' }}
     >
       <DotField />
 

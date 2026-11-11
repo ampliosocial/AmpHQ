@@ -1402,3 +1402,19 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
 @media (prefers-reduced-motion: reduce) {
   .amp-signin-mark { animation: none; }
 }
+/* Login: Chrome autofill preview/selection stays readable on the dark panel; cream focus ring */
+.amp-login-input:-webkit-autofill,
+.amp-login-input:-webkit-autofill:hover,
+.amp-login-input:-webkit-autofill:focus,
+.amp-login-input:autofill {
+  -webkit-text-fill-color: #fffaf5 !important;
+  -webkit-box-shadow: 0 0 0 1000px #3b3b3a inset !important;
+  caret-color: #fffaf5;
+  transition: background-color 9999s ease-out 0s;
+}
+.amp-login-input:focus,
+.amp-login-input:focus-visible {
+  outline: none;
+  border-color: rgba(255, 250, 245, 0.5);
+  box-shadow: 0 0 0 3px rgba(255, 250, 245, 0.12);
+}
