@@ -164,7 +164,7 @@ export default function PipelineToolbar({
             <button
               type="button"
               onClick={onCreateSetOpen}
-              className="huly-btn size-sm surface-control flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              className="huly-btn size-sm amp-tone tone-sky flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
               style={{
                 backgroundColor: 'transparent',
                 borderColor: 'var(--border-subtle)',
@@ -199,7 +199,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={() => onDeleteSet(selectedSetId)}
-                className="huly-btn size-sm surface-control flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                className="huly-btn size-sm amp-tone tone-rose flex items-center gap-1.5 px-2.5 border rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                 style={{
                   backgroundColor: 'transparent',
                   borderColor: 'var(--border-subtle)',
@@ -221,7 +221,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onClassifyChannels}
-                className="huly-btn size-sm btn-secondary flex items-center gap-1.5 px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
+                className="huly-btn size-sm amp-tone tone-violet flex items-center gap-1.5 px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
                 title={selectedIds.length > 0 ? `Classify ${selectedIds.length} selected channels with YouTube API` : 'Classify channels in active view / set'}
               >
                 <span>{selectedIds.length > 0 ? `Classify (${selectedIds.length})` : 'Classify'}</span>
@@ -245,7 +245,7 @@ export default function PipelineToolbar({
               <button
                 type="button"
                 onClick={onAddSingleLead}
-                className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
+                className="huly-btn size-sm amp-tone tone-indigo flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
               >
                 <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                 <span>Add Lead</span>
@@ -255,7 +255,7 @@ export default function PipelineToolbar({
                 <button
                   type="button"
                   onClick={() => setIsAddLeadDropdownOpen((prev) => !prev)}
-                  className="huly-btn size-sm btn-secondary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
+                  className="huly-btn size-sm amp-tone tone-indigo flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
                 >
                   <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
                   <span>Add Lead</span>
@@ -299,7 +299,7 @@ export default function PipelineToolbar({
           <button
             type="button"
             onClick={() => setIsExportDropdownOpen((prev) => !prev)}
-            className="huly-btn size-sm btn-primary flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
+            className="huly-btn size-sm amp-tone tone-blue flex items-center justify-center px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all gap-1.5"
             title={selectedIds.length > 0 ? `Export ${selectedIds.length} selected leads` : 'Export Leads'}
           >
             <SFIcon icon={sfDocumentOnDocument} className="w-3.5 h-3.5" />

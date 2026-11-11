@@ -676,7 +676,9 @@ export default function PipelineTable({
                 >
                   {isActiveClients
                     ? 'No active clients found. Convert leads in the Lead Pipeline to see them here.'
-                    : 'No leads found matching current filters. Click "Add Lead" to create your first prospect.'}
+                    : isEditorView
+                      ? 'No leads are assigned for editing yet.'
+                      : 'No leads match the current filters. Use "Add Lead" to create a prospect.'}
                 </td>
               </tr>
             ) : isYtSorting ? (

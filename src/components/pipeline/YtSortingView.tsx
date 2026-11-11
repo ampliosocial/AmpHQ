@@ -407,13 +407,7 @@ export default function YtSortingView({
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
         <div className="fixed inset-0 top-0 left-0 w-screen h-screen z-[99999] flex items-center justify-center bg-black/20 backdrop-blur-[2px] pointer-events-auto select-none">
-          <div
-            className="w-9 h-9 rounded-full border-[2.5px] border-t-transparent animate-spin"
-            style={{
-              borderColor: 'rgba(255, 255, 255, 0.25)',
-              borderTopColor: 'var(--color-primary)',
-            }}
-          />
+          <div className="ui-card flex items-center gap-3 px-4 py-3" role="status"><div className="amp-bars" aria-hidden><span /><span /><span /></div><span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Working on it…</span></div>
         </div>
       )}
 

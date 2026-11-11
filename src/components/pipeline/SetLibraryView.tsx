@@ -1,5 +1,6 @@
 'use client';
 
+import PageLoader from '@/components/ui/PageLoader';
 import React, { useState, useMemo, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -307,14 +308,8 @@ export default function SetLibraryView({
 
   if (openingSetId) {
     return (
-      <div className="w-full min-h-[60vh] flex items-center justify-center animate-in fade-in duration-200">
-        <div
-          className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            borderTopColor: 'var(--color-primary)',
-          }}
-        />
+      <div className="w-full">
+        <PageLoader />
       </div>
     );
   }
@@ -355,7 +350,7 @@ export default function SetLibraryView({
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-bold cursor-pointer transition-all shadow-sm flex-none bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] active:scale-95"
+            className="huly-btn size-sm amp-tone tone-sky flex items-center gap-1.5 px-3 flex-none cursor-pointer"
           >
             <SFIcon icon={sfPlus} className="w-3.5 h-3.5" />
             <span>New Set</span>
@@ -388,17 +383,11 @@ export default function SetLibraryView({
                 <th className="font-caps-medium-12 w-16 min-w-[60px]" style={{ color: 'var(--text-secondary)' }}>
                   Set #
                 </th>
-                <th className="font-caps-medium-12 min-w-[160px] sm:w-[26%]" style={{ color: 'var(--text-secondary)' }}>
-                  Set Name
+                <th className="font-caps-medium-12 min-w-[200px]" style={{ color: 'var(--text-secondary)' }}>
+                  Set
                 </th>
-                <th className="font-caps-medium-12 min-w-[120px] sm:w-[18%]" style={{ color: 'var(--text-secondary)' }}>
-                  Created By
-                </th>
-                <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>
-                  Date Created
-                </th>
-                <th className="font-caps-medium-12 min-w-[90px] text-center" style={{ color: 'var(--text-secondary)' }}>
-                  Total Leads
+                <th className="font-caps-medium-12 min-w-[70px] text-right" style={{ color: 'var(--text-secondary)' }}>
+                  Leads
                 </th>
                 {isYt ? (
                   <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>
@@ -417,7 +406,7 @@ export default function SetLibraryView({
             <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
               {filteredSets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-4 text-center font-regular-12 text-[var(--text-muted)]">
+                  <td colSpan={5} className="py-12 px-4 text-center font-regular-12 text-[var(--text-muted)]">
                     {searchQuery ? 'No sets match your search query.' : 'No sets created yet. Click "New Set" to create your first organized batch.'}
                   </td>
                 </tr>
@@ -463,36 +452,32 @@ export default function SetLibraryView({
                       </td>
 
                       {/* Set Name */}
-                      <td className="py-2 px-1 sm:px-2 max-w-[220px] sm:max-w-[320px]">
+                      <td className="py-2.5 px-1 sm:px-2 max-w-[260px] sm:max-w-[380px]">
                         <Link
                           href={`${pipelineHref}?set=${set.id}`}
                           onClick={(e) => handleOpenSet(e, set.id)}
-                          className="font-bold-12 text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors inline-block max-w-full truncate align-middle"
+                          className="text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors block max-w-full truncate"
+                          style={{ fontSize: 13, fontWeight: 600 }}
                           title={set.set_name || `Set #${set.set_number}`}
                         >
                           {set.set_name || `Set #${set.set_number}`}
                         </Link>
+                        <div className="truncate mt-0.5" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                          {set.creator_name || 'System'} · {createdDate}
+                        </div>
                       </td>
-
-                      {/* Created By */}
-                      <td className="py-2 px-1 sm:px-2 font-medium-12 text-[var(--text-secondary)]">
-                        <span className="font-medium-12 text-[var(--text-primary)]">{set.creator_name || 'System'}</span>
-                      </td>
-
-                      {/* Date Created */}
-                      <td className="py-2 px-1 sm:px-2 font-regular-11 text-[var(--text-muted)] whitespace-nowrap">{createdDate}</td>
 
                       {/* Total Leads */}
-                      <td className="py-2 px-1 sm:px-2 text-center">
+                      <td className="py-2.5 px-1 sm:px-2 text-right">
                         <span
-                          className="px-2 py-0.5 rounded-full text-[10.5px] font-bold inline-block"
+                          className="tabular"
                           style={{
-                            backgroundColor: stats.total > 0 ? 'var(--bg-app)' : 'transparent',
+                            fontSize: 14,
+                            fontWeight: 650,
                             color: stats.total > 0 ? 'var(--text-primary)' : 'var(--text-muted)',
-                            border: '1px solid var(--border-subtle)',
                           }}
                         >
-                          {stats.total}
+                          {stats.total.toLocaleString('en-US')}
                         </span>
                       </td>
 
@@ -531,10 +516,8 @@ export default function SetLibraryView({
                           <Link
                             href={`${pipelineHref}?set=${set.id}`}
                             onClick={(e) => handleOpenSet(e, set.id)}
-                            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-bold transition-all cursor-pointer ${
-                              openingSetId === set.id
-                                ? 'bg-[var(--color-primary)] text-white shadow-xs pointer-events-none'
-                                : 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-white hover:shadow-xs active:scale-95'
+                            className={`huly-btn size-sm amp-tone tone-blue group flex items-center gap-1.5 px-3 cursor-pointer ${
+                              openingSetId === set.id ? 'pointer-events-none opacity-70' : ''
                             }`}
                             title="Open Set in Table"
                           >

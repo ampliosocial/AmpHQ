@@ -359,12 +359,7 @@ export default function PipelineFilterBar({
           <button
             type="button"
             onClick={onMoveToLeads}
-            className="h-7 px-2.5 flex items-center gap-1.5 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-colors flex-shrink-0 cursor-pointer shadow-xs border"
-            style={{
-              backgroundColor: 'var(--color-primary)',
-              color: 'var(--color-button-text)',
-              borderColor: 'var(--color-primary)',
-            }}
+            className="huly-btn size-sm amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
             title="Copy selected rows or all rows from this view to Lead Pipeline in a new Set"
           >
             <SFIcon icon={sfArrowRight} className="w-3 h-3" />
@@ -385,12 +380,7 @@ export default function PipelineFilterBar({
             <button
               type="button"
               onClick={() => pocFileInputRef.current?.click()}
-              className="h-7 px-2.5 flex items-center gap-1.5 text-[11px] font-semibold rounded-[var(--radius-sm)] transition-colors flex-shrink-0 cursor-pointer shadow-xs border"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: 'var(--color-button-text)',
-                borderColor: 'var(--color-primary)',
-              }}
+              className="huly-btn size-sm amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
               title="Import POCs/People for companies in this set"
             >
               <SFIcon icon={sfPersonBadgePlus} className="w-3.5 h-3.5" />

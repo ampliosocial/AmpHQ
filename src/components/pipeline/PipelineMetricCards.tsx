@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BRAND_COLORS } from '@/lib/constants';
 import {
   SFIcon,
@@ -10,6 +10,7 @@ import {
   sfBuilding2,
   sfEnvelope,
   sfPaperplane,
+  sfChevronDown,
 } from '@/components/icons';
 
 interface PipelineMetricCardsProps {
@@ -43,6 +44,22 @@ export default function PipelineMetricCards({
   activeSetDates,
   activeSetEditors = [],
 }: PipelineMetricCardsProps) {
+  // Set header starts as one slim bar; "Details" opens the full cards (remembered per browser)
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('amphq:set-header-expanded') === '1') setExpanded(true);
+    } catch {}
+  }, []);
+  const toggleExpanded = () => {
+    setExpanded((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('amphq:set-header-expanded', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
   const companiesCount = metrics.totalCompanies ?? metrics.total;
   const peopleCount = metrics.totalPeople ?? metrics.total;
   const mailOutreachCount = metrics.mailOutreachCount ?? metrics.mailSent;
@@ -158,7 +175,7 @@ export default function PipelineMetricCards({
     linkedinSentCount,
   ]);
 
-  return (
+  const detailCards = (
     <div className="flex flex-wrap items-stretch gap-2.5 sm:gap-3">
       {pipelineCards.map((cardItem, idx) => {
         if ('isStackedOutreachGroup' in cardItem && cardItem.isStackedOutreachGroup && cardItem.cards) {
@@ -280,6 +297,55 @@ export default function PipelineMetricCards({
           </div>
         );
       })}
+    </div>
+  );
+
+  const pct = (n: number) => (peopleCount > 0 ? Math.round((n / peopleCount) * 100) : 0);
+  const stats: { label: string; value: number; hint?: string; tone: string }[] = [
+    { label: 'Companies', value: companiesCount, tone: '#2563eb' },
+    { label: 'People', value: peopleCount, tone: '#6366f1' },
+    { label: 'Mail', value: mailOutreachCount, hint: `${pct(mailOutreachCount)}%`, tone: '#0284c7' },
+    { label: 'LinkedIn', value: linkedinSentCount, hint: `${pct(linkedinSentCount)}%`, tone: '#0a66c2' },
+  ];
+
+  return (
+    <div className="ui-card px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-7 h-7 rounded-full flex items-center justify-center flex-none" style={{ background: 'rgba(37, 99, 235, 0.10)', color: '#2563eb' }}>
+            <SFIcon icon={sfFolder} className="w-3.5 h-3.5" />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate" style={{ fontSize: 13, fontWeight: 650, color: 'var(--text-primary)' }} title={activeSetName || 'All Leads'}>
+              {activeSetName || 'All Leads'}
+            </div>
+            <div className="truncate" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {activeSetOwner || 'Agency Admin'} · {editorsDisplay.value} · Updated {activeSetDates.updated}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+          {stats.map((s) => (
+            <span key={s.label} className="amp-chip" data-zero={s.value === 0} style={{ ['--chip' as string]: s.tone }}>
+              {s.label} <b className="tabular">{s.value}</b>
+              {s.hint && s.value > 0 ? <span style={{ opacity: 0.7 }}>{s.hint}</span> : null}
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            aria-expanded={expanded}
+            className="huly-btn size-sm surface-control flex items-center gap-1 px-2.5"
+            title={expanded ? 'Hide set details' : 'Show set details'}
+          >
+            <span>{expanded ? 'Less' : 'Details'}</span>
+            <SFIcon icon={sfChevronDown} className={`w-3 h-3 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {expanded && <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>{detailCards}</div>}
     </div>
   );
 }

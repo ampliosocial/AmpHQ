@@ -1181,3 +1181,64 @@ a[title*="Website"] svg[data-brand="web"] {
   .amp-bars span { transform: scaleY(0.7); }
   button:not(:disabled):active { transform: none; }
 }
+
+/* ==========================================================================
+   AmpHQ refresh — round 3: one button family, soft tones, coloured sidebar
+   ========================================================================== */
+/* One family: same height, corners, weight and icon size everywhere */
+.huly-btn.size-sm {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+}
+.huly-btn.size-sm svg {
+  width: 14px;
+  height: 14px;
+}
+.huly-btn.surface-control {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+@media (hover: hover) and (pointer: fine) {
+  .huly-btn.surface-control:hover:not(:disabled) {
+    background-color: var(--bg-subtle) !important;
+  }
+}
+
+/* Soft colour tones for key actions (colour tells you what kind of action it is) */
+.amp-tone {
+  --tone: var(--blue-600);
+  background-color: color-mix(in srgb, var(--tone) 10%, white) !important;
+  background-image: none !important;
+  color: color-mix(in srgb, var(--tone) 78%, #0f172a) !important;
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, white) !important;
+  box-shadow: none !important;
+}
+.amp-tone svg {
+  color: var(--tone);
+}
+@media (hover: hover) and (pointer: fine) {
+  .amp-tone:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--tone) 17%, white) !important;
+    border-color: color-mix(in srgb, var(--tone) 36%, white) !important;
+  }
+}
+.tone-blue { --tone: #2563eb; }   /* Export, Open */
+.tone-sky { --tone: #0284c7; }    /* New Set */
+.tone-violet { --tone: #7c3aed; } /* Classify */
+.tone-indigo { --tone: #4f46e5; } /* Add Lead */
+.tone-teal { --tone: #0d9488; }   /* Copy to Leads, Add POCs */
+.tone-rose { --tone: #e11d48; }   /* Delete */
+
+/* Colour-coded sidebar icons: Dashboard blue, Classify sky, Outreach indigo, Client teal */
+a[href="/dashboard"] svg { color: #2563eb; }
+a[href="/yt-sorting/sets"] svg { color: #0284c7; }
+a[href="/pipeline/sets"] svg,
+a[href="/editors"] svg { color: #4f46e5; }
+a[href="/clients/leads"] svg,
+a[href="/clients/users"] svg { color: #0d9488; }
