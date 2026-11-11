@@ -44,6 +44,8 @@ interface PipelineFilterBarProps {
   onImportPOCs?: (file: File) => void;
   /** Opens Find People (Oppora) for the selected or visible companies. */
   onFindPeople?: () => void;
+  /** Strategy tabs (Master View, Unmapped, Email Only, ...). The Lead Pipeline turns them off. */
+  showStrategyTabs?: boolean;
   onMoveToLeads?: () => void;
   canManageLeads?: boolean;
 }
@@ -76,6 +78,7 @@ export default function PipelineFilterBar({
   onClearFocusedCompany,
   onImportPOCs,
   onFindPeople,
+  showStrategyTabs = true,
   onMoveToLeads,
   canManageLeads = true,
 }: PipelineFilterBarProps) {
@@ -185,7 +188,7 @@ export default function PipelineFilterBar({
               </div>
             )}
 
-            <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-2 flex-none" />
+            {showStrategyTabs && <div className="h-4 w-[1px] bg-[var(--border-subtle)] mx-2 flex-none" />}
           </>
         )}
 
@@ -279,7 +282,7 @@ export default function PipelineFilterBar({
               </div>
             );
           })()
-        ) : isEditorView ? null : (
+        ) : isEditorView || !showStrategyTabs ? null : (
           <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
             {PIPELINE_TABS.map((tab) => {
               const isActive = activeTab === tab.value;

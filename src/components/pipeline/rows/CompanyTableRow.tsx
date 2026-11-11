@@ -4,12 +4,10 @@ import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/Brand
 import React from 'react';
 import { Guest } from '@/types/crm';
 import {
-  OUTREACH_CHANNELS,
   BRAND_COLORS,
   sanitizeUrlValue,
 } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
-import CustomDropdown from '../CustomDropdown';
 import {
   SFIcon,
   sfPlayFill,
@@ -29,6 +27,8 @@ export interface CompanyGroup {
   companyKey: string;
   companyName: string;
   industry: string;
+  /** Estimated revenue from the imported CSV, e.g. "$10M–$20M"; empty when unknown. */
+  revenue?: string;
   website: string;
   youtube: string;
   linkedin: string;
@@ -73,12 +73,12 @@ function CompanyTableRowComponent({
   const {
     companyName,
     industry,
+    revenue,
     website,
     youtube,
     linkedin,
     people,
     primaryLead,
-    outreach_channel,
     status,
     linkedin_status,
     touches,
@@ -152,10 +152,11 @@ function CompanyTableRowComponent({
 
       {/* 1. Company */}
       <td className="py-2 px-1 sm:px-2">
+        {/* Long names wrap onto a second line instead of being cut off; the full name also shows on hover. */}
         <div
-          className="font-bold-12 text-[var(--text-primary)] leading-tight truncate"
+          className="font-bold-12 text-[var(--text-primary)] leading-snug line-clamp-2 break-words"
           style={{
-            maxWidth: 'clamp(100px, 12vw, 170px)',
+            maxWidth: 'clamp(160px, 16vw, 240px)',
           }}
           title={companyName}
         >
@@ -234,14 +235,14 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 4. Strategy */}
+      {/* 4. Revenue (estimated, from the imported CSV) */}
       <td className="py-2 px-1 sm:px-2 min-w-[110px]">
-        <CustomDropdown
-          value={outreach_channel || 'unmapped'}
-          options={OUTREACH_CHANNELS}
-          disabled={!canManageLeads}
-          onChange={(val) => onUpdateField(primaryLead.id, 'outreach_channel', val)}
-        />
+        <span
+          className={`font-medium-12 whitespace-nowrap tabular-nums ${revenue ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
+          title={revenue ? `Estimated revenue: ${revenue}` : 'No revenue in the imported data'}
+        >
+          {revenue || '—'}
+        </span>
       </td>
 
       {/* 6. Campaign Stats (Two horizontally aligned checkboxes: Email & LinkedIn) */}

@@ -425,7 +425,6 @@ export default function LeadPipelineView({
         onSearchChange={setSearchQuery}
         statusFilter={statusFilter}
         onStatusChange={setStatusFilter}
-        activeStatuses={LEAD_STATUSES}
         potentialFilter={potentialFilter}
         onPotentialChange={setPotentialFilter}
         currentPage={currentPage}
@@ -440,6 +439,8 @@ export default function LeadPipelineView({
         onClearFocusedCompany={() => setFocusedCompany(null)}
         onImportPOCs={(file) => importPOCsFromFile(file)}
         onFindPeople={canFindPeople ? openFindPeople : undefined}
+        showStrategyTabs={false}
+        activeStatuses={[]}
         canManageLeads={canManageLeads}
       />
 

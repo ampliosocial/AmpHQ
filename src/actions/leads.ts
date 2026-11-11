@@ -358,7 +358,6 @@ export async function updateGuestAction(
     revalidatePath('/pipeline');
     revalidatePath('/yt-sorting');
     revalidatePath('/clients/leads');
-    revalidatePath('/editors');
     revalidatePath('/dashboard');
   }
   return { success: true, data: cleanResult };
@@ -442,7 +441,6 @@ export async function deleteGuestAction(guestId: string): Promise<{ success: boo
 
     revalidatePath('/pipeline');
     revalidatePath('/yt-sorting');
-    revalidatePath('/editors');
     revalidatePath('/dashboard');
     return { success: true };
   }
@@ -503,7 +501,6 @@ export async function bulkDeleteGuestsAction(guestIds: string[]): Promise<{ succ
 
     revalidatePath('/pipeline');
     revalidatePath('/yt-sorting');
-    revalidatePath('/editors');
     revalidatePath('/dashboard');
     return { success: true };
   }
@@ -626,7 +623,6 @@ export async function bulkUpdateGuestsAction(
 
   revalidatePath('/pipeline');
   revalidatePath('/yt-sorting');
-  revalidatePath('/editors');
   revalidatePath('/dashboard');
   return { success: true };
 }

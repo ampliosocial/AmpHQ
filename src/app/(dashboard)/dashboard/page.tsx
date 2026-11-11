@@ -315,7 +315,7 @@ export default async function DashboardPage() {
               <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 2 }}>Pick up where the team left off.</p>
             </div>
             <Link
-              href={isEditor ? '/editors' : '/yt-sorting/sets'}
+              href={isEditor ? '/pipeline/sets' : '/yt-sorting/sets'}
               className="ui-press flex items-center gap-1.5 rounded-full px-3 h-8 text-xs font-semibold cursor-pointer"
               style={{ color: 'var(--text-primary)' }}
             >

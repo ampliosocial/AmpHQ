@@ -46,8 +46,7 @@ export default function DashboardSidebar({
   const isPipelineSetLibraryActive = pathname === '/pipeline/sets';
 
   const isPipelineActive = pathname === '/pipeline' && !isPipelineSetLibraryActive;
-  const isEditorsActive = pathname === '/editors';
-  const isOutreachActive = isPipelineActive || isEditorsActive || isPipelineSetLibraryActive;
+  const isOutreachActive = isPipelineActive || isPipelineSetLibraryActive;
   // Accordion open/close state for Outreach menu
   const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
@@ -320,39 +319,6 @@ export default function DashboardSidebar({
                 </span>
               </Link>
 
-              {/* Editor Pipeline */}
-              {canManageUsers && (
-                <Link
-                  href="/editors"
-                  className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
-                  style={{
-                    fontWeight: isEditorsActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                    backgroundColor: isEditorsActive ? 'var(--nav-active-bg)' : 'transparent',
-                    color: isEditorsActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isEditorsActive) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isEditorsActive) {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                    }
-                  }}
-                  title={collapsed ? 'Editor Pipeline' : undefined}
-                >
-                  <div className="w-4 h-4 flex-none flex items-center justify-center">
-                    <SFIcon icon={isEditorsActive ? sfPerson2Fill : sfPerson2} className="w-3.5 h-3.5" />
-                  </div>
-                  <span
-                    className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                      } ${isEditorsActive ? 'font-semibold-12' : ''}`}
-                  >
-                    Editor Pipeline
-                  </span>
-                </Link>
-              )}
             </div>
           )}
         </div>

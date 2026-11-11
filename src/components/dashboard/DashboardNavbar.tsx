@@ -65,8 +65,6 @@ export default function DashboardNavbar({
         let storageKey = '';
         if (pathname.includes('/yt-sorting')) {
           storageKey = 'amphq_yt_sorting_selected_set_id_name';
-        } else if (pathname.includes('/editors')) {
-          storageKey = 'amphq_editor_selected_set_id_name';
         } else if (pathname.includes('/clients/leads')) {
           storageKey = 'amphq_client_selected_set_id_name';
         } else if (pathname.includes('/pipeline')) {
@@ -99,7 +97,6 @@ export default function DashboardNavbar({
   const getPageTitle = () => {
     if (pathname.includes('/yt-sorting/sets')) return 'Sorting Library';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
-    if (pathname.includes('/editors')) return 'Editor Pipeline';
     if (pathname.includes('/pipeline/sets')) return 'Lead Sets';
     if (pathname.includes('/pipeline')) return 'Lead Pipeline';
     if (pathname.includes('/clients/users')) return 'Active Users';
