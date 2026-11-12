@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { after } from 'next/server';
 import { getAdminClient } from '@/lib/portalAccess';
 
@@ -11,6 +12,16 @@ import { getAdminClient } from '@/lib/portalAccess';
  */
 
 export const YOUTUBE_DAILY_QUOTA = Number(process.env.YOUTUBE_DAILY_QUOTA) || 10000;
+
+/**
+ * Row name in api_usage: one per API key, so switching to a new key (a new Google
+ * project with its own quota) starts from a full quota. Only a short one-way
+ * fingerprint of the key is stored, never the key itself.
+ */
+export function youtubeUsageProvider(apiKey = process.env.YOUTUBE_API_KEY || process.env.NEXT_PUBLIC_YOUTUBE_API_KEY || ''): string {
+  if (!apiKey) return 'youtube';
+  return `youtube:${createHash('sha256').update(apiKey).digest('hex').slice(0, 10)}`;
+}
 
 /** Units one request to this endpoint costs. */
 export function youtubeUnitCost(endpoint: string): number {
@@ -31,7 +42,7 @@ async function saveUnits(units: number) {
   try {
     const admin = getAdminClient();
     if (!admin) return;
-    await admin.rpc('increment_api_usage', { p_provider: 'youtube', p_day: youtubeQuotaDay(), p_units: units });
+    await admin.rpc('increment_api_usage', { p_provider: youtubeUsageProvider(), p_day: youtubeQuotaDay(), p_units: units });
   } catch {
     // Counting is best effort; a miss only makes the sidebar number a little low
   }
@@ -58,9 +69,9 @@ async function fillToLimit() {
     const admin = getAdminClient();
     if (!admin) return;
     const day = youtubeQuotaDay();
-    const { data } = await admin.from('api_usage').select('units').eq('provider', 'youtube').eq('day', day).maybeSingle();
+    const { data } = await admin.from('api_usage').select('units').eq('provider', youtubeUsageProvider()).eq('day', day).maybeSingle();
     const missing = YOUTUBE_DAILY_QUOTA - (Number(data?.units) || 0);
-    if (missing > 0) await admin.rpc('increment_api_usage', { p_provider: 'youtube', p_day: day, p_units: missing });
+    if (missing > 0) await admin.rpc('increment_api_usage', { p_provider: youtubeUsageProvider(), p_day: day, p_units: missing });
   } catch {
     // Best effort
   }
@@ -81,7 +92,7 @@ export async function getYoutubeUsageToday(): Promise<{ used: number; limit: num
   const { data, error } = await admin
     .from('api_usage')
     .select('units')
-    .eq('provider', 'youtube')
+    .eq('provider', youtubeUsageProvider())
     .eq('day', youtubeQuotaDay())
     .maybeSingle();
   if (error) return { used: 0, limit: YOUTUBE_DAILY_QUOTA, ready: false };

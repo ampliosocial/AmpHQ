@@ -3,7 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('next/server', () => ({ after: vi.fn() }));
 vi.mock('@/lib/portalAccess', () => ({ getAdminClient: () => null }));
 
-import { youtubeQuotaDay, youtubeUnitCost } from './quota';
+import { youtubeQuotaDay, youtubeUnitCost, youtubeUsageProvider } from './quota';
+
+describe('youtube usage row per key', () => {
+  it('gives each key its own row and never stores the key', () => {
+    const a = youtubeUsageProvider('key-one');
+    const b = youtubeUsageProvider('key-two');
+    expect(a).not.toBe(b);
+    expect(a).toBe(youtubeUsageProvider('key-one'));
+    expect(a).toMatch(/^youtube:[0-9a-f]{10}$/);
+    expect(a).not.toContain('key-one');
+  });
+});
 
 describe('youtube quota', () => {
   it('charges 100 for search and 1 for everything else', () => {
