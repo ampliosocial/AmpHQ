@@ -2,6 +2,7 @@
 
 import ThemeToggle from '@/components/dashboard/ThemeToggle';
 import OpporaCredits from '@/components/dashboard/OpporaCredits';
+import YoutubeQuota from '@/components/dashboard/YoutubeQuota';
 import {
   SFIcon,
   sfMagnifyingglass,
@@ -420,6 +421,7 @@ export default function DashboardSidebar({
         </div>
       </nav>
       <div className="pt-2 mt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+        <YoutubeQuota collapsed={collapsed} />
         <OpporaCredits collapsed={collapsed} />
         <ThemeToggle collapsed={collapsed} />
       </div>

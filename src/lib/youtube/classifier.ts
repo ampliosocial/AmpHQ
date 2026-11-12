@@ -1,4 +1,5 @@
 import { YtClassificationResult, YtTier, YtVerdict } from '@/types/crm';
+import { recordYoutubeUnits, youtubeUnitCost } from '@/lib/youtube/quota';
 
 const YT_BASE = 'https://www.googleapis.com/youtube/v3';
 
@@ -70,6 +71,8 @@ async function ytGet<T = Record<string, unknown>>(
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
+      // Every request Google receives costs quota, even failed ones
+      recordYoutubeUnits(youtubeUnitCost(endpoint));
       const res = await fetch(url.toString(), {
         method: 'GET',
         headers: { Accept: 'application/json' },
