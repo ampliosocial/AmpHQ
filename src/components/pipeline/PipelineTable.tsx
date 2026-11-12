@@ -540,7 +540,7 @@ export default function PipelineTable({
         }}
       >
         <table
-          className="antiTable pipeline-grid-table"
+          className={`antiTable pipeline-grid-table ${subTab === 'company' && !isYtSorting && !isEditorView ? 'amp-company-grid' : ''}`}
         >
           <thead>
             <tr

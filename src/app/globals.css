@@ -1506,3 +1506,9 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
   transform: scaleX(0.85);
   transition: transform 8s cubic-bezier(0.1, 0.6, 0.2, 1), opacity 100ms ease;
 }
+/* Lead Pipeline company tab: tighter cell padding so every column fits one screen */
+.pipeline-grid-table.amp-company-grid th,
+.pipeline-grid-table.amp-company-grid td {
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+}
