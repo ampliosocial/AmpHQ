@@ -56,6 +56,7 @@ export default function YtSortingView({
     tierFilter,
     setTierFilter,
     selectedIds,
+    setSelectedIds,
     currentPage,
     setCurrentPage,
     totalPages,
@@ -491,6 +492,12 @@ export default function YtSortingView({
         isSomeFilteredSelected={isSomeFilteredSelected}
         activeStatuses={[]}
         onSelectAll={handleSelectAll}
+        selectMenu={{
+          pageIds: paginatedGuests.map((g) => g.id),
+          allIds: filteredGuests.map((g) => g.id),
+          onChange: setSelectedIds,
+          noun: 'leads',
+        }}
         onSelectOne={handleSelectOne}
         onUpdateField={handleUpdateField}
         onDeleteLead={handleDelete}

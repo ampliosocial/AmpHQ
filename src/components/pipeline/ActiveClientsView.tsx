@@ -7,6 +7,7 @@ import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { ClientLeadsTableRow } from './rows/ClientLeadsTableRow';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import dynamic from 'next/dynamic';
+import SelectMenu from './SelectMenu';
 
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
 const ClientUserCredentialsModal = dynamic(() => import('@/components/pipeline/ClientUserCredentialsModal'), { ssr: false });
@@ -59,6 +60,7 @@ export default function ActiveClientsView({
     searchQuery,
     setSearchQuery,
     selectedIds,
+    setSelectedIds,
     currentPage,
     setCurrentPage,
     totalPages,
@@ -75,11 +77,8 @@ export default function ActiveClientsView({
     handleUpdateField,
     handleDelete,
     handleBulkDelete,
-    handleSelectAll,
     handleClearSelection,
     handleSelectOne,
-    isAllFilteredSelected,
-    isSomeFilteredSelected,
     importLeadsFromFile,
     handleExportExcel,
     handleExportCSV,
@@ -256,15 +255,12 @@ export default function ActiveClientsView({
                 {/* 1. Selection Checkbox */}
                 <th className="w-8 sm:w-10 text-center align-middle">
                   <div className="flex items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={isAllFilteredSelected}
-                      ref={(el) => {
-                        if (el) el.indeterminate = isSomeFilteredSelected;
-                      }}
-                      onChange={handleSelectAll}
-                      className="custom-checkbox"
-                      title={isAllFilteredSelected ? 'Deselect all visible' : 'Select all visible'}
+                    <SelectMenu
+                      pageIds={paginatedGuests.map((g) => g.id)}
+                      allIds={filteredGuests.map((g) => g.id)}
+                      selectedIds={selectedIds}
+                      onChange={setSelectedIds}
+                      noun="clients"
                     />
                   </div>
                 </th>

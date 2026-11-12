@@ -9,6 +9,7 @@ import { formatCompanyRevenue } from '@/lib/revenue';
 import { formatCompanySize } from '@/lib/companySize';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
+import SelectMenu from './SelectMenu';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import {
   SFIcon,
@@ -52,6 +53,8 @@ interface PipelineTableProps {
   // Sub Count sorting
   subCountSort?: 'original' | 'asc' | 'desc';
   onToggleSubCountSort?: () => void;
+  /** Header checkbox opens a menu: this page / whole set / rows X to Y. Falls back to the plain checkbox. */
+  selectMenu?: { pageIds: string[]; allIds: string[]; onChange: (ids: string[]) => void; noun?: string };
 }
 
 export default function PipelineTable({
@@ -86,6 +89,7 @@ export default function PipelineTable({
   onFindHostEmail,
   subCountSort = 'original',
   onToggleSubCountSort,
+  selectMenu,
 }: PipelineTableProps) {
   // Base offset for row numbers based on current page
   const pageOffset = (currentPage - 1) * pageSize;
@@ -551,16 +555,26 @@ export default function PipelineTable({
             >
               <th className="w-8 sm:w-10 text-center align-middle">
                 <div className="flex items-center justify-center">
-                  <input
-                    type="checkbox"
-                    ref={(el) => {
-                      if (el) el.indeterminate = isSomeFilteredSelected;
-                    }}
-                    checked={isAllFilteredSelected}
-                    onChange={onSelectAll}
-                    className="custom-checkbox"
-                    title={isAllFilteredSelected ? 'Deselect all visible' : 'Select all visible'}
-                  />
+                  {selectMenu ? (
+                    <SelectMenu
+                      pageIds={selectMenu.pageIds}
+                      allIds={selectMenu.allIds}
+                      selectedIds={selectedIds}
+                      onChange={selectMenu.onChange}
+                      noun={selectMenu.noun}
+                    />
+                  ) : (
+                    <input
+                      type="checkbox"
+                      ref={(el) => {
+                        if (el) el.indeterminate = isSomeFilteredSelected;
+                      }}
+                      checked={isAllFilteredSelected}
+                      onChange={onSelectAll}
+                      className="custom-checkbox"
+                      title={isAllFilteredSelected ? 'Deselect all visible' : 'Select all visible'}
+                    />
+                  )}
                 </div>
               </th>
               <th className="font-caps-medium-12 w-[45px] min-w-[45px] text-center" style={{ color: 'var(--text-secondary)' }}>

@@ -294,8 +294,8 @@ export default function LeadPipelineView({
   };
 
   // Compute guests to display based on active subTab and optional focusedCompany
-  const displayedGuests = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
+  // Every row of the current tab in # order (all pages); displayedGuests is one page of it
+  const tabAllGuests = useMemo(() => {
     if (subTab === 'people') {
       // People tab should ONLY display actual individual people, never pure company records,
       // listed in the same company order as the Company tab.
@@ -306,7 +306,7 @@ export default function LeadPipelineView({
       const filteredPeople = focusedCompany
         ? allPeople.filter((g) => (g.company || '').trim().toLowerCase() === focusedCompany.trim().toLowerCase())
         : allPeople;
-      return filteredPeople.slice(startIndex, startIndex + pageSize);
+      return filteredPeople;
     }
 
     // Company tab: strictly show company records (exclude imported POC people records so company table and its rows NEVER change!)
@@ -322,8 +322,15 @@ export default function LeadPipelineView({
       }
     });
 
-    return distinctCompanyLeads.slice(startIndex, startIndex + pageSize);
-  }, [subTab, focusedCompany, filteredGuests, currentPage, pageSize, isPersonLead]);
+    return distinctCompanyLeads;
+  }, [subTab, focusedCompany, filteredGuests, isPersonLead]);
+
+  const displayedGuests = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return tabAllGuests.slice(startIndex, startIndex + pageSize);
+  }, [tabAllGuests, currentPage, pageSize]);
+
+  const tabAllIds = useMemo(() => tabAllGuests.map((g) => g.id), [tabAllGuests]);
 
   // Compute visible items IDs on current page/tab for Select All (13 on company page, up to 20 on people page)
   const currentTabVisibleIds = useMemo(() => {
@@ -478,6 +485,12 @@ export default function LeadPipelineView({
         isSomeFilteredSelected={isTabSomeSelected}
         activeStatuses={LEAD_STATUSES}
         onSelectAll={handleSubTabSelectAll}
+        selectMenu={{
+          pageIds: currentTabVisibleIds,
+          allIds: tabAllIds,
+          onChange: setSelectedIds,
+          noun: subTab === 'people' ? 'people' : 'companies',
+        }}
         onSelectOne={handleSelectOne}
         onUpdateField={handleUpdateField}
         onDeleteLead={handleDelete}

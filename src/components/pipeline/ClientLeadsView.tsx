@@ -8,6 +8,7 @@ import { useDraggableTable } from '@/hooks/useDraggableTable';
 import { ClientLeadsTableRow } from './rows/ClientLeadsTableRow';
 import PipelineToolbar from '@/components/pipeline/PipelineToolbar';
 import dynamic from 'next/dynamic';
+import SelectMenu from './SelectMenu';
 
 const AddClientLeadModal = dynamic(() => import('@/components/pipeline/AddClientLeadModal'), { ssr: false });
 const EditClientLeadModal = dynamic(() => import('@/components/pipeline/EditClientLeadModal'), { ssr: false });
@@ -49,11 +50,13 @@ export default function ClientLeadsView({
     statusFilter,
     setStatusFilter,
     selectedIds,
+    setSelectedIds,
     currentPage,
     setCurrentPage,
     totalPages,
     pageSize,
     paginatedGuests,
+    filteredGuests,
     loadingOperation,
     toast,
     dismissToast,
@@ -65,11 +68,8 @@ export default function ClientLeadsView({
     handleUpdateField,
     handleDelete,
     handleBulkDelete,
-    handleSelectAll,
     handleClearSelection,
     handleSelectOne,
-    isAllFilteredSelected,
-    isSomeFilteredSelected,
     importLeadsFromFile,
     handleExportExcel,
     handleExportCSV,
@@ -293,15 +293,12 @@ export default function ClientLeadsView({
                 {/* 1. Selection Checkbox */}
                 <th className="w-8 sm:w-10 text-center align-middle">
                   <div className="flex items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={isAllFilteredSelected}
-                      ref={(el) => {
-                        if (el) el.indeterminate = isSomeFilteredSelected;
-                      }}
-                      onChange={handleSelectAll}
-                      className="custom-checkbox"
-                      title={isAllFilteredSelected ? 'Deselect all visible' : 'Select all visible'}
+                    <SelectMenu
+                      pageIds={paginatedGuests.map((g) => g.id)}
+                      allIds={filteredGuests.map((g) => g.id)}
+                      selectedIds={selectedIds}
+                      onChange={setSelectedIds}
+                      noun="leads"
                     />
                   </div>
                 </th>
