@@ -1,5 +1,5 @@
 import { YtClassificationResult, YtTier, YtVerdict } from '@/types/crm';
-import { recordYoutubeUnits, youtubeUnitCost } from '@/lib/youtube/quota';
+import { markYoutubeQuotaExhausted, recordYoutubeUnits, youtubeUnitCost } from '@/lib/youtube/quota';
 
 const YT_BASE = 'https://www.googleapis.com/youtube/v3';
 
@@ -85,6 +85,7 @@ async function ytGet<T = Record<string, unknown>>(
       if (res.status === 403 || res.status === 429) {
         const txt = await res.text();
         if (txt.toLowerCase().includes('quota')) {
+          markYoutubeQuotaExhausted();
           throw new Error('YouTube Data API quota exceeded.');
         }
       }

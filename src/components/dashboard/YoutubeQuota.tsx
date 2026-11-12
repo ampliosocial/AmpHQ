@@ -40,11 +40,12 @@ export default function YoutubeQuota({ collapsed }: { collapsed: boolean }) {
   if (state === 'unavailable') return null;
 
   const left = usage ? Math.max(0, usage.limit - usage.used) : null;
-  const value = left === null ? '…' : left.toLocaleString('en-US');
+  const value = left === null ? '…' : left === 0 ? 'Used up' : left.toLocaleString('en-US');
   const low = usage !== null && left !== null && left < usage.limit * 0.1;
   const label = usage
-    ? `YouTube API quota left today: ${value} of ${usage.limit.toLocaleString('en-US')} units ` +
-      `(${usage.used.toLocaleString('en-US')} used). Resets at midnight Pacific time (1:30 pm IST; 12:30 pm IST in US summer).`
+    ? `YouTube API quota left today: ${left === 0 ? 'none' : value} of ${usage.limit.toLocaleString('en-US')} units. ` +
+      `Counted from AmpHQ's own calls; anything else using the same API key is not seen until YouTube says the quota is used up. ` +
+      `Resets at midnight Pacific time (1:30 pm IST; 12:30 pm IST in US summer).`
     : 'YouTube API quota left today';
 
   return (

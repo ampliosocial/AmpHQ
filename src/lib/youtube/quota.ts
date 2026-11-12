@@ -48,6 +48,32 @@ export function recordYoutubeUnits(units: number) {
   }
 }
 
+/**
+ * Google said the quota is used up. Our count can be low when the same key is
+ * used outside AmpHQ (scripts, other tools), so top today's count up to the limit
+ * and the sidebar shows 0 left until the reset.
+ */
+async function fillToLimit() {
+  try {
+    const admin = getAdminClient();
+    if (!admin) return;
+    const day = youtubeQuotaDay();
+    const { data } = await admin.from('api_usage').select('units').eq('provider', 'youtube').eq('day', day).maybeSingle();
+    const missing = YOUTUBE_DAILY_QUOTA - (Number(data?.units) || 0);
+    if (missing > 0) await admin.rpc('increment_api_usage', { p_provider: 'youtube', p_day: day, p_units: missing });
+  } catch {
+    // Best effort
+  }
+}
+
+export function markYoutubeQuotaExhausted() {
+  try {
+    after(() => fillToLimit());
+  } catch {
+    void fillToLimit();
+  }
+}
+
 /** Units spent today and the daily limit. `ready` is false until the SQL has been run. */
 export async function getYoutubeUsageToday(): Promise<{ used: number; limit: number; ready: boolean }> {
   const admin = getAdminClient();
