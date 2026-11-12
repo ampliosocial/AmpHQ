@@ -272,6 +272,14 @@ export default function YtSortingView({
                 : it
             )
           );
+          if (res.fatal) {
+            // Bad key or no quota left: every other channel would fail the same way, so stop here
+            setClassifyStats({ tierA: runningTierA, tierB: runningTierB, tierC: runningTierC, failed: runningFailed });
+            setClassifyCompletedCount(completed + 1);
+            setIsClassifying(false);
+            showAlert('Classification stopped', res.error || 'The YouTube API refused the request.');
+            return;
+          }
         }
       } catch (err: unknown) {
         runningFailed++;

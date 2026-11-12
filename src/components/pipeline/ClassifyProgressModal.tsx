@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   SFIcon,
   sfBolt,
@@ -10,9 +10,9 @@ import {
   sfArrowClockwise,
   sfCheckmarkCircleFill,
   sfXmarkCircleFill,
-  sfPlayFill,
   sfArrowUpRight,
 } from '@/components/icons';
+import { YT_TIER_OPTIONS } from '@/lib/constants';
 
 export interface ClassifyProgressItem {
   guestId: string;
@@ -41,6 +41,40 @@ interface ClassifyProgressModalProps {
   onClose: () => void;
 }
 
+/** Same tier colours as the Classification column in the table. */
+const TIER_STYLE: Record<string, { label: string; color: string; bg: string }> = Object.fromEntries(
+  YT_TIER_OPTIONS.filter((t) => ['A', 'B', 'C'].includes(t.value)).map((t) => [
+    t.value,
+    { label: t.label, color: t.color as string, bg: t.bg as string },
+  ])
+);
+const OTHER_STYLE = { label: 'Other', color: '#78716c', bg: 'rgba(168, 162, 158, 0.14)' };
+const ERROR_COLOR = '#b4412f';
+const ERROR_BG = 'rgba(180, 65, 47, 0.08)';
+
+const safeUrl = (raw?: string) => {
+  const clean = (raw || '').trim();
+  if (!clean) return '';
+  return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+};
+
+/** "https://www.youtube.com/@acme/videos" -> "@acme" so links stay short. */
+const shortChannel = (raw?: string) => {
+  const url = safeUrl(raw);
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/(videos|shorts|streams|featured|about)\/?$/i, '').replace(/\/$/, '');
+    // Raw channel IDs (channel/UC…) mean nothing to read
+    if (/^\/channel\//i.test(path)) return 'YouTube channel';
+    return path.replace(/^\//, '') || u.hostname.replace(/^www\./, '');
+  } catch {
+    return raw || '';
+  }
+};
+
+const nf = new Intl.NumberFormat('en-US');
+
 export default function ClassifyProgressModal({
   isOpen,
   total,
@@ -64,379 +98,267 @@ export default function ClassifyProgressModal({
     }
   }, [isOpen, isMinimized]);
 
+  // When most failures share one cause (quota, a bad key), say it once, in full
+  const commonError = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const it of items) if (it.status === 'error' && it.error) counts.set(it.error, (counts.get(it.error) || 0) + 1);
+    let best: { message: string; count: number } | null = null;
+    for (const [message, count] of counts) if (!best || count > best.count) best = { message, count };
+    return best && best.count >= 2 ? best : null;
+  }, [items]);
+
   if (!isOpen) return null;
 
-  const percentage = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+  const exact = total > 0 ? (completed / total) * 100 : 0;
+  // Show one decimal under 10% so a long run never sits at "1%" while it is moving
+  const percentLabel = exact > 0 && exact < 10 ? exact.toFixed(1) : String(Math.round(exact));
+  const remaining = Math.max(0, total - completed);
   const currentItem = items.find((i) => i.status === 'processing');
+  const stopped = !isProcessing && completed < total;
+  const succeeded = stats.tierA + stats.tierB + stats.tierC;
 
-  const getSafeUrl = (raw?: string) => {
-    if (!raw) return '#';
-    const clean = raw.trim();
-    if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
-    return `https://${clean}`;
-  };
+  const subtitle = isProcessing
+    ? `Checking ${nf.format(completed + 1 > total ? total : completed + 1)} of ${nf.format(total)} channels`
+    : stopped
+      ? `Stopped after ${nf.format(completed)} of ${nf.format(total)} channels`
+      : `Finished ${nf.format(total)} channel${total === 1 ? '' : 's'}`;
 
-  // Minimized Toast Notification Style
+  /* ── Minimized: a small toast in the corner ─────────────────────────────── */
   if (isMinimized) {
     return (
       <div
-        className="fixed bottom-5 right-5 z-[99999] w-80 rounded-[var(--radius-lg)] border overflow-hidden animate-morph-toast pointer-events-auto"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
+        className="fixed bottom-5 right-5 z-[99999] w-80 overflow-hidden rounded-[16px] pointer-events-auto animate-morph-toast"
+        style={{ backgroundColor: 'var(--bg-surface)', boxShadow: 'var(--shadow-card-hover, var(--shadow-md))' }}
       >
-        <div className="p-3 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div
-              className="w-7 h-7 rounded-[var(--radius-md)] flex items-center justify-center flex-none"
-              style={{
-                backgroundColor: 'rgba(25, 162, 0, 0.12)',
-                color: 'var(--color-primary)',
-              }}
-            >
-              <SFIcon icon={sfBolt} className="w-4 h-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="truncate text-[var(--color-table-title)]">
-                  {isProcessing ? 'Classifying Channels' : 'Classification Complete'}
-                </span>
-                <span className="text-[11px] font-semibold text-[var(--text-secondary)] flex-none ml-1.5">
-                  {completed}/{total}
-                </span>
-              </div>
-              {isProcessing && currentItem && (
-                <p className="text-[10.5px] text-[var(--text-muted)] truncate mt-0.5">
-                  {currentItem.company}
-                </p>
-              )}
-            </div>
+        <div className="flex items-center gap-3 p-3">
+          <div
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px]"
+            style={{ backgroundColor: 'var(--btn-primary-bg, var(--color-primary))', color: 'var(--color-button-text)' }}
+          >
+            <SFIcon icon={isProcessing ? sfArrowClockwise : sfBolt} className={`h-4 w-4 ${isProcessing ? 'animate-spin' : ''}`} />
           </div>
-
-          <div className="flex items-center gap-1 flex-none">
-            {/* Maximize Button */}
-            <button
-              type="button"
-              onClick={() => setIsMinimized(false)}
-              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-              title="Maximize"
-            >
-              <SFIcon icon={sfChevronUp} className="w-3.5 h-3.5" />
-            </button>
-            {!isProcessing && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                title="Close"
-              >
-                <SFIcon icon={sfXmark} className="w-3.5 h-3.5" />
-              </button>
-            )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-[12.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {isProcessing ? 'Classifying channels' : stopped ? 'Classification stopped' : 'Classification done'}
+              </span>
+              <span className="flex-none text-[11px] font-medium tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {nf.format(completed)}/{nf.format(total)}
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              {isProcessing && currentItem ? currentItem.company : `${succeeded} classified · ${stats.failed} failed`}
+            </p>
+          </div>
+          <div className="flex flex-none items-center">
+            <IconButton title="Expand" onClick={() => setIsMinimized(false)} icon={sfChevronUp} />
+            {!isProcessing && <IconButton title="Close" onClick={onClose} icon={sfXmark} />}
           </div>
         </div>
-
-        {/* Bottom Completion Bar */}
-        <div
-          className="w-full h-1.5 overflow-hidden"
-          style={{ backgroundColor: 'var(--border-subtle)' }}
-        >
+        <div className="h-1 w-full" style={{ backgroundColor: 'var(--bg-subtle)' }}>
           <div
-            className="h-full transition-all duration-300"
-            style={{
-              width: `${percentage}%`,
-              backgroundColor: 'var(--color-primary)',
-            }}
+            className="h-full transition-[width] duration-500 ease-out"
+            style={{ width: `${exact}%`, backgroundColor: 'var(--btn-primary-bg, var(--color-primary))' }}
           />
         </div>
       </div>
     );
   }
 
-  // Full Modal View
+  /* ── Full modal ─────────────────────────────────────────────────────────── */
+  const tiles = [
+    { key: 'A', label: 'Tier A', hint: 'Podcast', value: stats.tierA, color: TIER_STYLE.A?.color },
+    { key: 'B', label: 'Tier B', hint: 'Long form', value: stats.tierB, color: TIER_STYLE.B?.color },
+    { key: 'C', label: 'Tier C', hint: 'Others', value: stats.tierC, color: TIER_STYLE.C?.color },
+    { key: 'E', label: 'Failed', hint: 'Not classified', value: stats.failed, color: ERROR_COLOR },
+  ];
+
   return (
-    <div className="amp-modal-scrim fixed inset-0 top-0 left-0 w-screen h-screen z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm pointer-events-auto">
+    <div className="amp-modal-scrim pointer-events-auto fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
       <div
-        className="amp-modal w-full max-w-xl rounded-[var(--radius-xl)] border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-morph-modal"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-          color: 'var(--text-primary)',
-        }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Channel classifier"
+        className="amp-modal flex max-h-[85vh] w-full max-w-[560px] flex-col overflow-hidden animate-morph-modal"
+        style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }}
       >
         {/* Header */}
-        <div
-          className="px-5 py-4 border-b flex items-center justify-between"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-app)',
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-[var(--radius-md)] flex items-center justify-center"
-              style={{
-                backgroundColor: 'rgba(25, 162, 0, 0.12)',
-                color: 'var(--color-primary)',
-              }}
-            >
-              <SFIcon icon={sfBolt} className="w-5 h-5" />
+        <div className="amp-modal-head flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 flex-none items-center justify-center">
+              <SFIcon icon={sfBolt} className="h-[18px] w-[18px]" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-[var(--color-table-title)]">
-                Channel Classifier
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                {isProcessing
-                  ? `Analyzing channels (${completed}/${total})...`
-                  : `Completed classification of ${completed} channel(s)`}
+            <div className="min-w-0">
+              <h2 className="truncate" style={{ color: 'var(--text-primary)' }}>
+                Channel classifier
+              </h2>
+              <p className="truncate" style={{ color: 'var(--text-muted)' }}>
+                {subtitle}
               </p>
             </div>
           </div>
-
-          <div className="flex items-center gap-1.5">
-            {/* Minimize Button */}
-            <button
-              type="button"
-              onClick={() => setIsMinimized(true)}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-              title="Minimize to notification"
-            >
-              <SFIcon icon={sfChevronDown} className="w-4 h-4" />
-            </button>
-
-            {!isProcessing && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                title="Close"
-              >
-                <SFIcon icon={sfXmark} className="w-4 h-4" />
-              </button>
-            )}
+          <div className="flex flex-none items-center gap-0.5">
+            <IconButton title="Minimize" onClick={() => setIsMinimized(true)} icon={sfChevronDown} />
+            {!isProcessing && <IconButton title="Close" onClick={onClose} icon={sfXmark} />}
           </div>
         </div>
 
-        {/* Content */}
-        <div className="p-5 space-y-5 overflow-y-auto flex-1">
-          {/* Progress bar */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-[var(--text-secondary)]">Overall Progress</span>
-              <span className="font-bold" style={{ color: 'var(--color-primary)' }}>
-                {completed} / {total} ({percentage}%)
-              </span>
-            </div>
-            <div
-              className="w-full h-2 rounded-full overflow-hidden"
-              style={{ backgroundColor: 'var(--border-subtle)' }}
-            >
-              <div
-                className="h-full transition-all duration-300 rounded-full"
-                style={{
-                  width: `${percentage}%`,
-                  backgroundColor: 'var(--color-primary)',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Currently Analyzing Card (No pulse, Clickable YouTube link) */}
-          {isProcessing && currentItem && (
-            <div
-              className="p-3.5 rounded-[var(--radius-lg)] border flex items-center gap-3 transition-colors"
-              style={{
-                backgroundColor: 'var(--bg-app)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center flex-none"
-                style={{ backgroundColor: 'rgba(25, 162, 0, 0.15)', color: 'var(--color-primary)' }}
-              >
-                <SFIcon icon={sfArrowClockwise} className="w-4 h-4 animate-spin" />
+        {/* Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+          {/* Progress */}
+          <section>
+            <div className="flex items-end justify-between gap-3">
+              <div className="flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-[26px] font-semibold leading-none tracking-[-0.02em]" style={{ color: 'var(--text-primary)' }}>
+                  {nf.format(completed)}
+                </span>
+                <span className="text-[13px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  / {nf.format(total)} channels
+                </span>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold truncate text-[var(--text-primary)]">
-                    {currentItem.company}
+              <div className="text-right text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {percentLabel}%
+                </span>
+                {remaining > 0 && <span style={{ color: 'var(--text-muted)' }}> · {nf.format(remaining)} left</span>}
+              </div>
+            </div>
+            {/* One bar, split by outcome, so the colours match the tiles below */}
+            <div
+              className="mt-3 flex h-2 w-full overflow-hidden rounded-full"
+              style={{ backgroundColor: 'var(--bg-subtle)' }}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={completed}
+            >
+              {tiles.map((t) =>
+                t.value > 0 && total > 0 ? (
+                  <div
+                    key={t.key}
+                    className="h-full transition-[width] duration-500 ease-out"
+                    style={{ width: `${(t.value / total) * 100}%`, backgroundColor: t.color }}
+                  />
+                ) : null
+              )}
+            </div>
+          </section>
+
+          {/* Outcome tiles */}
+          <section className="grid grid-cols-4 gap-2">
+            {tiles.map((t) => (
+              <div
+                key={t.key}
+                className="rounded-[12px] px-3 py-2.5"
+                style={{ backgroundColor: 'var(--bg-surface)', boxShadow: 'var(--shadow-card, var(--shadow-sm))' }}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 flex-none rounded-full" style={{ backgroundColor: t.color }} />
+                  <span className="truncate text-[11.5px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    {t.label}
                   </span>
-                  {currentItem.youtubeUrl && (
-                    <a
-                      href={getSafeUrl(currentItem.youtubeUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[10.5px] text-red-600 hover:text-red-700 hover:underline flex items-center gap-1 font-semibold truncate cursor-pointer transition-colors"
-                      title="Open YouTube channel in new tab"
-                    >
-                      <SFIcon icon={sfPlayFill} className="w-3 h-3 text-red-600 flex-none" />
-                      <span className="truncate">{currentItem.youtubeUrl}</span>
-                      <SFIcon icon={sfArrowUpRight} className="w-2.5 h-2.5 flex-none" />
-                    </a>
-                  )}
                 </div>
-                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  {currentItem.stepDetail || 'Fetching channel metadata & recent video duration signals...'}
+                <div
+                  className="mt-1.5 text-[20px] font-semibold leading-none tabular-nums"
+                  style={{ color: t.key === 'E' && t.value > 0 ? ERROR_COLOR : 'var(--text-primary)' }}
+                >
+                  {nf.format(t.value)}
+                </div>
+                <div className="mt-1 truncate text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                  {t.hint}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* The shared reason for the failures, in full */}
+          {commonError && (
+            <div
+              className="flex items-start gap-2.5 rounded-[12px] px-3.5 py-3 text-[12px] leading-relaxed"
+              style={{ backgroundColor: ERROR_BG, color: 'var(--text-primary)' }}
+              role="alert"
+            >
+              <SFIcon icon={sfXmarkCircleFill} className="mt-[2px] h-4 w-4 flex-none" style={{ color: ERROR_COLOR }} />
+              <div className="min-w-0">
+                <div className="font-semibold" style={{ color: ERROR_COLOR }}>
+                  {commonError.count === stats.failed ? `All ${commonError.count} failures` : `${commonError.count} failures`} have the same cause
+                </div>
+                <p className="mt-0.5 break-words" style={{ color: 'var(--text-secondary)' }}>
+                  {commonError.message}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Stats Badges */}
-          <div className="grid grid-cols-4 gap-2">
+          {/* Now checking */}
+          {isProcessing && currentItem && (
             <div
-              className="p-2.5 rounded-[var(--radius-md)] border text-center"
-              style={{
-                backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                borderColor: 'rgba(16, 185, 129, 0.25)',
-              }}
+              className="flex items-center gap-3 rounded-[12px] px-3.5 py-3"
+              style={{ backgroundColor: 'var(--bg-subtle)' }}
             >
-              <div className="text-xs text-emerald-600 font-semibold">Tier A • Podcast</div>
-              <div className="text-lg font-bold text-emerald-600">{stats.tierA}</div>
+              <SFIcon icon={sfArrowClockwise} className="h-4 w-4 flex-none animate-spin" style={{ color: 'var(--text-secondary)' }} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-[12.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    {currentItem.company}
+                  </span>
+                  <ChannelLink url={currentItem.youtubeUrl} />
+                </div>
+                <p className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {currentItem.stepDetail || 'Reading channel details and recent uploads…'}
+                </p>
+              </div>
             </div>
-            <div
-              className="p-2.5 rounded-[var(--radius-md)] border text-center"
-              style={{
-                backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                borderColor: 'rgba(59, 130, 246, 0.25)',
-              }}
-            >
-              <div className="text-xs text-blue-600 font-semibold">Tier B • Long Form</div>
-              <div className="text-lg font-bold text-blue-600">{stats.tierB}</div>
-            </div>
-            <div
-              className="p-2.5 rounded-[var(--radius-md)] border text-center"
-              style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.08)',
-                borderColor: 'rgba(245, 158, 11, 0.25)',
-              }}
-            >
-              <div className="text-xs text-amber-600 font-semibold">Tier C • Others</div>
-              <div className="text-lg font-bold text-amber-600">{stats.tierC}</div>
-            </div>
-            <div
-              className="p-2.5 rounded-[var(--radius-md)] border text-center"
-              style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                borderColor: 'rgba(239, 68, 68, 0.25)',
-              }}
-            >
-              <div className="text-xs text-red-500 font-semibold">Errors</div>
-              <div className="text-lg font-bold text-red-500">{stats.failed}</div>
-            </div>
-          </div>
+          )}
 
-          {/* Detailed item list */}
-          <div className="space-y-1.5">
-            <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-              Channel Queue
-            </h4>
-            <div
-              className="max-h-48 overflow-y-auto space-y-1 rounded-[var(--radius-md)] border p-2 text-xs"
-              style={{
-                backgroundColor: 'var(--bg-app)',
-                borderColor: 'var(--border-subtle)',
-              }}
+          {/* Queue */}
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--text-muted)' }}>
+                Channels
+              </h3>
+              <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {nf.format(items.length)}
+              </span>
+            </div>
+            <ul
+              className="max-h-64 divide-y overflow-y-auto rounded-[12px]"
+              style={{ boxShadow: 'var(--shadow-card, var(--shadow-sm))', borderColor: 'var(--border-subtle)' }}
             >
               {items.map((item) => (
-                <div
-                  key={item.guestId}
-                  className="flex items-center justify-between p-2 rounded hover:bg-[var(--bg-surface)] transition-colors"
-                >
-                  <div className="flex items-center gap-2 min-w-0 pr-2">
-                    {item.status === 'processing' && (
-                      <SFIcon icon={sfArrowClockwise} className="w-3.5 h-3.5 animate-spin text-green-500 flex-none" />
-                    )}
-                    {item.status === 'success' && (
-                      <SFIcon icon={sfCheckmarkCircleFill} className="w-3.5 h-3.5 text-emerald-500 flex-none" />
-                    )}
-                    {item.status === 'error' && (
-                      <SFIcon icon={sfXmarkCircleFill} className="w-3.5 h-3.5 text-red-500 flex-none" />
-                    )}
-                    {item.status === 'pending' && (
-                      <div className="w-3.5 h-3.5 rounded-full border border-dashed border-gray-400 flex-none" />
-                    )}
-
-                    <span className="font-semibold truncate text-[var(--text-primary)]">
-                      {item.company}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-none">
-                    {item.youtubeUrl && (
-                      <a
-                        href={getSafeUrl(item.youtubeUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-red-500 hover:text-red-600 p-1"
-                        title="Open channel"
-                      >
-                        <SFIcon icon={sfPlayFill} className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    {item.status === 'success' && item.tier && (
-                      <span
-                        className="px-2 py-0.5 rounded text-[10px] font-bold text-white"
-                        style={{
-                          backgroundColor:
-                            item.tier === 'A'
-                              ? '#10b981'
-                              : item.tier === 'B'
-                                ? '#3b82f6'
-                                : '#f59e0b',
-                        }}
-                      >
-                        Tier {item.tier}
-                      </span>
-                    )}
-                    {item.status === 'error' && (
-                      <span className="text-[10px] text-red-500 font-medium truncate max-w-[150px] inline-block">
-                        {item.error || 'Error'}
-                      </span>
-                    )}
-                    {item.status === 'processing' && (
-                      <span className="text-[10px] text-green-600 font-semibold animate-pulse">
-                        Analyzing...
-                      </span>
-                    )}
-                    {item.status === 'pending' && (
-                      <span className="text-[10px] text-[var(--text-muted)]">Queued</span>
-                    )}
-                  </div>
-                </div>
+                <QueueRow key={item.guestId} item={item} />
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
         </div>
 
         {/* Footer */}
         <div
-          className="px-5 py-3 border-t flex items-center justify-end gap-2.5"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-app)',
-          }}
+          className="flex items-center justify-between gap-3 border-t px-5 py-3.5"
+          style={{ borderColor: 'var(--border-subtle)' }}
         >
+          <p className="min-w-0 truncate text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+            {isProcessing ? 'You can minimize this and keep working.' : `${nf.format(succeeded)} classified · ${nf.format(stats.failed)} failed`}
+          </p>
           {isProcessing ? (
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] border text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-              style={{ borderColor: 'var(--border-subtle)' }}
+              className="h-8 flex-none cursor-pointer rounded-full px-4 text-[12.5px] font-semibold transition-colors"
+              style={{
+                backgroundColor: 'var(--btn-secondary-bg, transparent)',
+                border: '1px solid var(--btn-secondary-border, var(--border-subtle))',
+                color: 'var(--btn-secondary-text, var(--text-primary))',
+              }}
             >
-              Stop Classification
+              Stop
             </button>
           ) : (
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-1.5 text-xs font-semibold rounded-[var(--radius-md)] text-white shadow-sm transition-opacity hover:opacity-90 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: 'var(--color-button-text)',
-              }}
+              className="h-8 flex-none cursor-pointer rounded-full px-5 text-[12.5px] font-semibold transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--btn-primary-bg, var(--color-primary))', color: 'var(--color-button-text)' }}
             >
               Done
             </button>
@@ -444,5 +366,98 @@ export default function ClassifyProgressModal({
         </div>
       </div>
     </div>
+  );
+}
+
+function IconButton({ title, onClick, icon }: { title: string; onClick: () => void; icon: typeof sfXmark }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-surface-hover)]"
+      style={{ color: 'var(--text-muted)' }}
+    >
+      <SFIcon icon={icon} className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+/** The channel handle as a quiet link, e.g. "@acme ↗". */
+function ChannelLink({ url }: { url: string }) {
+  const href = safeUrl(url);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Open the channel on YouTube"
+      className="inline-flex min-w-0 max-w-[45%] flex-none items-center gap-0.5 text-[11px] font-medium hover:underline"
+      style={{ color: 'var(--text-muted)' }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className="truncate">{shortChannel(url)}</span>
+      <SFIcon icon={sfArrowUpRight} className="h-2.5 w-2.5 flex-none" />
+    </a>
+  );
+}
+
+function QueueRow({ item }: { item: ClassifyProgressItem }) {
+  const tier = item.tier ? TIER_STYLE[item.tier] || OTHER_STYLE : OTHER_STYLE;
+  return (
+    <li className="flex items-start gap-2.5 px-3 py-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+      <span className="mt-[1px] flex h-4 w-4 flex-none items-center justify-center">
+        {item.status === 'processing' && (
+          <SFIcon icon={sfArrowClockwise} className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--text-secondary)' }} />
+        )}
+        {item.status === 'success' && <SFIcon icon={sfCheckmarkCircleFill} className="h-4 w-4" style={{ color: tier.color }} />}
+        {item.status === 'error' && <SFIcon icon={sfXmarkCircleFill} className="h-4 w-4" style={{ color: ERROR_COLOR }} />}
+        {item.status === 'pending' && (
+          <span className="h-3 w-3 rounded-full border border-dashed" style={{ borderColor: 'var(--text-muted)' }} />
+        )}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="truncate text-[12.5px] font-medium"
+            style={{ color: item.status === 'pending' ? 'var(--text-secondary)' : 'var(--text-primary)' }}
+            title={item.company}
+          >
+            {item.company}
+          </span>
+          <ChannelLink url={item.youtubeUrl} />
+        </div>
+        {item.status === 'error' && (
+          // Full reason, wrapped: never cut off
+          <p className="mt-0.5 break-words text-[11px] leading-snug" style={{ color: ERROR_COLOR }}>
+            {item.error || 'Could not classify this channel.'}
+          </p>
+        )}
+      </div>
+
+      <span className="mt-[1px] flex-none">
+        {item.status === 'success' && (
+          <span
+            className="inline-flex h-5 items-center rounded-full px-2 text-[10.5px] font-semibold"
+            style={{ color: tier.color, backgroundColor: tier.bg }}
+          >
+            {item.tier && item.tier !== 'Other' ? `Tier ${item.tier}` : 'Other'}
+          </span>
+        )}
+        {item.status === 'processing' && (
+          <span className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+            Checking…
+          </span>
+        )}
+        {item.status === 'pending' && (
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            Queued
+          </span>
+        )}
+      </span>
+    </li>
   );
 }

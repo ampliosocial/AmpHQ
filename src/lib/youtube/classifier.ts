@@ -56,7 +56,73 @@ export function parseIsoDuration(iso?: string | null): number {
 }
 
 /**
- * Generic YouTube Data API caller with retry and timeout.
+ * An error from Google that is not about one channel: a bad or restricted API key, the API switched off,
+ * or the daily quota used up. Every later request fails the same way, so a batch should stop on it.
+ */
+export class YoutubeApiError extends Error {
+  constructor(
+    message: string,
+    /** Google's reason code, e.g. API_KEY_HTTP_REFERRER_BLOCKED, keyInvalid, quotaExceeded. */
+    public reason: string,
+    public status: number,
+    /** True when retrying or moving to the next channel can't help. */
+    public fatal: boolean
+  ) {
+    super(message);
+    this.name = 'YoutubeApiError';
+  }
+}
+
+/** Turn Google's error reply into a message that says what to fix. */
+export function describeYoutubeError(status: number, body: string): YoutubeApiError {
+  let message = '';
+  const reasons: string[] = [];
+  try {
+    const err = JSON.parse(body)?.error;
+    message = String(err?.message || '');
+    for (const e of err?.errors || []) if (e?.reason) reasons.push(String(e.reason));
+    for (const d of err?.details || []) if (d?.reason) reasons.push(String(d.reason));
+  } catch {
+    message = body.slice(0, 200);
+  }
+  const all = `${reasons.join(' ')} ${message}`.toLowerCase();
+  const reason = reasons[reasons.length - 1] || `http_${status}`;
+  const google = message ? ` Google says: "${message.replace(/<[^>]+>/g, '').slice(0, 200)}"` : '';
+
+  if (/quotaexceeded|dailylimitexceeded|quota/.test(all) && !/ratelimit/.test(all)) {
+    return new YoutubeApiError('YouTube Data API quota exceeded. It resets at midnight Pacific time.', reason, status, true);
+  }
+  if (/ratelimitexceeded|userratelimitexceeded/.test(all)) {
+    return new YoutubeApiError(`YouTube is rate limiting requests. Try again in a minute.${google}`, reason, status, false);
+  }
+  if (/referrer_blocked|refererblocked|referer/.test(all)) {
+    return new YoutubeApiError(
+      'The YouTube API key has a website (HTTP referrer) restriction, so the server is blocked. In Google Cloud, set YOUTUBE_API_KEY to a key with no website restriction (restrict it to YouTube Data API v3 instead).' + google,
+      reason, status, true
+    );
+  }
+  if (/ip_address_blocked|ipreferblocked|ip address/.test(all)) {
+    return new YoutubeApiError('The YouTube API key has an IP address restriction that blocks the server.' + google, reason, status, true);
+  }
+  if (/api_key_invalid|keyinvalid|api key not valid|api_key_expired|expired/.test(all)) {
+    return new YoutubeApiError('The YouTube API key is not valid or has expired. Check YOUTUBE_API_KEY in the environment.' + google, reason, status, true);
+  }
+  if (/service_disabled|accessnotconfigured|has not been used|is disabled/.test(all)) {
+    return new YoutubeApiError("YouTube Data API v3 is not enabled in the API key's Google Cloud project." + google, reason, status, true);
+  }
+  if (/api_key_service_blocked|blocked/.test(all)) {
+    return new YoutubeApiError('The YouTube API key is not allowed to call YouTube Data API v3 (API restriction on the key).' + google, reason, status, true);
+  }
+  if (status === 400 || status === 404) {
+    // About this one request (an odd handle or ID), not the key
+    return new YoutubeApiError(`YouTube could not read this channel (${status}).${google}`, reason, status, false);
+  }
+  return new YoutubeApiError(`YouTube API error (${status}).${google}`, reason, status, status === 401 || status === 403);
+}
+
+/**
+ * Generic YouTube Data API caller. Retries network errors, 5xx and rate limits; throws Google's real
+ * reason for anything else instead of hiding it as "no channel found".
  */
 async function ytGet<T = Record<string, unknown>>(
   endpoint: string,
@@ -69,38 +135,36 @@ async function ytGet<T = Record<string, unknown>>(
     url.searchParams.set(k, String(v));
   });
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const wait = (attempt: number) => new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
     try {
       // Every request Google receives costs quota, even failed ones
       recordYoutubeUnits(youtubeUnitCost(endpoint));
-      const res = await fetch(url.toString(), {
+      // Next caches only 200 replies, so an error is never served from cache after the key is fixed
+      res = await fetch(url.toString(), {
         method: 'GET',
         headers: { Accept: 'application/json' },
         next: { revalidate: 3600 },
       } as RequestInit);
-
-      if (res.status === 200) {
-        return (await res.json()) as T;
-      }
-      if (res.status === 403 || res.status === 429) {
-        const txt = await res.text();
-        if (txt.toLowerCase().includes('quota')) {
-          markYoutubeQuotaExhausted();
-          throw new Error('YouTube Data API quota exceeded.');
-        }
-      }
-      if (res.status === 404) {
-        return null;
-      }
-    } catch (err: unknown) {
-      if ((err as Error)?.message?.includes('quota exceeded')) {
-        throw err;
-      }
+    } catch (err) {
       if (attempt === 2) throw err;
-      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+      await wait(attempt);
+      continue;
     }
+
+    if (res.status === 200) return (await res.json()) as T;
+    if (res.status === 404) return null;
+
+    const error = describeYoutubeError(res.status, await res.text());
+    // Google is the real source of truth: once it says the quota is gone, the sidebar shows "Used up"
+    if (error.fatal && error.message.startsWith('YouTube Data API quota exceeded')) markYoutubeQuotaExhausted();
+    // Only server errors and rate limits can pass on a second try
+    const retryable = !error.fatal && (res.status >= 500 || res.status === 429 || /ratelimit/i.test(error.reason));
+    if (!retryable || attempt === 2) throw error;
+    await wait(attempt);
   }
-  return null;
 }
 
 /**
@@ -122,33 +186,34 @@ export async function resolveChannelId(link: string, apiKey: string): Promise<st
     clean = 'https://' + clean;
   }
 
+  let pathParts: string[];
   try {
-    const parsed = new URL(clean);
-    const pathParts = parsed.pathname.replace(/^\/|\/$/g, '').split('/');
-    const firstSegment = pathParts[0] || '';
-
-    if (firstSegment === 'channel' && pathParts[1]) {
-      return pathParts[1];
-    }
-    if (firstSegment.startsWith('@')) {
-      const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: firstSegment }, apiKey);
-      return data?.items?.[0]?.id || null;
-    }
-    if (firstSegment === 'user' && pathParts[1]) {
-      const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forUsername: pathParts[1] }, apiKey);
-      return data?.items?.[0]?.id || null;
-    }
-    if (firstSegment === 'c' && pathParts[1]) {
-      const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: '@' + pathParts[1] }, apiKey);
-      return data?.items?.[0]?.id || null;
-    }
-    // Bare custom handle without prefix e.g. youtube.com/somehandle
-    if (firstSegment && !['watch', 'playlist', 'results', 'feed'].includes(firstSegment)) {
-      const handleData = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: '@' + firstSegment }, apiKey);
-      if (handleData?.items?.[0]?.id) return handleData.items[0].id;
-    }
+    pathParts = new URL(clean).pathname.replace(/^\/|\/$/g, '').split('/');
   } catch {
-    return null;
+    return null; // Not a URL at all
+  }
+  const firstSegment = pathParts[0] || '';
+
+  // API errors are thrown on purpose: a bad key must not look like a bad link
+  if (firstSegment === 'channel' && pathParts[1]) {
+    return pathParts[1];
+  }
+  if (firstSegment.startsWith('@')) {
+    const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: firstSegment }, apiKey);
+    return data?.items?.[0]?.id || null;
+  }
+  if (firstSegment === 'user' && pathParts[1]) {
+    const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forUsername: pathParts[1] }, apiKey);
+    return data?.items?.[0]?.id || null;
+  }
+  if (firstSegment === 'c' && pathParts[1]) {
+    const data = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: '@' + pathParts[1] }, apiKey);
+    return data?.items?.[0]?.id || null;
+  }
+  // Bare custom handle without prefix e.g. youtube.com/somehandle
+  if (firstSegment && !['watch', 'playlist', 'results', 'feed'].includes(firstSegment)) {
+    const handleData = await ytGet<{ items?: { id: string }[] }>('channels', { part: 'id', forHandle: '@' + firstSegment }, apiKey);
+    if (handleData?.items?.[0]?.id) return handleData.items[0].id;
   }
   return null;
 }
