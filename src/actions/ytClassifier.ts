@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getOrCreateProfile } from '@/lib/profiles';
 import { Guest, YtClassificationResult } from '@/types/crm';
-import { resolveChannelId, fetchChannelData, classifyChannel } from '@/lib/youtube/classifier';
+import { resolveChannelId, fetchChannelData, classifyChannel, YoutubeApiError } from '@/lib/youtube/classifier';
 import { updateGuestAction } from '@/actions/leads';
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || process.env.NEXT_PUBLIC_YOUTUBE_API_KEY || '';
@@ -15,9 +15,16 @@ export async function classifySingleChannelAction(
   guestId: string,
   youtubeUrl: string,
   autoUpdatePotential: boolean = false
-): Promise<{ success: boolean; data?: YtClassificationResult; updatedGuest?: Guest; error?: string }> {
+): Promise<{
+  success: boolean;
+  data?: YtClassificationResult;
+  updatedGuest?: Guest;
+  error?: string;
+  /** The API key or quota failed, so every other channel will fail too: stop the batch. */
+  fatal?: boolean;
+}> {
   if (!YOUTUBE_API_KEY) {
-    return { success: false, error: 'YouTube API Key is missing. Please configure YOUTUBE_API_KEY in environment variables.' };
+    return { success: false, fatal: true, error: 'YouTube API Key is missing. Please configure YOUTUBE_API_KEY in environment variables.' };
   }
 
   const supabase = await createClient();
@@ -61,7 +68,11 @@ export async function classifySingleChannelAction(
       updatedGuest: updateRes.data,
     };
   } catch (err: unknown) {
-    return { success: false, error: (err as Error)?.message || 'Classification failed' };
+    return {
+      success: false,
+      error: (err as Error)?.message || 'Classification failed',
+      fatal: err instanceof YoutubeApiError && err.fatal,
+    };
   }
 }
 
@@ -106,6 +117,7 @@ export async function batchClassifyChannelsAction(
       } else {
         results.push({ guestId: item.id, success: false, error: res.error });
         stats.failedCount++;
+        if (res.fatal) break;
       }
     } catch (err: unknown) {
       results.push({ guestId: item.id, success: false, error: (err as Error)?.message });
