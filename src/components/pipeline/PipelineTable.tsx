@@ -669,11 +669,12 @@ export default function PipelineTable({
               ) : subTab === 'company' ? (
                 /* Outreach Company Tab Columns: Company, Industry, Socials, Revenue, Campaign Stats, Notes, Action */
                 <>
-                  <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
-                  <th className="font-caps-medium-12 w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
-                  <th className="font-caps-medium-12 min-w-[78px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
+                  {/* Company, Industry and Notes share the spare width; the short columns stay at their content size */}
+                  <th className="font-caps-medium-12 w-[20%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[16%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="font-caps-medium-12 w-[84px] min-w-[84px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                  <th className="font-caps-medium-12 w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
+                  <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
                   <th className="font-caps-medium-12 min-w-[190px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
                   <th className="font-caps-medium-12 text-right w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Action</th>

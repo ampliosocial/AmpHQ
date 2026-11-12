@@ -163,23 +163,17 @@ function CompanyTableRowComponent({
         {/* Long names wrap onto a second line instead of being cut off; the full name also shows on hover. */}
         <div
           className="font-bold-12 text-[var(--text-primary)] leading-snug line-clamp-2 break-words"
-          style={{
-            maxWidth: 'clamp(130px, 13vw, 220px)',
-          }}
           title={companyName}
         >
           {companyName}
         </div>
       </td>
 
-      {/* 2. Industry */}
+      {/* 2. Industry: up to two lines, so long ones like "Computer and Network Security" read in full */}
       <td className="py-2 px-1 sm:px-2">
         <div
-          className="font-medium-12 text-[var(--text-secondary)] leading-tight truncate"
-          style={{
-            maxWidth: 'clamp(70px, 7vw, 100px)',
-          }}
-          title={industry}
+          className={`font-medium-12 leading-snug line-clamp-2 break-words ${industry ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]'}`}
+          title={industry || undefined}
         >
           {industry || '—'}
         </div>
