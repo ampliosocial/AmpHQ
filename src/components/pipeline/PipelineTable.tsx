@@ -670,8 +670,8 @@ export default function PipelineTable({
                 /* Outreach Company Tab Columns: Company, Industry, Socials, Revenue, Campaign Stats, Notes, Action */
                 <>
                   {/* Company, Industry and Notes share the spare width; the short columns stay at their content size */}
-                  <th className="font-caps-medium-12 w-[20%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 w-[16%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="font-caps-medium-12 w-[16%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[13%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
                   <th className="font-caps-medium-12 w-[84px] min-w-[84px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
                   <th className="font-caps-medium-12 w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
