@@ -306,8 +306,8 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 7. Notes: channel type (with the founder / C-level host) + the line worth scanning */}
-      <td className="py-2 px-1 sm:px-2 min-w-[240px]">
+      {/* 7. Notes: one compact line. Founder / C-level host pill, the line worth scanning, View. */}
+      <td className="py-2 px-1 sm:px-2 min-w-[190px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // The YT sorting review found a founder or C-level executive hosting the channel.
@@ -318,93 +318,78 @@ function CompanyTableRowComponent({
               `In Find People, search: ${host.searchTitles.join(', ')}.`
             : '';
           const summary = summarizeNotes(displayNotes);
-          const typeText = summary.type || (host ? (host.kind === 'founder' ? 'Founder-led' : 'C-level led') : '');
-          const hostName = host ? host.name || host.title || '' : '';
+          const pillText = host
+            ? `${host.kind === 'founder' ? 'Founder' : 'C-level'}${host.confidence === 'likely' ? ' · likely' : ''}`
+            : '';
+          const lineText = summary.line || summary.type || displayNotes;
           return (
             <div
               onClick={() => onEditNotes(primaryLead)}
-              className="flex items-center gap-2.5 w-full rounded-[var(--radius-md)] border pl-3 pr-2 py-1.5 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-              // A capped width lets long notes truncate instead of stretching the table
-              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)', maxWidth: 'clamp(240px, 26vw, 460px)' }}
+              className="flex items-center gap-1.5 w-full p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
               title={displayNotes ? displayNotes : 'Click to add notes'}
             >
-              <div className="flex-1 min-w-0">
-                {displayNotes ? (
-                  <>
-                    <div className="flex items-center gap-1.5 min-w-0 text-[11.5px] leading-snug">
-                      {typeText && <span className="font-semibold text-[var(--text-primary)] flex-none">{typeText}</span>}
-                      {host && hostName ? (
-                        <span
-                          role="img"
-                          aria-label={hostLabel}
-                          title={hostLabel}
-                          className="inline-flex items-center gap-1 min-w-0 px-1.5 rounded-full text-[10.5px] font-semibold"
-                          style={
-                            host.confidence === 'confirmed'
-                              ? { backgroundColor: 'rgba(22, 163, 74, 0.12)', color: '#15803d' }
-                              : { border: '1px solid rgba(22, 163, 74, 0.45)', color: '#15803d' }
-                          }
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: 'currentColor' }} />
-                          <span className="truncate">
-                            {hostName}
-                            {host.confidence === 'likely' ? ' · likely' : ''}
-                          </span>
-                        </span>
-                      ) : (
-                        summary.detail && <span className="truncate text-[var(--text-secondary)]">· {summary.detail}</span>
-                      )}
-                    </div>
-                    {summary.line && (
-                      <div className="truncate text-[12px] leading-snug mt-0.5 text-[var(--text-secondary)]">{summary.line}</div>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-[11.5px] italic text-[var(--text-muted)]">No notes added</span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5 flex-none">
-                {host && onFindHostEmail && canManageLeads && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onFindHostEmail(primaryLead, host);
-                    }}
-                    className="h-[26px] px-2 inline-flex items-center gap-1 rounded-[7px] border text-[11.5px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                    title={`Find ${host.name ? `${host.name}'s` : "the host's"} email`}
-                    aria-label={`Find ${host.name ? `${host.name}'s` : "the host's"} email for ${companyName}`}
-                  >
-                    <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
-                    Email
-                  </button>
-                )}
-                {displayNotes ? (
-                  <span
-                    className="h-[26px] px-2.5 inline-flex items-center rounded-[7px] text-[11.5px] font-semibold"
-                    style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
-                  >
-                    View
-                  </span>
-                ) : (
-                  <span
-                    className="h-[26px] px-2 inline-flex items-center gap-1 rounded-[7px] border text-[11.5px] font-semibold text-[var(--text-secondary)]"
-                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <SFIcon icon={sfPlus} className="w-3 h-3" />
-                    Add
-                  </span>
-                )}
-              </div>
+              {host && (
+                <span
+                  role="img"
+                  aria-label={hostLabel}
+                  title={hostLabel}
+                  className="flex-none inline-flex items-center gap-1 h-5 px-1.5 ml-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
+                  style={
+                    host.confidence === 'confirmed'
+                      ? { backgroundColor: 'rgba(22, 163, 74, 0.12)', color: '#15803d' }
+                      : { border: '1px solid rgba(22, 163, 74, 0.45)', color: '#15803d' }
+                  }
+                >
+                  <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: 'currentColor' }} />
+                  {pillText}
+                </span>
+              )}
+              {/* w-0 + flex-1: the text fills the free space but never widens the table */}
+              <span
+                className={`w-0 flex-1 truncate text-[11px] ${host ? '' : 'pl-1.5'} ${displayNotes ? '' : 'italic'}`}
+                style={{ color: displayNotes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+              >
+                {displayNotes ? lineText : 'No notes added'}
+              </span>
+              {host && onFindHostEmail && canManageLeads && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFindHostEmail(primaryLead, host);
+                  }}
+                  className="flex-none h-5 w-5 inline-flex items-center justify-center rounded-[var(--radius-xs)] text-[#16a34a] hover:bg-[rgba(22,163,74,0.12)] transition-colors cursor-pointer"
+                  title={`Find ${host.name ? `${host.name}'s` : "the host's"} email`}
+                  aria-label={`Find ${host.name ? `${host.name}'s` : "the host's"} email for ${companyName}`}
+                >
+                  <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {displayNotes ? (
+                <span
+                  className="flex-none h-5 px-2 inline-flex items-center text-[10.5px] font-bold rounded-[var(--radius-xs)]"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
+                >
+                  View
+                </span>
+              ) : (
+                <span
+                  className="flex-none h-5 px-2 inline-flex items-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
+                  Add
+                </span>
+              )}
             </div>
           );
         })()}
       </td>
 
-      {/* 8. Action: People (with count), Edit, Delete as equal medium buttons */}
-      <td className="py-2 px-1 sm:px-2 text-right w-[132px] min-w-[132px]">
-        <div className="flex items-center justify-end gap-1.5">
+      {/* 8. Action: People (with count), Edit, Delete as equal 26px buttons */}
+      <td className="py-2 px-1 sm:px-2 text-right w-[104px] min-w-[104px]">
+        <div className="flex items-center justify-end gap-1">
           {(() => {
             const coLower = (companyName || '').trim().toLowerCase();
             const actualPeopleCount = people.filter((p) => {
@@ -414,7 +399,7 @@ function CompanyTableRowComponent({
               return Boolean(pName && pName !== coLower && (!pCo || pName !== pCo));
             }).length;
             const box =
-              'h-[30px] min-w-[30px] px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[12px] font-semibold tabular-nums transition-colors';
+              'h-[26px] min-w-[26px] px-1.5 inline-flex items-center justify-center gap-1 rounded-[7px] border text-[11.5px] font-semibold tabular-nums transition-colors';
 
             if (actualPeopleCount === 0) {
               // No people yet. Shows the last Find People result: searching, failed, or searched and nobody found (red).
@@ -443,7 +428,7 @@ function CompanyTableRowComponent({
                 >
                   <SFIcon
                     icon={isSearching ? sfArrowClockwise : isFailed ? sfExclamationmarkMagnifyingglass : sfPerson2}
-                    className={`w-4 h-4${isSearching ? ' animate-spin' : ''}`}
+                    className={`w-3.5 h-3.5${isSearching ? ' animate-spin' : ''}`}
                   />
                   {!isSearching && !isFailed && <span>0</span>}
                 </span>
@@ -458,7 +443,7 @@ function CompanyTableRowComponent({
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 title={`View people for ${companyName} (${actualPeopleCount} person/people)`}
               >
-                <SFIcon icon={sfPerson2} className="w-4 h-4" />
+                <SFIcon icon={sfPerson2} className="w-3.5 h-3.5" />
                 <span>{actualPeopleCount}</span>
               </button>
             );
@@ -468,11 +453,11 @@ function CompanyTableRowComponent({
             <button
               type="button"
               onClick={() => onEditLead(primaryLead)}
-              className="w-[30px] h-[30px] inline-flex items-center justify-center rounded-[8px] border text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[7px] border text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               title={`Edit ${companyName}`}
             >
-              <SFIcon icon={sfPencil} className="w-4 h-4" />
+              <SFIcon icon={sfPencil} className="w-3.5 h-3.5" />
             </button>
           )}
 
@@ -480,11 +465,11 @@ function CompanyTableRowComponent({
             <button
               type="button"
               onClick={() => onDeleteLead(primaryLead.id)}
-              className="w-[30px] h-[30px] inline-flex items-center justify-center rounded-[8px] border text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[7px] border text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               title={`Delete ${companyName}`}
             >
-              <SFIcon icon={sfTrash} className="w-4 h-4" />
+              <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
