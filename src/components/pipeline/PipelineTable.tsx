@@ -661,8 +661,8 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 min-w-[78px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
-                  <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
+                  <th className="font-caps-medium-12 min-w-[240px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 text-right w-[132px] min-w-[132px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
                 /* Outreach People Tab Columns: Company, C. Socials, Person's Name, Designation, P. Social, Subject 1-3, Email 1-5, Action */
