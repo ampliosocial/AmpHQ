@@ -655,7 +655,7 @@ export default function PipelineTable({
               ) : subTab === 'company' ? (
                 /* Outreach Company Tab Columns: Company, Industry, Socials, Revenue, Campaign Stats, Notes, Action */
                 <>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
                   <th className="font-caps-medium-12 w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
                   <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>

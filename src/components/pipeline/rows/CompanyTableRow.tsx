@@ -163,7 +163,7 @@ function CompanyTableRowComponent({
         <div
           className="font-bold-12 text-[var(--text-primary)] leading-snug line-clamp-2 break-words"
           style={{
-            maxWidth: 'clamp(140px, 14vw, 220px)',
+            maxWidth: 'clamp(130px, 13vw, 220px)',
           }}
           title={companyName}
         >
