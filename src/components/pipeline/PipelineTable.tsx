@@ -661,7 +661,7 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 min-w-[78px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
-                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (

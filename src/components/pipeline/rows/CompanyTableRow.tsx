@@ -176,7 +176,7 @@ function CompanyTableRowComponent({
         <div
           className="font-medium-12 text-[var(--text-secondary)] leading-tight truncate"
           style={{
-            maxWidth: 'clamp(70px, 8vw, 120px)',
+            maxWidth: 'clamp(70px, 7vw, 100px)',
           }}
           title={industry}
         >
@@ -306,7 +306,7 @@ function CompanyTableRowComponent({
       </td>
 
       {/* 7. Notes (Wide notes box styled like yt-sorting page) */}
-      <td className="py-2 px-1 sm:px-2 min-w-[180px]">
+      <td className="py-2 px-1 sm:px-2 min-w-[160px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // Green dot: the YT sorting review found a founder or C-level executive hosting the channel.
@@ -323,8 +323,8 @@ function CompanyTableRowComponent({
               className="flex items-center justify-between gap-1.5 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
               style={{
                 width: '100%',
-                minWidth: '200px',
-                maxWidth: '340px',
+                minWidth: '150px',
+                maxWidth: '210px',
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
