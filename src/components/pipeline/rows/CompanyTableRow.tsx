@@ -324,7 +324,8 @@ function CompanyTableRowComponent({
             <div
               onClick={() => onEditNotes(primaryLead)}
               className="flex items-center gap-2.5 w-full rounded-[var(--radius-md)] border pl-3 pr-2 py-1.5 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
+              // A capped width lets long notes truncate instead of stretching the table
+              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)', maxWidth: 'clamp(240px, 26vw, 460px)' }}
               title={displayNotes ? displayNotes : 'Click to add notes'}
             >
               <div className="flex-1 min-w-0">
