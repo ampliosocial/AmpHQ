@@ -14,12 +14,10 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
-  const [fadingOut, setFadingOut] = useState<{ username?: boolean; password?: boolean }>({});
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,29 +25,19 @@ export default function LoginPage() {
 
     const errors: { username?: string; password?: string } = {};
     if (!username.trim()) {
-      errors.username = 'Please fill in this field.';
+      errors.username = 'Enter your username.';
     }
     if (!password) {
-      errors.password = 'Please fill in this field.';
+      errors.password = 'Enter your password.';
     }
 
+    // Errors stay under their field until the user types in it.
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setFadingOut({});
-
-      // Start fade out after 1 second, then remove completely after transition
-      setTimeout(() => {
-        setFadingOut({ username: !!errors.username, password: !!errors.password });
-        setTimeout(() => {
-          setFieldErrors({});
-          setFadingOut({});
-        }, 300);
-      }, 1000);
       return;
     }
 
     setFieldErrors({});
-    setFadingOut({});
     setLoading(true);
     try {
       const formData = new FormData(e.currentTarget);
@@ -64,23 +52,20 @@ export default function LoginPage() {
     }
   }
 
-  const fieldError = (key: 'username' | 'password') =>
-    fieldErrors[key] ? (
-      <div
-        className={`absolute left-4 top-full mt-1.5 z-30 ${fadingOut[key] ? 'animate-tooltip-out pointer-events-none' : 'animate-tooltip-in'}`}
+  const fieldError = (key: 'username' | 'password', message = fieldErrors[key]) =>
+    message ? (
+      <p
+        id={`${key}-error`}
+        role="alert"
+        className="amp-login-error mt-2"
+        style={{ fontSize: 12.5, lineHeight: '16px', color: '#f87171' }}
       >
-        <div
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-          style={{ background: CREAM, color: CHARCOAL, boxShadow: '0 8px 24px rgba(0,0,0,0.35)' }}
-        >
-          <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">!</span>
-          <span className="text-xs font-semibold whitespace-nowrap">{fieldErrors[key]}</span>
-        </div>
-      </div>
+        {message}
+      </p>
     ) : null;
 
   const inputClass =
-    'amp-login-input w-full h-12 pl-11 pr-4 rounded-2xl text-[14px] transition-colors focus:outline-none';
+    'amp-login-input w-full h-12 pl-11 pr-4 rounded-[8px] text-[14px] transition-colors focus:outline-none';
 
   return (
     <div
@@ -97,8 +82,8 @@ export default function LoginPage() {
       />
 
       <div className="relative z-10 w-full max-w-[400px]">
-        {/* Brand */}
-        <div className="flex items-center justify-center gap-2.5 mb-7 select-none">
+        {/* Brand: sits above the panel without pushing it off centre */}
+        <div className="absolute bottom-full inset-x-0 mb-7 flex items-center justify-center gap-2.5 select-none">
           <Logo size={26} fill={CREAM} />
           <div className="leading-tight">
             <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em' }}>AmpHQ</div>
@@ -108,31 +93,18 @@ export default function LoginPage() {
 
         {/* Panel */}
         <div
-          className="rounded-[28px] p-7 sm:p-8"
-          style={{
-            background: 'linear-gradient(180deg, rgba(255,250,245,0.07) 0%, rgba(255,250,245,0.03) 100%)',
-            border: '1px solid rgba(255,250,245,0.10)',
-            boxShadow: '0 30px 80px -20px rgba(0,0,0,0.55)',
-          }}
+          className="rounded-[14px] p-7 sm:p-8"
+          style={{ background: '#3b3b3a', border: 'none', boxShadow: 'none' }}
         >
           <h1 style={{ fontSize: 32, fontWeight: 500, letterSpacing: '-1.1px', lineHeight: 1.1 }}>Welcome back.</h1>
-          <p className="mt-2" style={{ fontSize: 14, opacity: 0.65 }}>
+          <p className="mt-1" style={{ fontSize: 14, opacity: 0.65 }}>
             Sign in to your workspace.
           </p>
 
-          {errorMessage && (
-            <div
-              className="mt-5 px-3.5 py-2.5 rounded-xl text-[13px] animate-in fade-in duration-150"
-              style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.35)', color: '#fecdd3' }}
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} method="POST" action="#" noValidate className="mt-6 space-y-4" autoComplete="on">
+          <form onSubmit={handleSubmit} method="POST" action="#" noValidate className="mt-7 flex flex-col gap-4" autoComplete="on">
             <div className="relative">
-              <label htmlFor="username" className="block mb-1.5" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.7 }}>
-                Username or email
+              <label htmlFor="username" className="block mb-2" style={{ fontSize: 13, fontWeight: 500, opacity: 0.7 }}>
+                Username
               </label>
               <div className="relative">
                 <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
@@ -143,19 +115,26 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
+                    setErrorMessage(null);
                     if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
                   }}
+                  // "username" asks the browser for this site's saved logins (and passkeys), not form history or contact emails.
                   autoComplete="username webauthn"
-                  placeholder="you@company.com"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Enter your username"
                   className={inputClass}
                   data-invalid={!!fieldErrors.username}
+                  aria-invalid={!!fieldErrors.username}
+                  aria-describedby={fieldErrors.username ? 'username-error' : undefined}
                 />
               </div>
               {fieldError('username')}
             </div>
 
             <div className="relative">
-              <label htmlFor="password" className="block mb-1.5" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.7 }}>
+              <label htmlFor="password" className="block mb-2" style={{ fontSize: 13, fontWeight: 500, opacity: 0.7 }}>
                 Password
               </label>
               <div className="relative flex items-center">
@@ -167,12 +146,15 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
+                    setErrorMessage(null);
                     if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
                   }}
                   autoComplete="current-password"
                   placeholder="••••••••••"
                   className={`${inputClass} pr-11`}
-                  data-invalid={!!fieldErrors.password}
+                  data-invalid={!!fieldErrors.password || !!errorMessage}
+                  aria-invalid={!!fieldErrors.password || !!errorMessage}
+                  aria-describedby={fieldErrors.password || errorMessage ? 'password-error' : undefined}
                 />
                 <button
                   type="button"
@@ -184,34 +166,19 @@ export default function LoginPage() {
                   <SFIcon icon={showPassword ? sfEyeSlash : sfEye} className="w-3.5 h-3.5" />
                 </button>
               </div>
-              {fieldError('password')}
+              {fieldError('password', fieldErrors.password || errorMessage || undefined)}
             </div>
-
-            <label className="flex items-center gap-2 pt-1 cursor-pointer select-none w-fit">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-[#fffaf5]"
-              />
-              <span style={{ fontSize: 13, opacity: 0.7 }}>Remember me</span>
-            </label>
 
             <button
               type="submit"
               disabled={loading}
-              className="amp-login-btn w-full h-12 mt-2 rounded-full flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
-              style={{ background: CREAM, color: CHARCOAL, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
+              className="amp-login-btn w-full h-12 mt-3 rounded-[8px] flex items-center justify-center cursor-pointer disabled:opacity-60"
+              style={{ color: CHARCOAL, fontSize: 14, fontWeight: 600 }}
             >
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: CHARCOAL }} aria-hidden />
               Sign in
             </button>
           </form>
         </div>
-
-        <p className="mt-6 text-center select-none" style={{ fontSize: 11.5, opacity: 0.4 }}>
-          Amplio Social · Internal workspace
-        </p>
       </div>
 
       {loading && <SignInLoader />}

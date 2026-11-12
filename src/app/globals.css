@@ -1361,19 +1361,19 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
    Login page (Amplio Social style)
    ========================================================================== */
 .amp-login-input {
-  background: rgba(255, 250, 245, 0.05);
-  border: 1px solid rgba(255, 250, 245, 0.12);
+  background: rgba(255, 250, 245, 0.06);
+  border: none;
   color: #fffaf5;
 }
 .amp-login-input::placeholder {
   color: rgba(255, 250, 245, 0.35);
 }
 .amp-login-input:focus {
-  border-color: rgba(255, 250, 245, 0.45);
-  background: rgba(255, 250, 245, 0.08);
+  background: rgba(255, 250, 245, 0.09);
 }
+/* No border: invalid fields get an inset red line instead */
 .amp-login-input[data-invalid="true"] {
-  border-color: rgba(245, 158, 11, 0.8);
+  box-shadow: inset 0 0 0 1px #f87171;
 }
 .amp-login-input:-webkit-autofill {
   -webkit-text-fill-color: #fffaf5;
@@ -1381,13 +1381,30 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
   caret-color: #fffaf5;
 }
 .amp-login-btn {
-  transition: transform 160ms var(--ease-out), box-shadow 200ms ease, opacity 150ms ease;
-  box-shadow: 0 0 0 0 rgba(255, 250, 245, 0);
+  background: #fffaf5;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, opacity 150ms ease;
+}
+.amp-login-btn:focus {
+  outline: none;
+}
+.amp-login-btn:focus-visible {
+  outline: 2px solid rgba(255, 250, 245, 0.6);
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .amp-login-btn:hover:not(:disabled) {
-    box-shadow: 0 0 0 4px rgba(255, 250, 245, 0.12);
+    background: #e8e1d9;
   }
+}
+/* Inline field errors under the login inputs */
+.amp-login-error {
+  animation: amp-login-error-in 180ms var(--ease-out);
+}
+@keyframes amp-login-error-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amp-login-error { animation: none; }
 }
 .amp-login-btn:active:not(:disabled) {
   transform: scale(0.98);
@@ -1415,8 +1432,11 @@ nav a[style*="--nav-active-bg"] > div:first-child svg {
 .amp-login-input:focus,
 .amp-login-input:focus-visible {
   outline: none;
-  border-color: rgba(255, 250, 245, 0.5);
   box-shadow: 0 0 0 3px rgba(255, 250, 245, 0.12);
+}
+.amp-login-input[data-invalid="true"]:focus,
+.amp-login-input[data-invalid="true"]:focus-visible {
+  box-shadow: inset 0 0 0 1px #f87171, 0 0 0 3px rgba(248, 113, 113, 0.15);
 }
 /* Faded AMPLIO SOCIAL wordmark (login + sign-in loader), like the Amplio site footer */
 .amp-wordmark {
