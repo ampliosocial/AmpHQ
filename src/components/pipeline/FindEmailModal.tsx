@@ -11,8 +11,12 @@ import { companyDomain } from '@/lib/oppora/shared';
 const OPPORA_CREDITS_EVENT = 'amphq:oppora-credits';
 
 interface Props {
-  company: Guest;
-  host: ChannelHost;
+  /** The company to search in. Leave out to let the user pick one from `companies`. */
+  company?: Guest;
+  /** The channel host found in the notes (green dot). Leave out for a plain name + domain search. */
+  host?: ChannelHost;
+  /** Companies the user can pick from (Find by Name button). */
+  companies?: Guest[];
   onClose: () => void;
   /** A person was added to the People tab. */
   onAdded: (person: Guest) => void;
@@ -29,14 +33,16 @@ const inputClass = 'h-8 w-full rounded-[var(--radius-md)] border px-2.5 text-xs 
 /** Titles worth prefilling; generic ones ("Executive", "Host") are left for the user. */
 const CLEAN_TITLE = /^(co-?founder|founder|owner|ceo|president|managing director|cmo|coo|cto|cro|cfo|chief .+ officer)$/i;
 
-export default function FindEmailModal({ company, host, onClose, onAdded }: Props) {
-  const people = useMemo(() => hostPeople(host.name), [host.name]);
+export default function FindEmailModal({ company: fixedCompany, host, companies = [], onClose, onAdded }: Props) {
+  const people = useMemo(() => (host ? hostPeople(host.name) : []), [host]);
   const [pick, setPick] = useState(0);
   const [first, setFirst] = useState(people[0]?.first || '');
   const [last, setLast] = useState(people[0]?.last || '');
-  const cleanTitle = (host.title || '').replace(/\s*\(.*\)\s*/, '').trim();
+  const cleanTitle = (host?.title || '').replace(/\s*\(.*\)\s*/, '').trim();
   const [title, setTitle] = useState(CLEAN_TITLE.test(cleanTitle) ? cleanTitle : '');
-  const [domain, setDomain] = useState(companyDomain(company.website) || '');
+  const [company, setCompany] = useState<Guest | null>(fixedCompany || (companies.length === 1 ? companies[0] : null));
+  const [companyText, setCompanyText] = useState(company?.company || '');
+  const [domain, setDomain] = useState(companyDomain(company?.website) || '');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -63,7 +69,17 @@ export default function FindEmailModal({ company, host, onClose, onAdded }: Prop
     setResult(null);
   };
 
+  // Typing or picking a company name selects that company and fills in its website domain
+  const chooseCompany = (text: string) => {
+    setCompanyText(text);
+    setResult(null);
+    const match = companies.find((g) => (g.company || '').trim().toLowerCase() === text.trim().toLowerCase()) || null;
+    setCompany(match);
+    if (match) setDomain(companyDomain(match.website) || '');
+  };
+
   const find = async () => {
+    if (!company) return;
     setBusy(true);
     setResult(null);
     const res = await findEmailByNameAction({ companyId: company.id, firstName: first, lastName: last, title, domain });
@@ -85,6 +101,7 @@ export default function FindEmailModal({ company, host, onClose, onAdded }: Prop
   };
 
   const addRisky = async (email: string) => {
+    if (!company) return;
     setBusy(true);
     const res = await addPersonWithEmailAction({ companyId: company.id, name: `${first} ${last}`.trim(), title, email });
     setBusy(false);
@@ -113,10 +130,12 @@ export default function FindEmailModal({ company, host, onClose, onAdded }: Prop
             </div>
             <div className="min-w-0">
               <h3 id="find-email-title" className="text-sm font-bold text-[var(--color-table-title)] truncate">
-                Find email · {company.company}
+                {host ? `Find email · ${company?.company || ''}` : 'Find by name'}
               </h3>
               <p className="text-[11px] text-[var(--text-muted)]">
-                {host.kind === 'founder' ? 'Founder-led' : 'C-level led'} channel{host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}. Check the name before searching.
+                {host
+                  ? `${host.kind === 'founder' ? 'Founder-led' : 'C-level led'} channel${host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}. Check the name before searching.`
+                  : "Search Oppora for one person's work email by their name and the company's website."}
               </p>
             </div>
           </div>
@@ -138,8 +157,31 @@ export default function FindEmailModal({ company, host, onClose, onAdded }: Prop
               </select>
             </label>
           )}
-          {people.length === 0 && (
+          {host && people.length === 0 && (
             <p className="text-[11.5px] text-[var(--text-muted)]">The notes don&apos;t name the host. Type their name below.</p>
+          )}
+          {!fixedCompany && (
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Company</span>
+              <input
+                list="find-by-name-companies"
+                value={companyText}
+                onChange={(e) => chooseCompany(e.target.value)}
+                placeholder="Start typing a company in this view"
+                className={inputClass}
+                style={{ borderColor: 'var(--border-subtle)' }}
+                disabled={busy || done}
+                autoFocus
+              />
+              <datalist id="find-by-name-companies">
+                {companies.map((g) => (
+                  <option key={g.id} value={g.company || ''} />
+                ))}
+              </datalist>
+              {companyText.trim() && !company && (
+                <span className="block text-[11px] text-[#b45309]">Pick a company from the list: the person is added to it.</span>
+              )}
+            </label>
           )}
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1">
@@ -214,7 +256,7 @@ export default function FindEmailModal({ company, host, onClose, onAdded }: Prop
             <button
               type="button"
               onClick={find}
-              disabled={busy || !first.trim() || !domain.trim()}
+              disabled={busy || !company || !first.trim() || !domain.trim()}
               className="inline-flex items-center gap-1.5 px-4 h-8 text-xs font-semibold rounded-[var(--radius-md)] shadow-sm transition-[opacity,transform] duration-150 ease-out hover:opacity-90 active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
             >

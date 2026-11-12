@@ -61,7 +61,7 @@ export default function LeadNotesModal({
   const modalContent = (
     <div className="amp-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
       <div
-        className="amp-modal w-full max-w-lg rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="amp-modal w-full max-w-3xl max-h-[calc(100vh-2rem)] flex flex-col rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -101,14 +101,14 @@ export default function LeadNotesModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
+        <form onSubmit={handleSubmit} className="p-4 space-y-3.5 flex-1 min-h-0 flex flex-col">
           <div>
             <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
               {fieldLabel}
             </label>
             {readOnly ? (
               <div
-                className="w-full text-xs p-3 border rounded-[var(--radius-md)] leading-relaxed select-text min-h-[140px] whitespace-pre-wrap"
+                className="w-full text-[13.5px] p-4 border rounded-[var(--radius-md)] leading-relaxed select-text min-h-[140px] max-h-[65vh] overflow-y-auto whitespace-pre-wrap"
                 style={{
                   backgroundColor: 'var(--bg-app)',
                   borderColor: 'var(--border-subtle)',
@@ -119,11 +119,11 @@ export default function LeadNotesModal({
               </div>
             ) : (
               <textarea
-                rows={6}
+                rows={18}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={placeholder}
-                className="w-full text-xs p-3 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed"
+                className="w-full text-[13.5px] p-4 border rounded-[var(--radius-md)] focus:outline-none focus:ring-1 leading-relaxed min-h-[260px] h-[60vh] max-h-[65vh] resize-y"
                 style={{
                   backgroundColor: 'var(--bg-app)',
                   borderColor: 'var(--border-subtle)',

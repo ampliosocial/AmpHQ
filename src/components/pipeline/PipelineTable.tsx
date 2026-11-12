@@ -6,6 +6,7 @@ import { YtSortingTableRow } from './rows/YtSortingTableRow';
 import { CompanyTableRow, CompanyGroup } from './rows/CompanyTableRow';
 import { EditorCompanyTableRow } from './rows/EditorCompanyTableRow';
 import { formatCompanyRevenue } from '@/lib/revenue';
+import { formatCompanySize } from '@/lib/companySize';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
@@ -159,6 +160,12 @@ export default function PipelineTable({
         peopleList.map((p) => formatCompanyRevenue(p.raw_data)).find(Boolean) ||
         '';
 
+      // Employee size from the imported CSV data (Oppora: company_size, e.g. 11-50)
+      const employees =
+        formatCompanySize(primaryLead.raw_data) ||
+        peopleList.map((p) => formatCompanySize(p.raw_data)).find(Boolean) ||
+        '';
+
       // Collect website: prefer company record, then any person record
       const website =
         primaryLead.website ||
@@ -209,6 +216,7 @@ export default function PipelineTable({
         companyName,
         industry,
         revenue,
+        employees,
         website,
         youtube,
         linkedin,
@@ -647,12 +655,13 @@ export default function PipelineTable({
               ) : subTab === 'company' ? (
                 /* Outreach Company Tab Columns: Company, Industry, Socials, Revenue, Campaign Stats, Notes, Action */
                 <>
-                  <th className="font-caps-medium-12 min-w-[200px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 min-w-[100px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
-                  <th className="font-caps-medium-12 w-[85px] min-w-[85px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
-                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Campaign Stats</th>
-                  <th className="font-caps-medium-12 min-w-[220px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="font-caps-medium-12 w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
+                  <th className="font-caps-medium-12 min-w-[90px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
+                  <th className="font-caps-medium-12 min-w-[78px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
+                  <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
+                  <th className="font-caps-medium-12 min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
                   <th className="font-caps-medium-12 text-right w-[80px] min-w-[80px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (

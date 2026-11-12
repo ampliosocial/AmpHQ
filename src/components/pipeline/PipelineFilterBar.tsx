@@ -7,6 +7,7 @@ import { Guest } from '@/types/crm';
 import {
   SFIcon,
   sfMagnifyingglass,
+  sfEnvelope,
   sfChevronLeft,
   sfChevronRight,
   sfPersonBadgePlus,
@@ -42,6 +43,8 @@ interface PipelineFilterBarProps {
   focusedCompany?: string;
   onClearFocusedCompany?: () => void;
   onImportPOCs?: (file: File) => void;
+  /** Opens Find by Name (Oppora): one person's email from their name and the company domain. */
+  onFindByName?: () => void;
   /** Opens Find People (Oppora) for the selected or visible companies. */
   onFindPeople?: () => void;
   /** Strategy tabs (Master View, Unmapped, Email Only, ...). The Lead Pipeline turns them off. */
@@ -78,6 +81,7 @@ export default function PipelineFilterBar({
   onClearFocusedCompany,
   onImportPOCs,
   onFindPeople,
+  onFindByName,
   showStrategyTabs = true,
   onMoveToLeads,
   canManageLeads = true,
@@ -405,6 +409,19 @@ export default function PipelineFilterBar({
           >
             <SFIcon icon={sfMagnifyingglass} className="w-3.5 h-3.5" />
             <span>Find People</span>
+          </button>
+        )}
+
+        {/* Find by Name (Oppora): a person's work email from their name and the company domain */}
+        {showSubTabs && onFindByName && canManageLeads && (
+          <button
+            type="button"
+            onClick={onFindByName}
+            className="huly-btn size-sm amp-compact amp-tone tone-teal flex items-center gap-1.5 px-3 flex-shrink-0 cursor-pointer"
+            title="Find one person's work email in Oppora from their name and the company's website"
+          >
+            <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
+            <span>Find by Name</span>
           </button>
         )}
 

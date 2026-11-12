@@ -123,6 +123,8 @@ export default function LeadPipelineView({
 
   // Find email by name for a channel's founder or C-level host (envelope next to the green dot).
   const [findEmailFor, setFindEmailFor] = useState<{ company: Guest; host: ChannelHost } | null>(null);
+  // Find by Name: one person's email from their name and the company domain, for any company in view.
+  const [findByName, setFindByName] = useState<{ companies: Guest[]; company?: Guest } | null>(null);
 
   // Find People (Oppora): runs on the selected companies, or every company in view.
   const [isFindOpen, setIsFindOpen] = useState(false);
@@ -135,6 +137,11 @@ export default function LeadPipelineView({
     setFindTargets(selected.length > 0 ? selected : companyRows);
     setFindFromSelection(selected.length > 0);
     setIsFindOpen(true);
+  };
+  const openFindByName = () => {
+    const companyRows = filteredGuests.filter((g) => !isPersonLead(g) && (g.company || '').trim());
+    const selected = companyRows.filter((g) => selectedIds.includes(g.id));
+    setFindByName({ companies: companyRows, company: selected.length === 1 ? selected[0] : undefined });
   };
   const handleFindPeopleDone = useCallback(
     (people: Guest[], updatedCompanies: Guest[]) => {
@@ -451,6 +458,7 @@ export default function LeadPipelineView({
         onClearFocusedCompany={() => setFocusedCompany(null)}
         onImportPOCs={(file) => importPOCsFromFile(file)}
         onFindPeople={canFindPeople ? openFindPeople : undefined}
+        onFindByName={canFindPeople ? openFindByName : undefined}
         showStrategyTabs={false}
         activeStatuses={[]}
         canManageLeads={canManageLeads}
@@ -603,6 +611,15 @@ export default function LeadPipelineView({
           company={findEmailFor.company}
           host={findEmailFor.host}
           onClose={() => setFindEmailFor(null)}
+          onAdded={(person) => setGuests((prev) => [person, ...prev])}
+        />
+      )}
+
+      {findByName && (
+        <FindEmailModal
+          company={findByName.company}
+          companies={findByName.companies}
+          onClose={() => setFindByName(null)}
           onAdded={(person) => setGuests((prev) => [person, ...prev])}
         />
       )}

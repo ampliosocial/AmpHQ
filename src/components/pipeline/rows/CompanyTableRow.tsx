@@ -30,6 +30,8 @@ export interface CompanyGroup {
   industry: string;
   /** Estimated revenue from the imported CSV, e.g. "$10M–$20M"; empty when unknown. */
   revenue?: string;
+  /** Employee size from the imported CSV, e.g. "11–50"; empty when unknown. */
+  employees?: string;
   website: string;
   youtube: string;
   linkedin: string;
@@ -78,6 +80,7 @@ function CompanyTableRowComponent({
     companyName,
     industry,
     revenue,
+    employees,
     website,
     youtube,
     linkedin,
@@ -160,7 +163,7 @@ function CompanyTableRowComponent({
         <div
           className="font-bold-12 text-[var(--text-primary)] leading-snug line-clamp-2 break-words"
           style={{
-            maxWidth: 'clamp(160px, 16vw, 240px)',
+            maxWidth: 'clamp(140px, 14vw, 220px)',
           }}
           title={companyName}
         >
@@ -240,7 +243,7 @@ function CompanyTableRowComponent({
       </td>
 
       {/* 4. Revenue (estimated, from the imported CSV) */}
-      <td className="py-2 px-1 sm:px-2 min-w-[110px]">
+      <td className="py-2 px-1 sm:px-2 min-w-[90px]">
         <span
           className={`font-medium-12 whitespace-nowrap tabular-nums ${revenue ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
           title={revenue ? `Estimated revenue: ${revenue}` : 'No revenue in the imported data'}
@@ -249,9 +252,19 @@ function CompanyTableRowComponent({
         </span>
       </td>
 
+      {/* 5. Employees (size band from the imported CSV) */}
+      <td className="py-2 px-1 sm:px-2 min-w-[78px]">
+        <span
+          className={`font-medium-12 whitespace-nowrap tabular-nums ${employees ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
+          title={employees ? `Employees: ${employees}` : 'No employee size in the imported data'}
+        >
+          {employees || '—'}
+        </span>
+      </td>
+
       {/* 6. Campaign Stats (Two horizontally aligned checkboxes: Email & LinkedIn) */}
-      <td className="py-2 px-1 sm:px-2 min-w-[160px]">
-        <div className="flex items-center gap-2.5 flex-nowrap">
+      <td className="py-1.5 px-1 sm:px-2 w-[96px] min-w-[96px]">
+        <div className="flex flex-col items-start gap-0.5">
           {/* Email Checkbox */}
           <label
             className={`flex items-center gap-1 font-medium-11 select-none px-1.5 py-0.5 rounded-[var(--radius-xs)] transition-colors ${canManageLeads ? 'cursor-pointer hover:bg-[var(--bg-surface-hover)]' : 'cursor-not-allowed opacity-60'}`}
@@ -293,7 +306,7 @@ function CompanyTableRowComponent({
       </td>
 
       {/* 7. Notes (Wide notes box styled like yt-sorting page) */}
-      <td className="py-2 px-1 sm:px-2 min-w-[220px]">
+      <td className="py-2 px-1 sm:px-2 min-w-[180px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // Green dot: the YT sorting review found a founder or C-level executive hosting the channel.
