@@ -5,6 +5,7 @@ import { LeadSet } from '@/types/crm';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { getOrCreateProfile } from '@/lib/profiles';
 import { extractLeadSetMetadata, injectLeadSetMetadata } from '@/lib/metadataSerializer';
+import { newlyAdded, notifySetAccessGranted } from '@/lib/teamNotifications';
 
 /**
  * Touch lead_sets updated_at timestamp whenever leads are added, deleted, or updated in that set
@@ -249,6 +250,20 @@ export async function updateLeadSetAction(
       creator_name: meta.cleanCreatorName,
       allowed_user_ids: meta.allowed_user_ids,
     };
+
+    // Bell notifications: the people who just got access, and the owner who gave it
+    if (updates.allowedUserIds !== undefined) {
+      const added = newlyAdded(currentMeta.allowed_user_ids, meta.allowed_user_ids);
+      if (added.length > 0) {
+        await notifySetAccessGranted({
+          actorId: user.id,
+          actorName: profile.full_name || (user.email ? user.email.split('@')[0] : ''),
+          setId,
+          setName: cleanSet.set_name || '',
+          addedUserIds: added,
+        });
+      }
+    }
 
     return { success: true, data: cleanSet };
   } catch (err: unknown) {

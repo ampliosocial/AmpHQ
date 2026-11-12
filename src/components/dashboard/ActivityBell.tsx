@@ -4,12 +4,22 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SFIcon, sfBell } from '@/components/icons';
 import { getPortalActivityAction, type PortalActivityItem } from '@/actions/portalActivity';
+import { getTeamNotificationsAction, type TeamNotificationItem } from '@/actions/teamNotifications';
 
 /**
  * Bell in the team's top bar: a client signed in, played a video, or
- * downloaded something. Checks every 45 seconds while the tab is open and
+ * downloaded something; and team notifications such as "Akarsh gave you
+ * access to <set>". Checks every 45 seconds while the tab is open and
  * visible (a tiny request), and on opening. "Seen" is remembered per browser.
  */
+type BellItem =
+  | ({ source: 'client' } & PortalActivityItem)
+  | ({ source: 'team' } & TeamNotificationItem);
+
+const TEAM_DOT: Record<TeamNotificationItem['kind'], string> = {
+  access_received: '#b7791f',
+  access_given: '#6b7280',
+};
 const SEEN_KEY = 'amphq:activity-seen-at';
 const POLL_MS = 45000;
 
@@ -31,8 +41,9 @@ function ago(iso: string) {
 }
 
 export default function ActivityBell() {
-  const [items, setItems] = useState<PortalActivityItem[]>([]);
+  const [items, setItems] = useState<BellItem[]>([]);
   const [ready, setReady] = useState(true);
+  const [teamReady, setTeamReady] = useState(true);
   const [open, setOpen] = useState(false);
   // Read once on the client; the badge only appears after the first load, so server and browser HTML match
   const [seenAt, setSeenAt] = useState(() => {
@@ -47,9 +58,14 @@ export default function ActivityBell() {
 
   const load = useCallback(async () => {
     try {
-      const res = await getPortalActivityAction();
-      setItems(res.items);
-      setReady(res.ready);
+      const [client, team] = await Promise.all([getPortalActivityAction(), getTeamNotificationsAction()]);
+      const merged: BellItem[] = [
+        ...client.items.map((i) => ({ ...i, source: 'client' as const })),
+        ...team.items.map((i) => ({ ...i, source: 'team' as const })),
+      ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setItems(merged.slice(0, 50));
+      setReady(client.ready);
+      setTeamReady(team.ready);
     } catch {
       // keep what we have
     }
@@ -101,8 +117,8 @@ export default function ActivityBell() {
       <button
         type="button"
         onClick={toggle}
-        title="Client activity"
-        aria-label={unread ? `Client activity, ${unread} new` : 'Client activity'}
+        title="Notifications"
+        aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
         className="relative w-8 h-8 flex items-center justify-center rounded-[var(--small-BorderRadius)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
         style={open ? { backgroundColor: 'var(--bg-surface-hover)', color: 'var(--text-primary)' } : undefined}
       >
@@ -121,20 +137,48 @@ export default function ActivityBell() {
             style={{ borderColor: 'var(--border-subtle)', borderRadius: 'var(--radius-md, 12px)' }}
           >
             <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] flex items-center">
-              <b className="text-[13px] text-[var(--text-primary)]">Client activity</b>
-              <span className="ml-auto text-[11px] text-[var(--text-muted)]">Sign-ins, plays, downloads</span>
+              <b className="text-[13px] text-[var(--text-primary)]">Notifications</b>
+              <span className="ml-auto text-[11px] text-[var(--text-muted)]">Access, sign-ins, plays, downloads</span>
             </div>
             <div className="overflow-y-auto">
-              {!ready ? (
+              {!teamReady && (
+                <p className="px-3.5 py-2 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                  Run supabase/team_notifications.sql in Supabase to switch on access notifications.
+                </p>
+              )}
+              {!ready && items.length === 0 ? (
                 <p className="px-3.5 py-6 text-xs text-[var(--text-muted)] text-center">
                   Run supabase/portal_activity.sql in Supabase to switch this on.
                 </p>
               ) : items.length === 0 ? (
-                <p className="px-3.5 py-6 text-xs text-[var(--text-muted)] text-center">No client activity yet.</p>
+                <p className="px-3.5 py-6 text-xs text-[var(--text-muted)] text-center">No notifications yet.</p>
               ) : (
                 items.map((i) => {
-                  const w = WHAT[i.event] || WHAT.sign_in;
                   const isNew = new Date(i.createdAt).getTime() > seenAt;
+                  const rowClass =
+                    'flex gap-2.5 px-3.5 py-2.5 border-b last:border-b-0 border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)]';
+                  if (i.source === 'team') {
+                    const teamBody = (
+                      <>
+                        <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: TEAM_DOT[i.kind] || '#6b7280' }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12.5px] leading-snug text-[var(--text-primary)]">{i.message}</span>
+                          <span className="text-[11px] text-[var(--text-muted)]">{ago(i.createdAt)}</span>
+                        </span>
+                        {isNew && <span className="mt-1 text-[10px] font-bold text-[#d64541]">NEW</span>}
+                      </>
+                    );
+                    return i.link ? (
+                      <Link key={`t-${i.id}`} href={i.link} onClick={() => setOpen(false)} className={rowClass}>
+                        {teamBody}
+                      </Link>
+                    ) : (
+                      <div key={`t-${i.id}`} className={rowClass}>
+                        {teamBody}
+                      </div>
+                    );
+                  }
+                  const w = WHAT[i.event] || WHAT.sign_in;
                   const body = (
                     <>
                       <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: w.dot }} />
