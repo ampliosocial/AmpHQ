@@ -183,8 +183,8 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 3. Socials (YouTube, LinkedIn, Website) */}
-      <td className="py-2 px-1 sm:px-2 w-[85px] min-w-[85px]">
+      {/* 3. Socials (YouTube, LinkedIn, Website) and Sales Navigator */}
+      <td className="py-2 px-1 sm:px-2 w-[112px] min-w-[112px]">
         <div className="flex items-center gap-1.5">
           {/* YouTube */}
           {ytUrl ? (
@@ -238,26 +238,27 @@ function CompanyTableRowComponent({
               <WebsiteIcon className="w-4 h-4" />
             </div>
           )}
-        </div>
-      </td>
 
-      {/* Sales Navigator: one icon; opens the key decision makers for the company's size */}
-      <td className="py-2 px-1 sm:px-2 w-[64px] min-w-[64px] text-center">
-        {salesNavUrl ? (
-          <a
-            href={salesNavUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center w-[26px] h-[26px] rounded-[7px] transition-[transform,background-color] duration-150 hover:bg-[rgba(10,102,194,0.08)] active:scale-95"
-            style={{ color: BRAND_COLORS.linkedin }}
-            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${employees ? ` (${employees} staff)` : ''}`}
-            aria-label={`Open Sales Navigator for ${companyName}`}
-          >
-            <SalesNavigatorIcon className="w-5 h-5" />
-          </a>
-        ) : (
-          <span className="font-medium-12 text-[var(--text-muted)]">—</span>
-        )}
+          {/* Sales Navigator: key decision makers for the company's size */}
+          <span className="w-px h-4 mx-0.5 flex-none" style={{ backgroundColor: 'var(--border-subtle)' }} aria-hidden />
+          {salesNavUrl ? (
+            <a
+              href={salesNavUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="w-5 h-5 flex items-center justify-center rounded transition-[transform,opacity] duration-150 hover:opacity-80 active:scale-95"
+              style={{ color: BRAND_COLORS.linkedin }}
+              title={`Sales Navigator: ${salesNav.who} at ${companyName}${employees ? ` (${employees} staff)` : ''}`}
+              aria-label={`Open Sales Navigator for ${companyName}`}
+            >
+              <SalesNavigatorIcon className="w-4 h-4" />
+            </a>
+          ) : (
+            <div className="w-5 h-5 flex items-center justify-center opacity-25 text-[var(--text-muted)]">
+              <SalesNavigatorIcon className="w-4 h-4" />
+            </div>
+          )}
+        </div>
       </td>
 
       {/* 4. Revenue (estimated, from the imported CSV) */}

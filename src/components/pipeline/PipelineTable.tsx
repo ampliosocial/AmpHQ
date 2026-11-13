@@ -667,13 +667,12 @@ export default function PipelineTable({
                   </>
                 )
               ) : subTab === 'company' ? (
-                /* Outreach Company Tab Columns: Company, Industry, Socials, Sales Nav, Revenue, Employees, Campaign Stats, Notes, Action */
+                /* Outreach Company Tab Columns: Company, Industry, Socials (with Sales Navigator), Revenue, Employees, Campaign Stats, Notes, Action */
                 <>
                   {/* Company, Industry and Notes share the spare width; the short columns stay at their content size */}
                   <th className="font-caps-medium-12 w-[18%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 w-[14%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
-                  <th className="font-caps-medium-12 w-[84px] min-w-[84px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 w-[64px] min-w-[64px] text-center whitespace-nowrap" style={{ color: 'var(--text-secondary)' }} title="Opens Sales Navigator at this company, filtered to the key decision makers for its size">Sales Nav</th>
+                  <th className="font-caps-medium-12 w-[112px] min-w-[112px]" style={{ color: 'var(--text-secondary)' }} title="YouTube, LinkedIn, website, and Sales Navigator (the key decision makers for the company's size)">Socials</th>
                   <th className="font-caps-medium-12 w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
@@ -705,7 +704,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 15}
+                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 10 : 15}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >
