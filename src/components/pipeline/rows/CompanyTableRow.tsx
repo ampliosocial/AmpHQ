@@ -101,7 +101,9 @@ function CompanyTableRowComponent({
     return clean.startsWith('http://') || clean.startsWith('https://') ? clean : `https://${clean}`;
   };
 
-  const salesNav = salesNavigatorLink(companyName, employees);
+  // The notes' channel host (named, or at least their role) leads the Sales Nav search
+  const notesHost = detectChannelHost(sanitizeNotesDisplay(notes), companyName);
+  const salesNav = salesNavigatorLink(companyName, employees, notesHost);
   const salesNavUrl = salesNav.url;
   const ytUrl = getSafeUrl(youtube);
   const liUrl = getSafeUrl(linkedin);
@@ -249,11 +251,11 @@ function CompanyTableRowComponent({
             rel="noreferrer"
             className="inline-flex items-center gap-1 h-[26px] px-2 rounded-[7px] border text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[rgba(10,102,194,0.08)]"
             style={{ borderColor: 'rgba(10, 102, 194, 0.35)', color: BRAND_COLORS.linkedin }}
-            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${employees ? ` (${employees} staff)` : ''}`}
+            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${salesNav.source === 'size' && employees ? ` (${employees} staff)` : ''}`}
             aria-label={`Open Sales Navigator for ${companyName}`}
           >
             <LinkedInIcon className="w-3.5 h-3.5" />
-            Open
+            {salesNav.source === 'notes_name' ? 'Host' : 'Open'}
           </a>
         ) : (
           <span className="font-medium-12 text-[var(--text-muted)]">—</span>
@@ -328,7 +330,7 @@ function CompanyTableRowComponent({
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // The YT sorting review found a founder or C-level executive hosting the channel.
-          const host = detectChannelHost(displayNotes, companyName);
+          const host = notesHost;
           const hostLabel = host
             ? `${host.kind === 'founder' ? 'Founder-led' : 'C-level led'}${host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}` +
               `${host.name ? `: ${host.name}${host.title ? `, ${host.title}` : ''}` : host.title ? `: ${host.title}` : ''}. ` +

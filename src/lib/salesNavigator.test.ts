@@ -57,3 +57,24 @@ describe('salesNavigatorLink', () => {
     expect(q).toContain('text:McFarland%20%26%20Company%2C%20Inc.%20%28Publishers%29,');
   });
 });
+
+describe('salesNavigatorLink with notes', () => {
+  it('searches the host the notes name, at that company', () => {
+    const link = salesNavigatorLink('Acme Corp', '11–50', { name: 'Jane Doe', title: 'CEO', searchTitles: ['CEO'] });
+    expect(link.source).toBe('notes_name');
+    expect(link.who).toContain('Jane Doe (CEO)');
+    const q = queryOf(link.url);
+    expect(q).toContain('(keywords:Jane%20Doe,filters:List((type:CURRENT_COMPANY,values:List((text:Acme%20Corp,');
+    expect(q).not.toContain('SENIORITY_LEVEL');
+  });
+
+  it("searches the host's role when the notes give no name", () => {
+    const link = salesNavigatorLink('Acme Corp', '201-500', { name: null, title: null, searchTitles: ['Founder', 'Co-Founder', 'CEO'] });
+    expect(link.source).toBe('notes_role');
+    expect(queryOf(link.url)).toContain('(type:CURRENT_TITLE,values:List((text:Founder,selectionType:INCLUDED),(text:Co-Founder,selectionType:INCLUDED),(text:CEO,selectionType:INCLUDED)))');
+  });
+
+  it('falls back to the size search without a host', () => {
+    expect(salesNavigatorLink('Acme Corp', '11–50', null).source).toBe('size');
+  });
+});

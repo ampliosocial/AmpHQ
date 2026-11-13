@@ -58,21 +58,52 @@ function svalue(text: string): string {
 
 const included = (text: string) => `(text:${svalue(text)},selectionType:INCLUDED)`;
 
+/** What the notes say about who hosts the channel (see lib/channelHost). */
+export interface NotesHost {
+  name: string | null;
+  title: string | null;
+  searchTitles: string[];
+}
+
+const url = (query: string) => `https://www.linkedin.com/sales/search/people?query=${encodeURIComponent(query)}`;
+
 /**
- * People search at this company, filtered to the likely buyers for its size.
- * `url` is '' when there is no company name.
+ * People search at this company. The notes come first: the host they name, or
+ * else the host's role; otherwise the likely buyers for the company's size.
+ * `url` is '' when there is no company name. `source` says which was used.
  */
 export function salesNavigatorLink(
   companyName: string | null | undefined,
-  employees?: string | null
-): { url: string; tier: SalesNavTier; who: string } {
+  employees?: string | null,
+  host?: NotesHost | null
+): { url: string; tier: SalesNavTier; who: string; source: 'notes_name' | 'notes_role' | 'size' } {
   const tier = salesNavTier(employees);
   const target = TARGETS[tier];
   const name = String(companyName || '').replace(/\s+/g, ' ').trim();
-  if (!name) return { url: '', tier, who: target.who };
+  if (!name) return { url: '', tier, who: target.who, source: 'size' };
+  const company = `(type:CURRENT_COMPANY,values:List(${included(name)}))`;
+
+  const person = host?.name?.replace(/\s+/g, ' ').trim();
+  if (person) {
+    return {
+      url: url(`(keywords:${svalue(person)},filters:List(${company}))`),
+      tier,
+      who: `${person}${host?.title ? ` (${host.title})` : ''}, the host named in the notes`,
+      source: 'notes_name',
+    };
+  }
+  const roles = (host?.searchTitles || []).map((t) => t.trim()).filter(Boolean);
+  if (roles.length > 0) {
+    return {
+      url: url(`(filters:List(${company},(type:CURRENT_TITLE,values:List(${roles.map(included).join(',')}))))`),
+      tier,
+      who: `the ${roles.join(' / ')} (the notes say they host the channel)`,
+      source: 'notes_role',
+    };
+  }
 
   const filters = [
-    `(type:CURRENT_COMPANY,values:List(${included(name)}))`,
+    company,
     `(type:SENIORITY_LEVEL,values:List(${target.seniority
       .map((s) => `(id:${s.id},text:${svalue(s.text)},selectionType:INCLUDED)`)
       .join(',')}))`,
@@ -80,12 +111,7 @@ export function salesNavigatorLink(
   if (target.titles.length > 0) {
     filters.push(`(type:CURRENT_TITLE,values:List(${target.titles.map(included).join(',')}))`);
   }
-  const query = `(filters:List(${filters.join(',')}))`;
-  return {
-    url: `https://www.linkedin.com/sales/search/people?query=${encodeURIComponent(query)}`,
-    tier,
-    who: target.who,
-  };
+  return { url: url(`(filters:List(${filters.join(',')}))`), tier, who: target.who, source: 'size' };
 }
 
 /** The small-company search (founders and C-level), kept for callers without a size. */
