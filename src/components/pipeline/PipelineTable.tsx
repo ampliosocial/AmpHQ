@@ -673,7 +673,7 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[18%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
                   <th className="font-caps-medium-12 w-[14%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
                   <th className="font-caps-medium-12 w-[84px] min-w-[84px]" style={{ color: 'var(--text-secondary)' }}>Socials</th>
-                  <th className="font-caps-medium-12 w-[64px] min-w-[64px] text-center whitespace-nowrap" style={{ color: 'var(--text-secondary)' }} title="Opens Sales Navigator: the host named in the notes, or the likely buyers for the company's size">Sales Nav</th>
+                  <th className="font-caps-medium-12 w-[64px] min-w-[64px] text-center whitespace-nowrap" style={{ color: 'var(--text-secondary)' }} title="Opens Sales Navigator at this company, filtered to the key decision makers for its size">Sales Nav</th>
                   <th className="font-caps-medium-12 w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>

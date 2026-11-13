@@ -101,9 +101,8 @@ function CompanyTableRowComponent({
     return clean.startsWith('http://') || clean.startsWith('https://') ? clean : `https://${clean}`;
   };
 
-  // The notes' channel host (named, or at least their role) leads the Sales Nav search
-  const notesHost = detectChannelHost(sanitizeNotesDisplay(notes), companyName);
-  const salesNav = salesNavigatorLink(companyName, employees, notesHost);
+  // Key decision makers for the company's size (see lib/salesNavigator)
+  const salesNav = salesNavigatorLink(companyName, employees);
   const salesNavUrl = salesNav.url;
   const ytUrl = getSafeUrl(youtube);
   const liUrl = getSafeUrl(linkedin);
@@ -242,23 +241,19 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* Sales Navigator: one icon; opens the search for the notes' host, or the likely buyers for the company's size */}
+      {/* Sales Navigator: one icon; opens the key decision makers for the company's size */}
       <td className="py-2 px-1 sm:px-2 w-[64px] min-w-[64px] text-center">
         {salesNavUrl ? (
           <a
             href={salesNavUrl}
             target="_blank"
             rel="noreferrer"
-            className="relative inline-flex items-center justify-center w-[26px] h-[26px] rounded-[7px] transition-[transform,background-color] duration-150 hover:bg-[rgba(10,102,194,0.08)] active:scale-95"
+            className="inline-flex items-center justify-center w-[26px] h-[26px] rounded-[7px] transition-[transform,background-color] duration-150 hover:bg-[rgba(10,102,194,0.08)] active:scale-95"
             style={{ color: BRAND_COLORS.linkedin }}
-            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${salesNav.source === 'size' && employees ? ` (${employees} staff)` : ''}`}
+            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${employees ? ` (${employees} staff)` : ''}`}
             aria-label={`Open Sales Navigator for ${companyName}`}
           >
-            <SalesNavigatorIcon className="w-[18px] h-[18px]" />
-            {salesNav.source === 'notes_name' && (
-              // Small green dot: the search goes straight to the host named in the notes
-              <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full border-2" style={{ backgroundColor: '#16a34a', borderColor: 'var(--bg-surface)' }} />
-            )}
+            <SalesNavigatorIcon className="w-5 h-5" />
           </a>
         ) : (
           <span className="font-medium-12 text-[var(--text-muted)]">—</span>
@@ -333,7 +328,7 @@ function CompanyTableRowComponent({
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // The YT sorting review found a founder or C-level executive hosting the channel.
-          const host = notesHost;
+          const host = detectChannelHost(displayNotes, companyName);
           const hostLabel = host
             ? `${host.kind === 'founder' ? 'Founder-led' : 'C-level led'}${host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}` +
               `${host.name ? `: ${host.name}${host.title ? `, ${host.title}` : ''}` : host.title ? `: ${host.title}` : ''}. ` +
