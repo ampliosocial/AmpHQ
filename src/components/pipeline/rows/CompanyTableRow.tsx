@@ -1,6 +1,6 @@
 'use client';
 
-import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
+import { YouTubeIcon, LinkedInIcon, WebsiteIcon, SalesNavigatorIcon } from '@/components/icons/BrandIcons';
 import React from 'react';
 import { Guest } from '@/types/crm';
 import {
@@ -242,20 +242,23 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* Sales Navigator: people search at this company, decision makers only (your own LinkedIn login) */}
-      <td className="py-2 px-1 sm:px-2 w-[84px] min-w-[84px]">
+      {/* Sales Navigator: one icon; opens the search for the notes' host, or the likely buyers for the company's size */}
+      <td className="py-2 px-1 sm:px-2 w-[64px] min-w-[64px] text-center">
         {salesNavUrl ? (
           <a
             href={salesNavUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 h-[26px] px-2 rounded-[7px] border text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[rgba(10,102,194,0.08)]"
-            style={{ borderColor: 'rgba(10, 102, 194, 0.35)', color: BRAND_COLORS.linkedin }}
+            className="relative inline-flex items-center justify-center w-[26px] h-[26px] rounded-[7px] transition-[transform,background-color] duration-150 hover:bg-[rgba(10,102,194,0.08)] active:scale-95"
+            style={{ color: BRAND_COLORS.linkedin }}
             title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${salesNav.source === 'size' && employees ? ` (${employees} staff)` : ''}`}
             aria-label={`Open Sales Navigator for ${companyName}`}
           >
-            <LinkedInIcon className="w-3.5 h-3.5" />
-            {salesNav.source === 'notes_name' ? 'Host' : 'Open'}
+            <SalesNavigatorIcon className="w-[18px] h-[18px]" />
+            {salesNav.source === 'notes_name' && (
+              // Small green dot: the search goes straight to the host named in the notes
+              <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full border-2" style={{ backgroundColor: '#16a34a', borderColor: 'var(--bg-surface)' }} />
+            )}
           </a>
         ) : (
           <span className="font-medium-12 text-[var(--text-muted)]">—</span>
@@ -326,7 +329,7 @@ function CompanyTableRowComponent({
       </td>
 
       {/* 7. Notes: one compact line. Founder / C-level host pill, the line worth scanning, View. */}
-      <td className="py-2 px-1 sm:px-2 min-w-[190px]">
+      <td className="py-2 px-1 sm:px-2 min-w-[180px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(notes);
           // The YT sorting review found a founder or C-level executive hosting the channel.

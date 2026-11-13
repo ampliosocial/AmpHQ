@@ -28,6 +28,18 @@ export function LinkedInIcon({ className }: IconProps) {
   );
 }
 
+/** Sales Navigator: a compass on the LinkedIn tile. */
+export function SalesNavigatorIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden data-brand="sales-navigator">
+      <rect x="2" y="2" width="20" height="20" rx="4.5" fill="currentColor" />
+      <circle cx="12" cy="12" r="6.3" fill="none" stroke="#fff" strokeWidth="1.6" />
+      <path fill="#fff" d="M14.9 9.1 13 13 9.1 14.9 11 11z" />
+      <circle cx="12" cy="12" r="0.9" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function WebsiteIcon({ className }: IconProps) {
   return (
     <svg
