@@ -16,7 +16,12 @@ export default function YoutubeQuota({ collapsed }: { collapsed: boolean }) {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   const refresh = useCallback(async () => {
-    const res = await getYoutubeQuotaAction();
+    let res: Awaited<ReturnType<typeof getYoutubeQuotaAction>>;
+    try {
+      res = await getYoutubeQuotaAction();
+    } catch {
+      return; // Offline or the laptop just woke up: keep the last number, try again next tick
+    }
     if (res.ready) {
       setUsage({ used: res.used, limit: res.limit });
       setState('ready');

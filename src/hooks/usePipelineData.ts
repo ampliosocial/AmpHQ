@@ -560,7 +560,13 @@ export function usePipelineData({
     updates: { setName?: string; creatorName?: string; allowedUserIds?: string[] }
   ) => {
     startTransition(async () => {
-      const res = await updateLeadSetAction(setId, updates);
+      let res: Awaited<ReturnType<typeof updateLeadSetAction>>;
+      try {
+        res = await updateLeadSetAction(setId, updates);
+      } catch {
+        showAlert('Set Update Failed', "Couldn't reach the server. Check your connection and try again.");
+        return;
+      }
       if (res.success && res.data) {
         const updated = res.data as LeadSet;
         setSets((prev) => prev.map((s) => (s.id === setId ? updated : s)));
@@ -586,7 +592,13 @@ export function usePipelineData({
     }
 
     startTransition(async () => {
-      const res = await createGuestAction(formData as Partial<Guest>, pipelineType);
+      let res: Awaited<ReturnType<typeof createGuestAction>>;
+      try {
+        res = await createGuestAction(formData as Partial<Guest>, pipelineType);
+      } catch {
+        showToast("Lead not added. Couldn't reach the server. Check your connection and try again.", 'danger');
+        return;
+      }
       if (res.success && res.data) {
         const newLead = res.data as Guest;
         setGuests((prev) => [newLead, ...prev]);
@@ -653,8 +665,26 @@ export function usePipelineData({
       );
     }
 
+    // A failed save (e.g. the connection drops) must not crash the page: undo the change on screen and say so
+    const before: Partial<Guest> = {};
+    if (currentGuest) {
+      for (const key of Object.keys(patchPayload) as (keyof Guest)[]) {
+        (before as Record<string, unknown>)[key] = currentGuest[key];
+      }
+    }
     startTransition(async () => {
-      await updateGuestAction(guestId, patchPayload);
+      let ok = false;
+      try {
+        ok = Boolean((await updateGuestAction(guestId, patchPayload))?.success);
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        if (currentGuest) {
+          setGuests((prev) => prev.map((g) => (g.id === guestId ? { ...g, ...before } : g)));
+        }
+        showToast("Change not saved. Couldn't reach the server. Check your connection and try again.", 'danger');
+      }
     });
   };
 
@@ -763,7 +793,13 @@ export function usePipelineData({
       setSelectedIds((prev) => prev.filter((id) => id !== guestId));
 
       startTransition(async () => {
-        await updateGuestAction(guestId, cleanedCompanyLead);
+        try {
+          await updateGuestAction(guestId, cleanedCompanyLead);
+        } catch {
+          setGuests((prev) => prev.map((g) => (g.id === guestId ? targetGuest : g)));
+          showToast("POC not removed. Couldn't reach the server. Check your connection and try again.", 'danger');
+          return;
+        }
         showToast(`Removed POC "${targetGuest.name}". Company "${targetGuest.company}" was preserved.`, 'info');
       });
       return;
@@ -780,7 +816,13 @@ export function usePipelineData({
     }
 
     startTransition(async () => {
-      await deleteGuestAction(guestId);
+      try {
+        await deleteGuestAction(guestId);
+      } catch {
+        if (targetGuest) setGuests((prev) => (prev.some((g) => g.id === guestId) ? prev : [targetGuest, ...prev]));
+        showToast("Lead not deleted. Couldn't reach the server. Check your connection and try again.", 'danger');
+        return;
+      }
       showToast(`Lead "${targetGuest?.name || 'Lead'}" deleted.`, 'info');
     });
   };

@@ -14,7 +14,12 @@ export default function OpporaCredits({ collapsed }: { collapsed: boolean }) {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   const refresh = useCallback(async () => {
-    const res = await getOpporaBalanceAction();
+    let res: Awaited<ReturnType<typeof getOpporaBalanceAction>>;
+    try {
+      res = await getOpporaBalanceAction();
+    } catch {
+      return; // Offline or the laptop just woke up: keep the last number, try again next tick
+    }
     if (res.success && res.remaining !== null) {
       setRemaining(res.remaining);
       setState('ready');
