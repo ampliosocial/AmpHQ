@@ -10,7 +10,7 @@ import {
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import { detectChannelHost, type ChannelHost } from '@/lib/channelHost';
 import { summarizeNotes } from '@/lib/notesSummary';
-import { salesNavigatorPeopleUrl } from '@/lib/salesNavigator';
+import { salesNavigatorLink } from '@/lib/salesNavigator';
 import {
   SFIcon,
   sfPlayFill,
@@ -101,7 +101,8 @@ function CompanyTableRowComponent({
     return clean.startsWith('http://') || clean.startsWith('https://') ? clean : `https://${clean}`;
   };
 
-  const salesNavUrl = salesNavigatorPeopleUrl(companyName);
+  const salesNav = salesNavigatorLink(companyName, employees);
+  const salesNavUrl = salesNav.url;
   const ytUrl = getSafeUrl(youtube);
   const liUrl = getSafeUrl(linkedin);
   const webUrl = getSafeUrl(website);
@@ -248,7 +249,7 @@ function CompanyTableRowComponent({
             rel="noreferrer"
             className="inline-flex items-center gap-1 h-[26px] px-2 rounded-[7px] border text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[rgba(10,102,194,0.08)]"
             style={{ borderColor: 'rgba(10, 102, 194, 0.35)', color: BRAND_COLORS.linkedin }}
-            title={`Open Sales Navigator: owners, partners, CXOs and VPs at ${companyName}`}
+            title={`Open Sales Navigator: ${salesNav.who} at ${companyName}${employees ? ` (${employees} staff)` : ''}`}
             aria-label={`Open Sales Navigator for ${companyName}`}
           >
             <LinkedInIcon className="w-3.5 h-3.5" />
