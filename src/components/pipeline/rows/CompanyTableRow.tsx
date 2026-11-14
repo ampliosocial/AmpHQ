@@ -8,9 +8,9 @@ import {
   sanitizeUrlValue,
 } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
-import type { ChannelHost } from '@/lib/channelHost';
-import { parsePeople, notesWithoutPeople, personAsHost } from '@/lib/peopleNotes';
-import PeopleNotesCell from '@/components/pipeline/PeopleNotesCell';
+import { parsePeople, notesWithoutPeople } from '@/lib/peopleNotes';
+import { founderKey, nameSig } from '@/lib/founders';
+import PeopleNotesCell, { type PersonSelection } from '@/components/pipeline/PeopleNotesCell';
 import { summarizeNotes } from '@/lib/notesSummary';
 import { salesNavigatorLink } from '@/lib/salesNavigator';
 import {
@@ -63,7 +63,9 @@ interface CompanyTableRowProps {
   onEditNotes: (guest: Guest) => void;
   onViewCompanyPeople?: (companyName: string) => void;
   /** Opens Find email for the channel's founder or C-level host. */
-  onFindHostEmail?: (company: Guest, host: ChannelHost) => void;
+  /** Founders ticked for Find emails (keys from lib/founders). Leave out to show names only. */
+  founderSel?: ReadonlySet<string>;
+  onToggleFounder?: (key: string) => void;
 }
 
 function CompanyTableRowComponent({
@@ -77,7 +79,8 @@ function CompanyTableRowComponent({
   onEditLead,
   onEditNotes,
   onViewCompanyPeople,
-  onFindHostEmail,
+  founderSel,
+  onToggleFounder,
 }: CompanyTableRowProps) {
   const {
     companyName,
@@ -109,6 +112,20 @@ function CompanyTableRowComponent({
   const displayNotes = sanitizeNotesDisplay(notes);
   const notePeople = parsePeople(displayNotes, companyName);
   const notesOnly = notesWithoutPeople(displayNotes, notePeople);
+  // Founders already in the People tab (same first and last name) show a check mark instead of a tick box
+  const addedNames = new Set(
+    people
+      .filter((p) => p.name?.trim() && p.name.trim().toLowerCase() !== companyName.trim().toLowerCase())
+      .map((p) => nameSig(p.name))
+  );
+  const founderSelection: PersonSelection | undefined =
+    onToggleFounder && canManageLeads
+      ? {
+          isChecked: (p) => founderSel?.has(founderKey(companyGroup.companyKey, p)) ?? false,
+          isAdded: (p) => p.named && addedNames.has(nameSig(p.name)),
+          toggle: (p) => onToggleFounder(founderKey(companyGroup.companyKey, p)),
+        }
+      : undefined;
   const summary = summarizeNotes(notesWithoutPeople(displayNotes, notePeople, true));
   const lineText = summary.line || notesOnly.replace(/\s+/g, ' ').trim();
   const salesNavUrl = salesNav.url;
@@ -371,11 +388,7 @@ function CompanyTableRowComponent({
           people={notePeople}
           hasNotes={Boolean(displayNotes)}
           companyName={companyName}
-          onFindEmail={
-            onFindHostEmail && canManageLeads
-              ? (person) => onFindHostEmail(primaryLead, personAsHost(person))
-              : undefined
-          }
+          selection={founderSelection}
         />
       </td>
 

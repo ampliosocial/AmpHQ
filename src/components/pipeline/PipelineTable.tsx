@@ -10,6 +10,7 @@ import { formatCompanySize } from '@/lib/companySize';
 import { PeopleTableRow } from './rows/PeopleTableRow';
 import { ActiveClientsTableRow } from './rows/ActiveClientsTableRow';
 import SelectMenu from './SelectMenu';
+import PrimePocHeader, { type FounderBulk } from './PrimePocHeader';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
 import {
   SFIcon,
@@ -49,7 +50,10 @@ interface PipelineTableProps {
   onSwitchSubTab?: (subTab: 'company' | 'people') => void;
   onSelectCompanyGroup?: (companyKey: string, leadIds: string[], primaryLeadId?: string) => void;
   onViewCompanyPeople?: (companyName: string) => void;
-  onFindHostEmail?: (company: Guest, host: import('@/lib/channelHost').ChannelHost) => void;
+  /** Prime POC column: header buttons for Find emails, and the founders ticked in the rows. */
+  founderBulk?: FounderBulk;
+  founderSel?: ReadonlySet<string>;
+  onToggleFounder?: (key: string) => void;
   // Sub Count sorting
   subCountSort?: 'original' | 'asc' | 'desc';
   onToggleSubCountSort?: () => void;
@@ -86,7 +90,9 @@ export default function PipelineTable({
   onSwitchSubTab,
   onSelectCompanyGroup,
   onViewCompanyPeople,
-  onFindHostEmail,
+  founderBulk,
+  founderSel,
+  onToggleFounder,
   subCountSort = 'original',
   onToggleSubCountSort,
   selectMenu,
@@ -616,7 +622,7 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
                   <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
                   <th className="font-caps-medium-12 w-[200px] min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
-                  <th className="font-caps-medium-12 w-[210px] min-w-[190px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name">People notes</th>
+                  <th className="font-caps-medium-12 w-[210px] min-w-[190px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name">Prime POC</th>
                   <th className="font-caps-medium-12 text-right w-[75px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
@@ -668,7 +674,7 @@ export default function PipelineTable({
                   </>
                 )
               ) : subTab === 'company' ? (
-                /* Outreach Company Tab Columns: Company, Industry, Socials (with Sales Navigator), Revenue, Employees, Campaign Stats, Notes, People notes, Action */
+                /* Outreach Company Tab Columns: Company, Industry, Socials (with Sales Navigator), Revenue, Employees, Campaign Stats, Notes, Prime POC, Action */
                 <>
                   {/* Company, Industry and Notes share the spare width; the short columns stay at their content size */}
                   <th className="font-caps-medium-12 w-[15%] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
@@ -678,7 +684,9 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
                   <th className="font-caps-medium-12 w-[21%] min-w-[170px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
-                  <th className="font-caps-medium-12 w-[21%] min-w-[200px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name, with a Find email button for each">People notes</th>
+                  <th className="font-caps-medium-12 w-[21%] min-w-[200px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name. Tick founders, then use Find emails.">
+                    <PrimePocHeader bulk={founderBulk} />
+                  </th>
                   <th className="font-caps-medium-12 text-right w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
@@ -878,7 +886,8 @@ export default function PipelineTable({
                         onSwitchSubTab('people');
                       }
                     }}
-                    onFindHostEmail={onFindHostEmail}
+                    founderSel={founderSel}
+                    onToggleFounder={onToggleFounder}
                   />
                 );
               })

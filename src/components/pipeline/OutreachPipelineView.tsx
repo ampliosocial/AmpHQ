@@ -11,7 +11,9 @@ import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
 import FindEmailModal from '@/components/pipeline/FindEmailModal';
-import type { ChannelHost } from '@/lib/channelHost';
+import FindFoundersEmailsModal from '@/components/pipeline/FindFoundersEmailsModal';
+import type { FounderBulk } from '@/components/pipeline/PrimePocHeader';
+import { buildFounderTargets, foundersToCsv, isSearchable, type FounderTarget } from '@/lib/founders';
 import { orderPeopleByCompany } from '@/lib/pipelineOrder';
 
 const AddLeadModal = dynamic(() => import('@/components/pipeline/AddLeadModal'), { ssr: false });
@@ -122,7 +124,9 @@ export default function LeadPipelineView({
   }, []);
 
   // Find email by name for a channel's founder or C-level host (envelope next to the green dot).
-  const [findEmailFor, setFindEmailFor] = useState<{ company: Guest; host: ChannelHost } | null>(null);
+  // Prime POC: founders ticked for Find emails, and the bulk search window
+  const [founderSel, setFounderSel] = useState<Set<string>>(() => new Set());
+  const [bulkFind, setBulkFind] = useState<{ targets: FounderTarget[]; scope: 'selected' | 'all' } | null>(null);
   // Find by Name: one person's email from their name and the company domain, for any company in view.
   const [findByName, setFindByName] = useState<{ companies: Guest[]; company?: Guest } | null>(null);
 
@@ -332,6 +336,50 @@ export default function LeadPipelineView({
 
   const tabAllIds = useMemo(() => tabAllGuests.map((g) => g.id), [tabAllGuests]);
 
+  // Prime POC: every person the notes name in this view (all pages), for ticking, bulk Find emails and download
+  const founderTargets = useMemo(
+    () => (pipelineType === 'lead' && !isEditorPipeline && subTab === 'company' ? buildFounderTargets(tabAllGuests, filteredGuests) : []),
+    [pipelineType, isEditorPipeline, subTab, tabAllGuests, filteredGuests]
+  );
+  const searchableFounders = useMemo(() => founderTargets.filter(isSearchable), [founderTargets]);
+  const tickedFounders = useMemo(() => searchableFounders.filter((t) => founderSel.has(t.key)), [searchableFounders, founderSel]);
+  const toggleFounder = (key: string) =>
+    setFounderSel((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  const downloadFounders = () => {
+    const rows = tickedFounders.length > 0 ? founderTargets.filter((t) => founderSel.has(t.key)) : founderTargets;
+    const setName = sets.find((s) => s.id === selectedSetId)?.set_name || 'leads';
+    const blob = new Blob(['\uFEFF' + foundersToCsv(rows)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prime-poc-${setName.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'leads'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+  const founderBulk: FounderBulk | undefined =
+    canFindPeople && canManageLeads && subTab === 'company'
+      ? {
+          selectableCount: searchableFounders.length,
+          companyCount: new Set(searchableFounders.map((t) => t.companyKey)).size,
+          selectedCount: tickedFounders.length,
+          onToggleAll: (checked) => setFounderSel(checked ? new Set(searchableFounders.map((t) => t.key)) : new Set()),
+          onFindSelected: () => {
+            if (tickedFounders.length > 0) setBulkFind({ targets: tickedFounders, scope: 'selected' });
+          },
+          onFindAll: () => {
+            if (searchableFounders.length > 0) setBulkFind({ targets: searchableFounders, scope: 'all' });
+          },
+          onDownload: downloadFounders,
+        }
+      : undefined;
+
   // Compute visible items IDs on current page/tab for Select All (13 on company page, up to 20 on people page)
   const currentTabVisibleIds = useMemo(() => {
     return displayedGuests.map((g) => g.id);
@@ -506,7 +554,9 @@ export default function LeadPipelineView({
         onSwitchSubTab={handleSubTabChange}
         onSelectCompanyGroup={handleSelectCompanyGroup}
         onViewCompanyPeople={handleViewCompanyPeople}
-        onFindHostEmail={canManageLeads ? (company, host) => setFindEmailFor({ company, host }) : undefined}
+        founderBulk={founderBulk}
+        founderSel={founderSel}
+        onToggleFounder={founderBulk ? toggleFounder : undefined}
       />
 
       {/* Add Lead Modal */}
@@ -620,11 +670,18 @@ export default function LeadPipelineView({
         />
       )}
 
-      {findEmailFor && (
-        <FindEmailModal
-          company={findEmailFor.company}
-          host={findEmailFor.host}
-          onClose={() => setFindEmailFor(null)}
+      {bulkFind && (
+        <FindFoundersEmailsModal
+          targets={bulkFind.targets}
+          scope={bulkFind.scope}
+          leftOut={{
+            noName: bulkFind.scope === 'all' ? founderTargets.filter((t) => !t.person.named).length : 0,
+            added: bulkFind.scope === 'all' ? founderTargets.filter((t) => t.person.named && t.added).length : 0,
+          }}
+          onClose={() => {
+            setBulkFind(null);
+            setFounderSel(new Set());
+          }}
           onAdded={(person) => setGuests((prev) => [person, ...prev])}
         />
       )}

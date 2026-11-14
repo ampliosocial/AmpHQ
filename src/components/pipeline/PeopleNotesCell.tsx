@@ -2,8 +2,16 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { SFIcon, sfEnvelope, sfXmark } from '@/components/icons';
+import { SFIcon, sfCheckmarkCircle, sfXmark } from '@/components/icons';
 import type { NotePerson } from '@/lib/peopleNotes';
+
+/** Ticking founders for the header's Find emails. Leave out to show names only. */
+export interface PersonSelection {
+  isChecked: (p: NotePerson) => boolean;
+  /** The person is already in the People tab (shown as a check mark instead of a tick box). */
+  isAdded: (p: NotePerson) => boolean;
+  toggle: (p: NotePerson) => void;
+}
 
 interface Props {
   people: NotePerson[];
@@ -11,28 +19,38 @@ interface Props {
   hasNotes: boolean;
   /** Shown in the View window's title. */
   companyName?: string;
-  /** Called when a person's email button is pressed. Leave out to show names only. */
-  onFindEmail?: (person: NotePerson) => void;
+  selection?: PersonSelection;
 }
 
-const GREEN = '#16a34a';
 const BOX = 'flex items-center w-full min-h-[44px] rounded-[10px] border';
-
 const label = (p: NotePerson) => `${p.named ? p.name : 'Name not shown'}${p.title ? ` – ${p.title}` : ''}`;
 
-function EmailButton({ person, onFindEmail }: { person: NotePerson; onFindEmail: (p: NotePerson) => void }) {
+/** One fixed 16px slot at the left of every person: a tick box, a check mark (already added) or a disabled box (no name). */
+function Tick({ person, selection }: { person: NotePerson; selection: PersonSelection }) {
+  if (!person.named) {
+    return (
+      <span className="flex-none w-4 h-4 inline-flex items-center justify-center">
+        <input type="checkbox" disabled aria-label="No name is shown" title="No name is shown, so there is nothing to search with" className="w-[15px] h-[15px] m-0 opacity-30 cursor-not-allowed" />
+      </span>
+    );
+  }
+  if (selection.isAdded(person)) {
+    return (
+      <span className="flex-none w-4 h-4 inline-flex items-center justify-center text-[#16a34a]" title="Email already in the People tab">
+        <SFIcon icon={sfCheckmarkCircle} className="w-4 h-4" />
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      disabled={!person.named}
-      onClick={() => onFindEmail(person)}
-      className="flex-none w-[22px] h-[22px] inline-flex items-center justify-center rounded-[6px] border transition-colors cursor-pointer hover:bg-[rgba(22,163,74,0.14)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'rgba(22, 163, 74, 0.4)', color: GREEN }}
-      title={person.named ? `Find email for ${person.name}` : 'No name is shown, so there is nothing to search with'}
-      aria-label={person.named ? `Find email for ${person.name}` : 'No name to search with'}
-    >
-      <SFIcon icon={sfEnvelope} className="w-[13px] h-[13px]" />
-    </button>
+    <span className="flex-none w-4 h-4 inline-flex items-center justify-center">
+      <input
+        type="checkbox"
+        checked={selection.isChecked(person)}
+        onChange={() => selection.toggle(person)}
+        aria-label={`Select ${person.name}`}
+        className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#16a34a]"
+      />
+    </span>
   );
 }
 
@@ -40,12 +58,12 @@ function EmailButton({ person, onFindEmail }: { person: NotePerson; onFindEmail:
 function PeopleModal({
   people,
   companyName,
-  onFindEmail,
+  selection,
   onClose,
 }: {
   people: NotePerson[];
   companyName?: string;
-  onFindEmail?: (p: NotePerson) => void;
+  selection?: PersonSelection;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -59,14 +77,14 @@ function PeopleModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="People notes"
+        aria-label="Prime POC"
         onClick={(e) => e.stopPropagation()}
         className="amp-modal w-full max-w-md max-h-[calc(100vh-2rem)] flex flex-col rounded-[var(--radius-lg)] border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="amp-modal-head flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-[var(--text-primary)]">People notes</h2>
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">Prime POC</h2>
             {companyName && <p className="text-[11px] text-[var(--text-muted)] truncate">{companyName}</p>}
           </div>
           <button
@@ -85,21 +103,17 @@ function PeopleModal({
               className="flex items-start gap-3 px-3 py-2.5 rounded-[10px] border"
               style={{ backgroundColor: 'rgba(22, 163, 74, 0.07)', borderColor: 'rgba(22, 163, 74, 0.26)' }}
             >
+              {selection && (
+                <span className="pt-0.5">
+                  <Tick person={p} selection={selection} />
+                </span>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="text-[13px] font-medium text-[var(--text-primary)]">
                   {p.named ? p.name : <span className="italic text-[var(--text-muted)] font-normal">Name not shown</span>}
                 </div>
                 {p.title && <div className="text-[12px] leading-snug text-[var(--text-secondary)] mt-0.5 break-words">{p.title}</div>}
               </div>
-              {onFindEmail && (
-                <EmailButton
-                  person={p}
-                  onFindEmail={(person) => {
-                    onClose();
-                    onFindEmail(person);
-                  }}
-                />
-              )}
             </div>
           ))}
         </div>
@@ -110,11 +124,11 @@ function PeopleModal({
 }
 
 /**
- * People notes: each person the notes name, as "Name – Designation", in a light green box of fixed size,
- * with a Find email button beside every named person. Text that doesn't fit is cut with "…" and a View
- * button opens everyone in full; more than two people show two and View.
+ * Prime POC: each person the notes name, as "Name – Designation", in a light green box of fixed size.
+ * With `selection`, every person has a tick in one column at the left. Text that doesn't fit is cut with "…"
+ * and a View button (always at the right edge) opens everyone in full; more than two people show two and View.
  */
-export default function PeopleNotesCell({ people, hasNotes, companyName, onFindEmail }: Props) {
+export default function PeopleNotesCell({ people, hasNotes, companyName, selection }: Props) {
   const linesRef = useRef<HTMLDivElement>(null);
   const [clipped, setClipped] = useState(false);
   const [open, setOpen] = useState(false);
@@ -132,7 +146,8 @@ export default function PeopleNotesCell({ people, hasNotes, companyName, onFindE
 
   if (people.length === 0) {
     return (
-      <div className={`${BOX} px-3`} style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+      <div className={`${BOX} ${selection ? 'pl-[10px] gap-2' : 'px-3'}`} style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}>
+        {selection && <span className="flex-none w-4 h-4" />}
         <span className="text-[12px] italic text-[var(--text-muted)]">{hasNotes ? 'No one found' : '—'}</span>
       </div>
     );
@@ -143,12 +158,13 @@ export default function PeopleNotesCell({ people, hasNotes, companyName, onFindE
   return (
     <>
       <div
-        className={`${BOX} gap-2 pl-3 pr-1.5 py-1`}
+        className={`${BOX} gap-2 ${selection ? 'pl-[10px]' : 'pl-3'} pr-1.5 py-1`}
         style={{ backgroundColor: 'rgba(22, 163, 74, 0.07)', borderColor: 'rgba(22, 163, 74, 0.26)' }}
       >
         <div ref={linesRef} className="flex-1 w-0 min-w-0 flex flex-col gap-0.5">
           {people.slice(0, 2).map((p, i) => (
-            <div key={`${p.name}-${p.title}-${i}`} className="flex items-center gap-1.5 h-[22px] min-w-0">
+            <div key={`${p.name}-${p.title}-${i}`} className="flex items-center gap-2 h-[22px] min-w-0">
+              {selection && <Tick person={p} selection={selection} />}
               <span data-pn className="flex-1 w-0 min-w-0 truncate text-[12px]" title={label(p)}>
                 {p.named ? (
                   <span className="font-medium text-[var(--text-primary)]">{p.name}</span>
@@ -157,7 +173,6 @@ export default function PeopleNotesCell({ people, hasNotes, companyName, onFindE
                 )}
                 {p.title && <span className="text-[var(--text-secondary)]">{` – ${p.title}`}</span>}
               </span>
-              {onFindEmail && <EmailButton person={p} onFindEmail={onFindEmail} />}
             </div>
           ))}
         </div>
@@ -173,7 +188,7 @@ export default function PeopleNotesCell({ people, hasNotes, companyName, onFindE
           </button>
         )}
       </div>
-      {open && <PeopleModal people={people} companyName={companyName} onFindEmail={onFindEmail} onClose={() => setOpen(false)} />}
+      {open && <PeopleModal people={people} companyName={companyName} selection={selection} onClose={() => setOpen(false)} />}
     </>
   );
 }
