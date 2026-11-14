@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
+import { fullOnlyForSet } from '@/lib/slimGuests';
 import OutreachPipelineView from '@/components/pipeline/OutreachPipelineView';
 
 export const metadata: Metadata = {
@@ -34,7 +35,8 @@ export default async function PipelinePage({ searchParams }: PageProps) {
 
   return (
     <OutreachPipelineView
-      initialGuests={guests}
+      // Full rows only for the open set; the others load when switched to (keeps each page small)
+      initialGuests={fullOnlyForSet(guests, requestedSetId)}
       initialSets={sets}
       currentUserRole={userRole}
       editorsList={editors}

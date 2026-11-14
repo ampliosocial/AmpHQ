@@ -167,6 +167,7 @@ export default function DashboardSidebar({
         {/* 1. Dashboard Link */}
         <Link
           href="/dashboard"
+          prefetch={false}
           className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
           style={{
             backgroundColor: isDashboardActive ? 'var(--nav-active-bg)' : 'transparent',
@@ -227,6 +228,7 @@ export default function DashboardSidebar({
               {/* Sorting Library Link for YT Sorting */}
               <Link
                 href="/yt-sorting/sets"
+                prefetch={false}
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isYtSortingSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
@@ -291,6 +293,7 @@ export default function DashboardSidebar({
               {/* Lead Sets Link for Outreach */}
               <Link
                 href="/pipeline/sets"
+                prefetch={false}
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isPipelineSetLibraryActive ? 'var(--font-bold)' : 'var(--font-medium)',
@@ -356,6 +359,7 @@ export default function DashboardSidebar({
               {/* Leads */}
               <Link
                 href="/clients/leads"
+                prefetch={false}
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientLeadsActive ? 'var(--font-bold)' : 'var(--font-medium)',
@@ -388,6 +392,7 @@ export default function DashboardSidebar({
               {/* Active Users */}
               <Link
                 href="/clients/users"
+                prefetch={false}
                 className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
                 style={{
                   fontWeight: isClientActiveUsersActive ? 'var(--font-bold)' : 'var(--font-medium)',

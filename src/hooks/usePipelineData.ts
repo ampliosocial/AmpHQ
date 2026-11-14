@@ -20,6 +20,8 @@ import {
   exportToCSVFile,
 } from '@/lib/exporters/pipelineExporter';
 import { detectDuplicateLeads } from '@/lib/importers/duplicateDetector';
+import { inSetScope } from '@/lib/slimGuests';
+import { getPipelineSetGuestsAction } from '@/actions/guests';
 
 export const PIPELINE_PAGE_SIZE = 20;
 
@@ -66,10 +68,27 @@ export function usePipelineData({
       const initialMap = new Map(initialGuests.map((g) => [g.id, g]));
       const updated = guests.map((g) => {
         const serverGuest = initialMap.get(g.id);
+        if (serverGuest && serverGuest._slim && !g._slim) {
+          // The server only sent a summary of this row; keep the full row already loaded, refresh the rest
+          return {
+            ...g,
+            potential: serverGuest.potential,
+            status: serverGuest.status,
+            linkedin_status: serverGuest.linkedin_status,
+            touches: serverGuest.touches,
+            linkedin_touches: serverGuest.linkedin_touches,
+            icp_tier: serverGuest.icp_tier,
+            outreach_channel: serverGuest.outreach_channel,
+            assigned_to: serverGuest.assigned_to,
+            assigned_name: serverGuest.assigned_name,
+            episode_link: serverGuest.episode_link,
+          };
+        }
         return serverGuest
           ? {
               ...serverGuest,
               ...g,
+              _slim: serverGuest._slim,
               potential: serverGuest.potential,
               status: serverGuest.status,
               linkedin_status: serverGuest.linkedin_status,
@@ -140,6 +159,39 @@ export function usePipelineData({
   }
 
   const selectedSetId = localSelectedSetId !== null ? localSelectedSetId : storedSetId;
+
+  // Pages send full rows only for the set they open; load a set's full rows when it is shown
+  const [isLoadingSetData, setIsLoadingSetData] = useState(false);
+  const loadingScopeRef = useRef<string | null>(null);
+  const needsFullRows = useMemo(
+    () => guests.some((g) => g._slim && inSetScope(g, selectedSetId)),
+    [guests, selectedSetId]
+  );
+  useEffect(() => {
+    if (!needsFullRows || loadingScopeRef.current === selectedSetId) return;
+    const scope = selectedSetId;
+    loadingScopeRef.current = scope;
+    const startTimer = setTimeout(() => setIsLoadingSetData(true), 0);
+    // Applied whenever it arrives: it only upgrades summary rows to full ones
+    getPipelineSetGuestsAction(pipelineType, scope)
+      .then((full) => {
+        const fullById = new Map(full.map((g) => [g.id, g]));
+        setGuests((prev) =>
+          prev.map((g) => {
+            const f = fullById.get(g.id);
+            return f && g._slim ? { ...g, ...f, _slim: false } : g;
+          })
+        );
+      })
+      .catch(() => {
+        // Network blip: rows stay as summaries; switching back to the set tries again
+      })
+      .finally(() => {
+        clearTimeout(startTimer);
+        if (loadingScopeRef.current === scope) loadingScopeRef.current = null;
+        setIsLoadingSetData(false);
+      });
+  }, [needsFullRows, selectedSetId, pipelineType]);
 
   // Set-level Access Control: only the user who created this set owns it (or super_admin)
   const isOwnerOfSet = useCallback(
@@ -1373,6 +1425,7 @@ export function usePipelineData({
   }, [guests, selectedSetId, isEditorView]);
 
   return {
+    isLoadingSetData,
     guests,
     setGuests,
     sets,

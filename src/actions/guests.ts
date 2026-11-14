@@ -13,7 +13,9 @@ import { extractGuestMetadata, extractLeadSetMetadata } from '@/lib/metadataSeri
  */
 export async function getPipelineInitialDataAction(
   preloadedProfile?: Profile | null,
-  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead'
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead' = 'lead',
+  /** Only load one set's leads (a set id of this pipeline) or 'unassigned'; anything else loads every set. */
+  scope?: string
 ): Promise<{
   guests: Guest[];
   sets: LeadSet[];
@@ -53,9 +55,15 @@ export async function getPipelineInitialDataAction(
   // of 1,000 so large agencies are no longer cut off at the first 1,000 rows.
   // Rows are still checked against their own pipeline type below, as before.
   const GUEST_PAGE = 1000;
-  const setFilter = pipelineSetIds.length > 0
-    ? `set_id.in.(${pipelineSetIds.join(',')}),set_id.is.null`
-    : 'set_id.is.null';
+  // A scope narrows it to one set of this pipeline (checked against the list, so nothing else can be asked for)
+  const setFilter =
+    scope === 'unassigned'
+      ? 'set_id.is.null'
+      : scope && pipelineSetIds.includes(scope)
+        ? `set_id.eq.${scope}`
+        : pipelineSetIds.length > 0
+          ? `set_id.in.(${pipelineSetIds.join(',')}),set_id.is.null`
+          : 'set_id.is.null';
 
   const fetchGuestPage = (from: number, withCount = false) => {
     let q = supabase
@@ -156,6 +164,19 @@ export async function getPipelineInitialDataAction(
     - Total: ${Date.now() - t0}ms`);
 
   return { guests, sets, profile, editors };
+}
+
+/**
+ * Full rows for one set ('unassigned', or 'all' for every set) of a pipeline.
+ * Pages send full data only for the set being opened; this loads another set
+ * when the user switches to it, so each page view stays small.
+ */
+export async function getPipelineSetGuestsAction(
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead',
+  setId: string
+): Promise<Guest[]> {
+  const { guests } = await getPipelineInitialDataAction(undefined, pipelineType, setId === 'all' ? undefined : setId);
+  return guests;
 }
 
 /**

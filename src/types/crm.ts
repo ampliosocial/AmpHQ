@@ -72,6 +72,8 @@ export interface Guest {
   package_amount?: string;
   yt_classification?: YtClassificationResult;
   raw_data?: Record<string, string>;
+  /** True when the page only sent a summary of this lead (no notes, imported row or full YouTube result); the set's full rows load when it is opened. */
+  _slim?: boolean;
   created_by?: string;
   created_at: string;
   updated_at: string;

@@ -156,6 +156,7 @@ export default function DashboardNavbar({
         {pathname === '/pipeline' && (
           <Link
             href="/pipeline/sets"
+            prefetch={false}
             className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border text-xs font-semibold transition-all hover:bg-[var(--bg-surface-hover)] active:scale-95 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)] mr-0.5"
             style={{
               borderColor: 'var(--border-subtle)',
@@ -170,6 +171,7 @@ export default function DashboardNavbar({
         {pathname === '/yt-sorting' && (
           <Link
             href="/yt-sorting/sets"
+            prefetch={false}
             className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-sm)] border text-xs font-semibold transition-all hover:bg-[var(--bg-surface-hover)] active:scale-95 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)] mr-0.5"
             style={{
               borderColor: 'var(--border-subtle)',
