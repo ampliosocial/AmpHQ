@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { SFIcon, sfEnvelope, sfXmark, sfChevronDown } from '@/components/icons';
+import { SFIcon, sfEnvelope, sfXmark, sfChevronDown, sfCheckmarkCircle } from '@/components/icons';
 import { findEmailByNameAction, getOpporaBalanceAction } from '@/actions/opporaPeople';
-import { searchTitle, type FounderTarget } from '@/lib/founders';
+import { designationOf, type FounderTarget } from '@/lib/founders';
 import type { Guest } from '@/types/crm';
 
 /** Fired after a lookup so the sidebar's Oppora credit count updates (see OpporaCredits). */
@@ -20,12 +20,7 @@ interface Props {
   onClose: () => void;
   /** A person was added to the People tab with their email. */
   onAdded: (person: Guest) => void;
-  /** True while the side panel is open, so the page can make room for it. */
-  onDock?: (open: boolean) => void;
 }
-
-/** Width the page reserves for the open side panel. */
-export const FIND_PANEL_SPACE = 392;
 
 const fmtDuration = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
@@ -75,7 +70,7 @@ const OUTCOME_COLOR: Record<Outcome, string> = {
  * is visible as it happens. Minimized, it shrinks to a green pill at the bottom right; tap it to reopen the panel.
  * Found emails are added to the People tab exactly as the single Find email did.
  */
-export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClose, onAdded, onDock }: Props) {
+export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClose, onAdded }: Props) {
   const searchable = targets.filter((t) => t.domain);
   const noSite = targets.length - searchable.length;
   const companies = new Set(searchable.map((t) => t.companyKey)).size;
@@ -95,12 +90,15 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
   const startedAt = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Make room for the panel while it is open
-  const docked = phase !== 'confirm' && !minimized;
+  // The page layout reads this to make room for the panel (open) or keep clear of the corner pill (pill)
+  const dock = phase === 'confirm' ? '' : minimized ? 'pill' : 'open';
   useEffect(() => {
-    onDock?.(docked);
-    return () => onDock?.(false);
-  }, [docked, onDock]);
+    if (dock) document.body.dataset.findPanel = dock;
+    else delete document.body.dataset.findPanel;
+    return () => {
+      delete document.body.dataset.findPanel;
+    };
+  }, [dock]);
 
   // Elapsed time (paused time is not counted)
   useEffect(() => {
@@ -162,7 +160,7 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
           companyId: t.companyId,
           firstName: t.person.first,
           lastName: t.person.last,
-          title: searchTitle(t.person.title),
+          title: designationOf(t.person.title),
           domain: t.domain,
         });
       } catch {
@@ -352,7 +350,7 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
     <aside
       role="complementary"
       aria-label="Run activity"
-      className="fixed top-3 right-3 bottom-3 z-[99990] w-[372px] max-w-[calc(100vw-1.5rem)] flex flex-col rounded-[var(--radius-xl)] border shadow-xl overflow-hidden animate-in slide-in-from-right duration-200"
+      className="fixed top-3 right-3 bottom-3 z-[99990] w-[364px] max-w-[calc(100vw-1.5rem)] flex flex-col rounded-[var(--radius-xl)] border shadow-xl overflow-hidden animate-in slide-in-from-right duration-200"
       style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
     >
       <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-3">
@@ -441,16 +439,17 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
               </div>
             </div>
           ) : (
-            <div key={`${r.key}-${i}`} className="flex items-start gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]">
-              <span className="mt-1.5 w-2 h-2 rounded-full flex-none" style={{ backgroundColor: OUTCOME_COLOR[r.outcome] }} />
-              <div className="min-w-0 flex-1">
-                <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{r.who}</div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">{r.company}</div>
-              </div>
-              <div className="text-right flex-none max-w-[48%]">
-                <div className="text-[11px] font-semibold" style={{ color: OUTCOME_COLOR[r.outcome] }}>{OUTCOME_LABEL[r.outcome]}</div>
-                {r.detail && <div className="text-[10.5px] text-[var(--text-muted)] truncate" title={r.detail}>{r.detail}</div>}
-              </div>
+            <div key={`${r.key}-${i}`} className="flex items-center gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]" title={`${r.who} · ${r.company}${r.detail ? ` · ${r.detail}` : ''}`}>
+              <span className="flex-none w-4 h-4 inline-flex items-center justify-center" style={{ color: OUTCOME_COLOR[r.outcome] }}>
+                <SFIcon icon={r.outcome === 'failed' ? sfXmark : sfCheckmarkCircle} className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--text-primary)]">
+                {r.who}
+                <span className="font-normal text-[var(--text-muted)]">{` · ${r.company}`}</span>
+              </span>
+              <span className="flex-none text-[11px] font-semibold" style={{ color: OUTCOME_COLOR[r.outcome] }}>
+                {OUTCOME_LABEL[r.outcome]}
+              </span>
             </div>
           )
         )}

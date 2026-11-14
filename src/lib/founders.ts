@@ -46,7 +46,13 @@ export const isSearchable = (t: FounderTarget): boolean => t.person.named && !t.
 
 /** Titles worth passing to the search; generic ones ("Host", "Executive") are left blank. */
 const CLEAN_TITLE = /^(co-?founder|founder|owner|ceo|president|managing director|cmo|coo|cto|cro|cfo|chief .+ officer)$/i;
-export const searchTitle = (title: string): string => {
+/**
+ * The designation saved with a person found by Find emails: the title the notes give, without a trailing
+ * "(…)" aside. Oppora's email search returns only the email, so the designation comes from here.
+ */
+export const designationOf = (title: string): string => title.replace(/\s*\([^)]*\)?\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+
+export const searchTitle =(title: string): string => {
   const t = title.replace(/\s*\(.*\)\s*/, '').trim();
   return CLEAN_TITLE.test(t) ? t : '';
 };
