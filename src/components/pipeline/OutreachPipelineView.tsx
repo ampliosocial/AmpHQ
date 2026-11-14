@@ -11,7 +11,7 @@ import PipelineFilterBar from '@/components/pipeline/PipelineFilterBar';
 import PipelineTable from '@/components/pipeline/PipelineTable';
 import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
 import FindEmailModal from '@/components/pipeline/FindEmailModal';
-import FindFoundersEmailsModal from '@/components/pipeline/FindFoundersEmailsModal';
+import FindFoundersEmailsModal, { FIND_PANEL_SPACE } from '@/components/pipeline/FindFoundersEmailsModal';
 import type { FounderBulk } from '@/components/pipeline/PrimePocHeader';
 import { buildFounderTargets, foundersToCsv, isSearchable, type FounderTarget } from '@/lib/founders';
 import { orderPeopleByCompany } from '@/lib/pipelineOrder';
@@ -126,6 +126,7 @@ export default function LeadPipelineView({
   // Find email by name for a channel's founder or C-level host (envelope next to the green dot).
   // Prime POC: founders ticked for Find emails, and the bulk search window
   const [founderSel, setFounderSel] = useState<Set<string>>(() => new Set());
+  const [findPanelOpen, setFindPanelOpen] = useState(false);
   const [bulkFind, setBulkFind] = useState<{ targets: FounderTarget[]; scope: 'selected' | 'all' } | null>(null);
   // Find by Name: one person's email from their name and the company domain, for any company in view.
   const [findByName, setFindByName] = useState<{ companies: Guest[]; company?: Guest } | null>(null);
@@ -416,7 +417,10 @@ export default function LeadPipelineView({
   const tabTotalPages = Math.max(1, Math.ceil(tabFilteredTotal / pageSize));
 
   return (
-    <div className="space-y-4 w-full min-w-0 relative">
+    <div
+      className="space-y-4 w-full min-w-0 relative transition-[padding] duration-200 ease-out"
+      style={{ paddingRight: findPanelOpen ? FIND_PANEL_SPACE : 0 }}
+    >
       {/* Centered Loading Overlay (Full-screen blocking, no click-through) */}
       {loadingOperation && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-150 pointer-events-auto select-none">
@@ -683,6 +687,7 @@ export default function LeadPipelineView({
             setFounderSel(new Set());
           }}
           onAdded={(person) => setGuests((prev) => [person, ...prev])}
+          onDock={setFindPanelOpen}
         />
       )}
 

@@ -20,7 +20,20 @@ interface Props {
   onClose: () => void;
   /** A person was added to the People tab with their email. */
   onAdded: (person: Guest) => void;
+  /** True while the side panel is open, so the page can make room for it. */
+  onDock?: (open: boolean) => void;
 }
+
+/** Width the page reserves for the open side panel. */
+export const FIND_PANEL_SPACE = 392;
+
+const fmtDuration = (sec: number) => {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+};
 
 type Phase = 'confirm' | 'running' | 'done';
 type Outcome = 'found' | 'none' | 'risky' | 'already' | 'failed';
@@ -62,7 +75,7 @@ const OUTCOME_COLOR: Record<Outcome, string> = {
  * is visible as it happens. Minimized, it shrinks to a green pill at the bottom right; tap it to reopen the panel.
  * Found emails are added to the People tab exactly as the single Find email did.
  */
-export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClose, onAdded }: Props) {
+export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClose, onAdded, onDock }: Props) {
   const searchable = targets.filter((t) => t.domain);
   const noSite = targets.length - searchable.length;
   const companies = new Set(searchable.map((t) => t.companyKey)).size;
@@ -75,8 +88,28 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
   const [stopNote, setStopNote] = useState('');
   const [stopped, setStopped] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const stopRef = useRef(false);
+  const pauseRef = useRef(false);
+  const startedAt = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Make room for the panel while it is open
+  const docked = phase !== 'confirm' && !minimized;
+  useEffect(() => {
+    onDock?.(docked);
+    return () => onDock?.(false);
+  }, [docked, onDock]);
+
+  // Elapsed time (paused time is not counted)
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const id = setInterval(() => {
+      if (!pauseRef.current) setElapsed((e) => e + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase]);
 
   useEffect(() => {
     let alive = true;
@@ -113,7 +146,9 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
     const push = (t: FounderTarget, outcome: Outcome, detail = '') =>
       setLog((l) => [...l, { key: t.key, who: t.person.name, company: t.company, outcome, detail }]);
 
+    startedAt.current = Date.now();
     for (let i = 0; i < searchable.length; i++) {
+      while (pauseRef.current && !stopRef.current) await new Promise((r) => setTimeout(r, 300));
       if (stopRef.current) {
         setStopped(true);
         break;
@@ -180,15 +215,6 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
   const pct = (n: number) => (total ? `${(n / total) * 100}%` : '0%');
   const minutes = Math.max(1, Math.round((total * SECONDS_PER_PERSON) / 60));
   const finishedTitle = stopped || stopNote ? 'Stopped' : 'Done';
-
-  const stat = (n: number, text: string, color?: string) => (
-    <span>
-      <b className="font-semibold" style={color ? { color } : undefined}>
-        {n}
-      </b>{' '}
-      {text}
-    </span>
-  );
 
   const secondary = { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' } as const;
 
@@ -276,6 +302,14 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
 
   const running = phase === 'running';
 
+  // Time estimate: from the pace so far, or the default per-person time before there is any
+  const perPerson = stats.done > 0 && elapsed > 0 ? elapsed / stats.done : SECONDS_PER_PERSON;
+  const left = Math.max(0, total - stats.done);
+  const timeLeft = fmtDuration(left * perPerson);
+  const percent = total ? Math.floor((stats.done / total) * 100) : 0;
+  const speed = stats.done > 0 && elapsed > 0 ? Math.round((stats.done / elapsed) * 60) : 0;
+  const chipLabel = running ? (paused ? 'Paused' : 'Processing') : finishedTitle;
+
   // ---------- 2. Minimized: a green pill at the bottom right
   if (minimized) {
     return (
@@ -285,9 +319,9 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
         aria-label="Open the Find emails panel"
         title="Open the Find emails panel"
         className="fixed bottom-5 right-5 z-[99990] inline-flex items-center gap-2.5 h-11 pl-3.5 pr-4 rounded-full border shadow-lg text-[12px] font-semibold cursor-pointer transition-transform active:scale-[0.97] hover:brightness-95"
-        style={{ borderColor: GREEN, backgroundColor: 'color-mix(in srgb, #16a34a 14%, var(--bg-surface))', color: '#15803d' }}
+        style={{ borderColor: 'rgba(22, 163, 74, 0.45)', backgroundColor: 'color-mix(in srgb, #16a34a 14%, var(--bg-surface))', color: '#15803d' }}
       >
-        {running ? (
+        {running && !paused ? (
           <span className="relative flex w-2.5 h-2.5">
             <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ backgroundColor: GREEN }} />
             <span className="relative inline-flex w-2.5 h-2.5 rounded-full" style={{ backgroundColor: GREEN }} />
@@ -295,42 +329,49 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
         ) : (
           <SFIcon icon={sfEnvelope} className="w-4 h-4" />
         )}
-        <span>{running ? 'Finding emails' : finishedTitle}</span>
+        <span className="tabular-nums">{running ? `${percent}%` : finishedTitle}</span>
         <span className="tabular-nums font-medium opacity-80">
-          {running ? `${stats.done} of ${total}` : `${stats.found} found`}
+          {running ? (paused ? 'paused' : `${timeLeft} left`) : `${stats.found} found`}
         </span>
       </button>
     );
   }
 
-  // ---------- 3. Side panel (running or finished)
+  // ---------- 3. Docked side panel: Run activity
+  const card = 'rounded-[12px] px-3 py-2.5';
+  const cardBg = { backgroundColor: 'var(--bg-subtle)' } as const;
+  const kv = (label: string, value: string) => (
+    <div className={card} style={cardBg}>
+      <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+      <div className="text-[15px] font-bold text-[var(--text-primary)] tabular-nums">{value}</div>
+    </div>
+  );
+  const feed: Array<LogRow | 'current'> = [...(running && current ? (['current'] as const) : []), ...[...log].reverse()];
+
   return (
     <aside
       role="complementary"
-      aria-label="Find emails progress"
-      className="fixed top-0 right-0 bottom-0 z-[99990] w-[380px] max-w-[100vw] flex flex-col border-l shadow-2xl animate-in slide-in-from-right duration-200"
+      aria-label="Run activity"
+      className="fixed top-3 right-3 bottom-3 z-[99990] w-[372px] max-w-[calc(100vw-1.5rem)] flex flex-col rounded-[var(--radius-xl)] border shadow-xl overflow-hidden animate-in slide-in-from-right duration-200"
       style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
     >
-      <div className="px-4 py-3.5 border-b flex items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-app)' }}>
+      <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center flex-none" style={{ backgroundColor: 'rgba(22, 163, 74, 0.12)', color: GREEN }}>
-            <SFIcon icon={sfEnvelope} className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-[var(--color-table-title)] truncate">{running ? 'Finding emails…' : finishedTitle}</h3>
-            <p className="text-[11px] text-[var(--text-muted)] truncate">
-              {stats.done} of {total} searched
-            </p>
-          </div>
+          {running && !paused ? (
+            <span className="relative flex w-2.5 h-2.5 flex-none">
+              <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ backgroundColor: GREEN }} />
+              <span className="relative inline-flex w-2.5 h-2.5 rounded-full" style={{ backgroundColor: GREEN }} />
+            </span>
+          ) : (
+            <SFIcon icon={sfEnvelope} className="w-4 h-4 text-[#16a34a] flex-none" />
+          )}
+          <h3 className="text-[13px] font-bold text-[var(--text-primary)] truncate">Run activity</h3>
+          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold flex-none" style={{ backgroundColor: 'rgba(22, 163, 74, 0.12)', color: '#15803d' }}>
+            {chipLabel}
+          </span>
         </div>
         <div className="flex items-center gap-1 flex-none">
-          <button
-            type="button"
-            onClick={() => setMinimized(true)}
-            aria-label="Minimize"
-            title="Minimize to the corner"
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-          >
+          <button type="button" onClick={() => setMinimized(true)} aria-label="Minimize" title="Minimize to the corner" className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] cursor-pointer">
             <SFIcon icon={sfChevronDown} className="w-4 h-4 -rotate-90" />
           </button>
           {!running && (
@@ -341,84 +382,110 @@ export default function FindFoundersEmailsModal({ targets, scope, leftOut, onClo
         </div>
       </div>
 
-      <div className="px-4 pt-4 pb-3 text-xs">
-        <div className="flex h-1.5 rounded-full overflow-hidden mb-3" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+      <div className="px-4 pb-3">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[34px] leading-none font-bold tabular-nums" style={{ color: GREEN }}>
+            {percent}%
+          </span>
+          <span className="text-[12px] text-[var(--text-muted)]">
+            {stats.done} of {total} people
+          </span>
+        </div>
+        <div className="flex h-1.5 rounded-full overflow-hidden mt-3" style={{ backgroundColor: 'var(--bg-subtle)' }}>
           <span style={{ width: pct(stats.found), backgroundColor: GREEN }} />
           <span style={{ width: pct(stats.none + stats.risky + stats.already), backgroundColor: '#b8742a' }} />
           <span style={{ width: pct(stats.failed), backgroundColor: '#dc2626' }} />
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--text-secondary)]">
-          {stat(stats.found, 'found', GREEN)}
-          {stat(stats.none, 'no email')}
-          {stats.risky > 0 && stat(stats.risky, 'risky, not added')}
-          {stats.already > 0 && stat(stats.already, 'already added')}
-          {stats.failed > 0 && stat(stats.failed, 'failed', '#dc2626')}
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          {kv('Time left', running ? timeLeft : '—')}
+          {kv('Elapsed', fmtDuration(elapsed))}
+          {kv('Speed', speed ? `${speed} people/min` : '—')}
+          {kv('People left', String(left))}
         </div>
+
+        <p className="mt-4 mb-2 text-[11px] font-semibold text-[var(--text-secondary)]">Found so far</p>
+        <div className="grid grid-cols-2 gap-2">
+          <div className={card} style={{ backgroundColor: 'rgba(22, 163, 74, 0.08)' }}>
+            <div className="text-[11px] text-[#15803d]">Emails found</div>
+            <div className="text-[15px] font-bold tabular-nums" style={{ color: GREEN }}>{stats.found}</div>
+          </div>
+          {kv('No email', String(stats.none))}
+        </div>
+        {(stats.risky > 0 || stats.already > 0 || stats.failed > 0) && (
+          <div className="flex flex-wrap gap-1.5 mt-2 text-[11px]">
+            {stats.risky > 0 && <span className="px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(180, 83, 9, 0.1)', color: '#b45309' }}>{stats.risky} risky, not added</span>}
+            {stats.already > 0 && <span className="px-2 py-0.5 rounded-full" style={cardBg}>{stats.already} already added</span>}
+            {stats.failed > 0 && <span className="px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(220, 38, 38, 0.1)', color: '#dc2626' }}>{stats.failed} failed</span>}
+          </div>
+        )}
         {balance !== null && (
           <p className="mt-2 text-[11px] text-[var(--text-muted)]">
             <b className="font-semibold text-[var(--text-primary)]">{balance.toLocaleString()}</b> Oppora credits left
           </p>
         )}
-        {stopNote && <p className="mt-2 text-[#b45309]">{stopNote}</p>}
+        {stopNote && <p className="mt-2 text-[11.5px] text-[#b45309]">{stopNote}</p>}
       </div>
 
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto border-t px-2 py-2" style={{ borderColor: 'var(--border-subtle)' }}>
-        {log.map((r, i) => (
-          <div key={`${r.key}-${i}`} className="flex items-start gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]">
-            <span className="mt-1.5 w-2 h-2 rounded-full flex-none" style={{ backgroundColor: OUTCOME_COLOR[r.outcome] }} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{r.who}</div>
-              <div className="text-[11px] text-[var(--text-muted)] truncate">{r.company}</div>
-            </div>
-            <div className="text-right flex-none max-w-[48%]">
-              <div className="text-[11px] font-semibold" style={{ color: OUTCOME_COLOR[r.outcome] }}>
-                {OUTCOME_LABEL[r.outcome]}
+      <p className="px-4 pb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Live feed</p>
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-2 pb-2">
+        {feed.map((r, i) =>
+          r === 'current' ? (
+            <div key="current" className="flex items-start gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]" style={{ backgroundColor: 'rgba(22, 163, 74, 0.07)' }}>
+              <span className="relative mt-1.5 flex w-2 h-2 flex-none">
+                <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ backgroundColor: GREEN }} />
+                <span className="relative inline-flex w-2 h-2 rounded-full" style={{ backgroundColor: GREEN }} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{paused ? 'Paused' : 'Searching'} {current?.who}</div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">{current?.company}</div>
               </div>
-              {r.detail && (
-                <div className="text-[10.5px] text-[var(--text-muted)] truncate" title={r.detail}>
-                  {r.detail}
-                </div>
-              )}
             </div>
-          </div>
-        ))}
-        {running && current && (
-          <div className="flex items-start gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]" style={{ backgroundColor: 'rgba(22, 163, 74, 0.07)' }}>
-            <span className="relative mt-1.5 flex w-2 h-2 flex-none">
-              <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ backgroundColor: GREEN }} />
-              <span className="relative inline-flex w-2 h-2 rounded-full" style={{ backgroundColor: GREEN }} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{current.who}</div>
-              <div className="text-[11px] text-[var(--text-muted)] truncate">{current.company}</div>
+          ) : (
+            <div key={`${r.key}-${i}`} className="flex items-start gap-2.5 px-2 py-1.5 rounded-[var(--radius-sm)]">
+              <span className="mt-1.5 w-2 h-2 rounded-full flex-none" style={{ backgroundColor: OUTCOME_COLOR[r.outcome] }} />
+              <div className="min-w-0 flex-1">
+                <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">{r.who}</div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">{r.company}</div>
+              </div>
+              <div className="text-right flex-none max-w-[48%]">
+                <div className="text-[11px] font-semibold" style={{ color: OUTCOME_COLOR[r.outcome] }}>{OUTCOME_LABEL[r.outcome]}</div>
+                {r.detail && <div className="text-[10.5px] text-[var(--text-muted)] truncate" title={r.detail}>{r.detail}</div>}
+              </div>
             </div>
-            <div className="text-[11px] font-semibold flex-none" style={{ color: '#15803d' }}>
-              Searching…
-            </div>
-          </div>
+          )
         )}
-        {running && total - stats.done - (current ? 1 : 0) > 0 && (
-          <p className="px-2 py-2 text-[11px] text-[var(--text-muted)]">{total - stats.done - (current ? 1 : 0)} more waiting</p>
-        )}
+        {feed.length === 0 && <p className="px-2 py-2 text-[11px] text-[var(--text-muted)]">Starting…</p>}
       </div>
 
-      <div className="px-4 py-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-app)' }}>
-        <p className="text-[11px] text-[var(--text-muted)]">
-          {running ? 'Keep this page open.' : `${stats.found} added to the People tab.`}
-        </p>
+      <div className="px-4 py-3 flex items-center gap-2">
         {running ? (
-          <button
-            type="button"
-            onClick={() => {
-              stopRef.current = true;
-            }}
-            className="px-3.5 py-1.5 rounded-[var(--radius-md)] border text-xs font-semibold cursor-pointer hover:bg-[var(--bg-surface-hover)]"
-            style={secondary}
-          >
-            Stop
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                pauseRef.current = !pauseRef.current;
+                setPaused(pauseRef.current);
+              }}
+              className="flex-1 px-3.5 py-2 rounded-[var(--radius-md)] border text-xs font-semibold cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+              style={secondary}
+            >
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopRef.current = true;
+                pauseRef.current = false;
+                setPaused(false);
+              }}
+              className="flex-1 px-3.5 py-2 rounded-[var(--radius-md)] border text-xs font-semibold cursor-pointer hover:opacity-90"
+              style={{ borderColor: 'rgba(220, 38, 38, 0.35)', backgroundColor: 'rgba(220, 38, 38, 0.06)', color: '#dc2626' }}
+            >
+              Stop
+            </button>
+          </>
         ) : (
-          <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer hover:opacity-90" style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}>
+          <button type="button" onClick={onClose} className="flex-1 px-3.5 py-2 rounded-[var(--radius-md)] text-xs font-semibold cursor-pointer hover:opacity-90" style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}>
             Close
           </button>
         )}
