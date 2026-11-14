@@ -22,14 +22,11 @@ export async function getPipelineInitialDataAction(
   profile: Profile | null;
   editors: { id: string; name: string }[];
 }> {
-  const t0 = Date.now();
   // Shared per-request sign-in check: the dashboard layout already ran it,
   // so pages get the user, profile and Supabase client without new round trips.
   const session = await getSessionContext();
   const supabase = session.supabase;
-  const tClient = Date.now();
   const profile = preloadedProfile ?? session.profile;
-  const tProfile = Date.now();
 
   if (!profile?.agency_id) {
     return { guests: [], sets: [], profile: profile || null, editors: [] };
@@ -109,10 +106,9 @@ export async function getPipelineInitialDataAction(
 
   // Guests and editors load together
   const [guestsRes, editorsRes] = await Promise.all([
-    guestsQuery.then((r) => { console.log(`⏱️ [DB: guests query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
-    editorsQuery.then((r) => { console.log(`⏱️ [DB: profiles/editors query finished in ${Date.now() - tProfile}ms (rows: ${r.data?.length || 0})]`); return r; }),
+    guestsQuery,
+    editorsQuery,
   ]);
-  const tQueries = Date.now();
 
   const rawGuests = (guestsRes.data || []) as Record<string, unknown>[];
   const allGuests: Guest[] = rawGuests.map((g) => {
@@ -155,13 +151,6 @@ export async function getPipelineInitialDataAction(
     id: p.id,
     name: p.full_name || 'Unnamed Editor',
   }));
-
-  console.log(`⏱️ [getPipelineInitialDataAction (${pipelineType}) Timing Breakdown]:
-    - createClient: ${tClient - t0}ms
-    - auth/profile resolve: ${tProfile - tClient}ms
-    - 3 parallel DB queries: ${tQueries - tProfile}ms
-    - Data parsing & mapping: ${Date.now() - tQueries}ms
-    - Total: ${Date.now() - t0}ms`);
 
   return { guests, sets, profile, editors };
 }

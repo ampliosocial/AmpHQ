@@ -8,7 +8,31 @@ import type { Guest } from '@/types/crm';
  * the full data.
  */
 export function slimGuestsForLibrary(guests: Guest[]): Guest[] {
-  return guests.map(slimGuest);
+  return guests.map(slimGuestForLibrary);
+}
+
+/**
+ * The library only counts leads per set (tier, contacted, meeting, closed) and checks imports for
+ * duplicates (company, name, website, YouTube, LinkedIn, email). Everything else is left out.
+ */
+export function slimGuestForLibrary(g: Guest): Guest {
+  const tier = g.yt_classification?.tier;
+  return {
+    id: g.id,
+    agency_id: g.agency_id,
+    set_id: g.set_id,
+    name: g.name,
+    company: g.company,
+    website: g.website,
+    youtube: g.youtube,
+    linkedin: g.linkedin,
+    email: g.email,
+    status: g.status,
+    touches: g.touches,
+    pipeline_type: g.pipeline_type,
+    yt_classification: tier ? ({ tier } as Guest['yt_classification']) : undefined,
+    _slim: true,
+  } as Guest;
 }
 
 /** A lead without its heavy parts: notes, imported row, mail body and the full YouTube result (tier and verdict stay). */
