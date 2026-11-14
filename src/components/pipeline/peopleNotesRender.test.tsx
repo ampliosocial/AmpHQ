@@ -55,7 +55,7 @@ describe('PeopleNotesCell', () => {
     expect(html).toContain('Name not shown');
     expect(html).toContain('aria-label="Find email for Kison Patel"');
     expect(html).toContain('disabled=""'); // the unnamed person's button
-    expect(html).toContain('rgba(22, 163, 74, 0.09)'); // light green
+    expect(html).toContain('rgba(22, 163, 74, 0.07)'); // light green
   });
 
   it('shows two people and a +N chip when there are more', () => {
