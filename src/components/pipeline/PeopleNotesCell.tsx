@@ -24,7 +24,7 @@ export default function PeopleNotesCell({ people, hasNotes, onFindEmail }: Props
   if (people.length === 0) {
     return (
       <div
-        className="flex items-center w-full min-h-[58px] px-3 rounded-[10px] border"
+        className="flex items-center w-full min-h-[44px] px-3 rounded-[10px] border"
         style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
       >
         <span className="text-[12px] italic text-[var(--text-muted)]">{hasNotes ? 'No one found' : '—'}</span>
@@ -50,7 +50,7 @@ export default function PeopleNotesCell({ people, hasNotes, onFindEmail }: Props
         </button>
       ) : null;
     return (
-      <div key={`${p.name}-${p.title}-${i}`} className="flex items-center gap-1.5 h-6 min-w-0">
+      <div key={`${p.name}-${p.title}-${i}`} className="flex items-center gap-1.5 h-[22px] min-w-0">
         <span className="flex-1 min-w-0 truncate text-[12px]" title={label}>
           {p.named ? (
             <span className="font-medium text-[var(--text-primary)]">{p.name}</span>
@@ -65,12 +65,12 @@ export default function PeopleNotesCell({ people, hasNotes, onFindEmail }: Props
             type="button"
             disabled={!p.named}
             onClick={() => onFindEmail(p)}
-            className="flex-none w-6 h-6 inline-flex items-center justify-center rounded-[7px] border transition-colors cursor-pointer hover:bg-[rgba(22,163,74,0.14)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'rgba(22, 163, 74, 0.45)', color: GREEN }}
+            className="flex-none w-[22px] h-[22px] inline-flex items-center justify-center rounded-[6px] border transition-colors cursor-pointer hover:bg-[rgba(22,163,74,0.14)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'rgba(22, 163, 74, 0.4)', color: GREEN }}
             title={p.named ? `Find email for ${p.name}` : 'No name is shown, so there is nothing to search with'}
             aria-label={p.named ? `Find email for ${p.name}` : 'No name to search with'}
           >
-            <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
+            <SFIcon icon={sfEnvelope} className="w-[13px] h-[13px]" />
           </button>
         )}
       </div>
@@ -79,8 +79,8 @@ export default function PeopleNotesCell({ people, hasNotes, onFindEmail }: Props
 
   return (
     <div
-      className="flex items-center w-full min-h-[58px] pl-3 pr-2 py-1 rounded-[10px] border"
-      style={{ backgroundColor: 'rgba(22, 163, 74, 0.09)', borderColor: 'rgba(22, 163, 74, 0.3)' }}
+      className="flex items-center w-full min-h-[44px] pl-3 pr-1.5 py-1 rounded-[10px] border"
+      style={{ backgroundColor: 'rgba(22, 163, 74, 0.07)', borderColor: 'rgba(22, 163, 74, 0.26)' }}
     >
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         {shown.map(line)}

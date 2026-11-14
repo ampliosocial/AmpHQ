@@ -134,7 +134,7 @@ export default function FindEmailModal({ company: fixedCompany, host, companies 
               </h3>
               <p className="text-[11px] text-[var(--text-muted)]">
                 {host
-                  ? 'Name and title come from the People notes. Check them before searching.'
+                  ? 'From the People notes. Check before searching.'
                   : "Search Oppora for one person's work email by their name and the company's website."}
               </p>
             </div>

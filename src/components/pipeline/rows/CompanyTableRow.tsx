@@ -333,29 +333,29 @@ function CompanyTableRowComponent({
       </td>
 
       {/* 7. Notes: the channel research only; who is behind the channel lives in People notes */}
-      <td className="py-2 px-1 sm:px-2 w-[21%] min-w-[170px]">
+      <td className="py-1.5 px-1 sm:px-2 w-[21%] min-w-[170px]">
         <div
           onClick={() => onEditNotes(primaryLead)}
-          className="flex items-center gap-2 w-full min-h-[58px] pl-3 pr-2 py-1 rounded-[10px] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+          className="flex items-center gap-2 w-full min-h-[44px] pl-3 pr-1.5 py-1 rounded-[10px] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
           style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
           title={notesOnly || 'Click to add notes'}
         >
           <span
-            className={`flex-1 min-w-0 text-[12px] leading-[1.4] line-clamp-2 break-words ${displayNotes ? '' : 'italic'}`}
+            className={`flex-1 min-w-0 text-[11.5px] leading-[1.35] line-clamp-2 break-words ${displayNotes ? '' : 'italic'}`}
             style={{ color: displayNotes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
           >
             {displayNotes ? lineText : 'No notes added'}
           </span>
           {displayNotes ? (
             <span
-              className="flex-none h-6 px-2.5 inline-flex items-center text-[11px] font-semibold rounded-[6px]"
+              className="flex-none h-[22px] px-2.5 inline-flex items-center text-[11px] font-semibold rounded-[6px]"
               style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
             >
               View
             </span>
           ) : (
             <span
-              className="flex-none h-6 px-2.5 inline-flex items-center gap-1 text-[11px] font-semibold rounded-[6px] border"
+              className="flex-none h-[22px] px-2.5 inline-flex items-center gap-1 text-[11px] font-semibold rounded-[6px] border"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
             >
               <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
@@ -366,7 +366,7 @@ function CompanyTableRowComponent({
       </td>
 
       {/* People notes: the people the notes name, with a Find email button for each */}
-      <td className="py-2 px-1 sm:px-2 w-[21%] min-w-[200px]">
+      <td className="py-1.5 px-1 sm:px-2 w-[21%] min-w-[200px]">
         <PeopleNotesCell
           people={notePeople}
           hasNotes={Boolean(displayNotes)}

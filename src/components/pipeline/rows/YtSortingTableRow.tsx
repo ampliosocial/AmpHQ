@@ -16,7 +16,6 @@ import {
   sfGlobe,
   sfPencil,
   sfTrash,
-  sfNoteText,
   sfPlus,
   sfPersonCropCircle,
 } from '@/components/icons';
@@ -265,63 +264,40 @@ function YtSortingTableRowComponent({
         />
       </td>
 
-      {/* Notes */}
-      <td className="py-2 px-1 sm:px-2 w-[200px] min-w-[160px]">
+      {/* Notes: the channel research only; who is behind the channel lives in People notes */}
+      <td className="py-1.5 px-1 sm:px-2 w-[210px] min-w-[170px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(guest.notes);
-          // Notes show the channel research; the people they name go to People notes
           const notesOnly = notesWithoutPeople(displayNotes, notePeople);
           const lineText = summarizeNotes(notesWithoutPeople(displayNotes, notePeople, true)).line || notesOnly.replace(/\s+/g, ' ').trim();
           return (
             <div
               onClick={() => onEditNotes(guest)}
-              className="flex items-center justify-between gap-1 p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-all hover:bg-[var(--bg-surface-hover)] group"
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--bg-subtle)',
-                borderColor: 'var(--border-subtle)',
-              }}
+              className="flex items-center gap-2 w-full min-h-[44px] pl-3 pr-1.5 py-1 rounded-[10px] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
               title={notesOnly ? notesOnly : 'Click to add notes'}
             >
+              <span
+                className={`flex-1 min-w-0 text-[11.5px] leading-[1.35] line-clamp-2 break-words ${displayNotes ? '' : 'italic'}`}
+                style={{ color: displayNotes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+              >
+                {displayNotes ? lineText : 'No notes'}
+              </span>
               {displayNotes ? (
-                <>
-                  <span
-                    className="font-medium-11 truncate flex-1 min-w-0 pl-1"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {lineText}
-                  </span>
-                  <span
-                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
-                    style={{
-                      backgroundColor: 'var(--color-primary)',
-                      color: 'var(--color-button-text)',
-                    }}
-                  >
-                    <SFIcon icon={sfNoteText} className="w-2.5 h-2.5" />
-                    <span>View</span>
-                  </span>
-                </>
+                <span
+                  className="flex-none h-[22px] px-2.5 inline-flex items-center text-[11px] font-semibold rounded-[6px]"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
+                >
+                  View
+                </span>
               ) : (
-                <>
-                  <span
-                    className="font-regular-11 italic truncate flex-1 min-w-0 pl-1 text-[10.5px]"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    No notes
-                  </span>
-                  <span
-                    className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-semibold rounded-[var(--radius-xs)] border flex-none"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
-                    <span>Add</span>
-                  </span>
-                </>
+                <span
+                  className="flex-none h-[22px] px-2.5 inline-flex items-center gap-1 text-[11px] font-semibold rounded-[6px] border"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
+                  Add
+                </span>
               )}
             </div>
           );
@@ -329,7 +305,7 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* People notes: the people the notes name (names and designations; Find email is on the lead set) */}
-      <td className="py-2 px-1 sm:px-2 w-[210px] min-w-[190px]">
+      <td className="py-1.5 px-1 sm:px-2 w-[210px] min-w-[190px]">
         <PeopleNotesCell people={notePeople} hasNotes={Boolean(sanitizeNotesDisplay(guest.notes))} />
       </td>
 
