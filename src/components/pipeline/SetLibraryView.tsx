@@ -5,6 +5,8 @@ import React, { useState, useMemo, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LeadSet, Guest, UserRole } from '@/types/crm';
+import type { SetMetric } from '@/lib/setMetrics';
+import { getDuplicateIndexAction } from '@/actions/guests';
 import dynamic from 'next/dynamic';
 import { deleteLeadSetAction, updateLeadSetAction, createLeadSetAction } from '@/actions/sets';
 import { bulkImportGuestsAction } from '@/actions/leads';
@@ -28,7 +30,8 @@ const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/Duplic
 
 interface SetLibraryViewProps {
   initialSets: LeadSet[];
-  initialGuests: Guest[];
+  /** Per-set counts worked out on the server (see lib/setMetrics). */
+  initialStats: Record<string, SetMetric>;
   pipelineType: 'yt_sorting' | 'lead';
   title?: string;
   description?: string;
@@ -42,7 +45,7 @@ interface SetLibraryViewProps {
 
 export default function SetLibraryView({
   initialSets,
-  initialGuests,
+  initialStats,
   pipelineType,
   pipelineHref = '/yt-sorting',
   currentUserRole = 'agency_owner',
@@ -52,7 +55,6 @@ export default function SetLibraryView({
   highlightedSetId,
 }: SetLibraryViewProps) {
   const [sets, setSets] = useState<LeadSet[]>(initialSets);
-  const [guests, setGuests] = useState<Guest[]>(initialGuests);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<LeadSet | null>(null);
@@ -140,60 +142,8 @@ export default function SetLibraryView({
     );
   }, [sets, searchQuery]);
 
-  // Lead breakdown statistics per set
-  const setMetrics = useMemo(() => {
-    const stats: Record<
-      string,
-      {
-        total: number;
-        tierA: number;
-        tierB: number;
-        tierC: number;
-        contacted: number;
-        meetings: number;
-        closed: number;
-      }
-    > = {};
-
-    const isPersonLead = (g: Guest) => {
-      const coLower = (g.company || '').trim().toLowerCase();
-      const nameLower = (g.name || '').trim().toLowerCase();
-      return Boolean(nameLower && nameLower !== coLower);
-    };
-
-    const setCompanySets: Record<string, Set<string>> = {};
-
-    for (const g of guests) {
-      if (g.set_id) {
-        if (!stats[g.set_id]) {
-          stats[g.set_id] = { total: 0, tierA: 0, tierB: 0, tierC: 0, contacted: 0, meetings: 0, closed: 0 };
-          setCompanySets[g.set_id] = new Set<string>();
-        }
-        
-        if (!isPersonLead(g)) {
-          setCompanySets[g.set_id].add(g.company?.trim().toLowerCase() || `solo_${g.id}`);
-        }
-
-        const tier = g.yt_classification?.tier;
-        if (tier === 'A') stats[g.set_id].tierA += 1;
-        else if (tier === 'B') stats[g.set_id].tierB += 1;
-        else if (tier === 'C') stats[g.set_id].tierC += 1;
-
-        if (g.status === 'contacted' || (g.touches && g.touches.length > 0)) stats[g.set_id].contacted += 1;
-        if (g.status === 'meeting') stats[g.set_id].meetings += 1;
-        if (g.status === 'closed') stats[g.set_id].closed += 1;
-      }
-    }
-
-    // Set total to distinct companies (or fallback to all records if no company rows)
-    Object.keys(stats).forEach((setId) => {
-      const distinctCos = setCompanySets[setId];
-      if (distinctCos && distinctCos.size > 0) {
-        stats[setId].total = distinctCos.size;
-      }
-    });
-    return stats;
-  }, [guests]);
+  // Lead breakdown statistics per set (the server sends the totals; an import refreshes the page)
+  const setMetrics = initialStats;
 
   const isOwnerOfSet = (setObj?: LeadSet | null): boolean => {
     if (!setObj) return false;
@@ -221,13 +171,15 @@ export default function SetLibraryView({
                 pipelineType
               );
               if (importRes.success && importRes.data) {
-                setGuests((prev) => [...importRes.data!, ...prev]);
+                router.refresh();
               }
             };
 
+            // The existing leads are only needed now, so they are loaded here instead of with every page view
+            const existingLeads = await getDuplicateIndexAction(pipelineType);
             const { hasDuplicates, duplicateLeads, nonDuplicateLeads } = detectDuplicateLeads(
               parsed.leads,
-              guests,
+              existingLeads,
               pipelineType
             );
 
@@ -268,12 +220,6 @@ export default function SetLibraryView({
 
   const executeDeleteSet = async (setId: string) => {
     setSets((prev) => prev.filter((s) => s.id !== setId));
-    setGuests((prev) =>
-      prev.filter((g) => {
-        if (g.set_id !== setId) return true;
-        return g.status === 'ongoing' || g.status === 'edited';
-      })
-    );
     try {
       const storageKey =
         pipelineType === 'yt_sorting'

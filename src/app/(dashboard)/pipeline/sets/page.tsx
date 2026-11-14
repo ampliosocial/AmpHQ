@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { getPipelineInitialDataAction } from '@/actions/guests';
-import { slimGuestsForLibrary } from '@/lib/slimGuests';
+import { computeSetMetrics } from '@/lib/setMetrics';
 import SetLibraryView from '@/components/pipeline/SetLibraryView';
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default async function OutreachSetLibraryPage({ searchParams }: PageProps
   return (
     <SetLibraryView
       initialSets={sets}
-      initialGuests={slimGuestsForLibrary(guests)}
+      initialStats={computeSetMetrics(guests)}
       pipelineType="lead"
       title="Lead Sets"
       description="Manage, create, and organize prospect sets and email/LinkedIn outreach batches"

@@ -169,6 +169,25 @@ export async function getPipelineSetGuestsAction(
 }
 
 /**
+ * The identifiers of every existing lead in a pipeline (company, name, website, YouTube, LinkedIn, email),
+ * used to warn about duplicates before an import. Loaded only when a file is being imported.
+ */
+export async function getDuplicateIndexAction(
+  pipelineType: 'lead' | 'yt_sorting' | 'client_lead'
+): Promise<Guest[]> {
+  const { guests } = await getPipelineInitialDataAction(undefined, pipelineType);
+  return guests.map((g) => ({
+    id: g.id,
+    company: g.company,
+    name: g.name,
+    website: g.website,
+    youtube: g.youtube,
+    linkedin: g.linkedin,
+    email: g.email,
+  })) as unknown as Guest[];
+}
+
+/**
  * Get current user profile and role
  */
 export async function getCurrentUserProfileAction(): Promise<Profile | null> {
