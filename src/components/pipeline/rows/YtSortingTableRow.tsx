@@ -6,6 +6,9 @@ import { Guest } from '@/types/crm';
 import { POTENTIAL_OPTIONS, CLASSIFICATION_SELECT_OPTIONS, BRAND_COLORS, sanitizeUrlValue } from '@/lib/constants';
 import { formatCompactNumber } from '@/lib/utils';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
+import { summarizeNotes } from '@/lib/notesSummary';
+import { parsePeople, notesWithoutPeople } from '@/lib/peopleNotes';
+import PeopleNotesCell from '@/components/pipeline/PeopleNotesCell';
 import CustomDropdown from '../CustomDropdown';
 import {
   SFIcon,
@@ -41,6 +44,7 @@ function YtSortingTableRowComponent({
   onEditLead,
   onEditNotes,
 }: YtSortingTableRowProps) {
+  const notePeople = parsePeople(sanitizeNotesDisplay(guest.notes), guest.company);
   const getSafeUrl = (raw?: string | null) => {
     const clean = sanitizeUrlValue(raw);
     if (!clean) return '';
@@ -262,9 +266,12 @@ function YtSortingTableRowComponent({
       </td>
 
       {/* Notes */}
-      <td className="py-2 px-1 sm:px-2 w-[180px] max-w-[200px] min-w-[130px]">
+      <td className="py-2 px-1 sm:px-2 w-[200px] min-w-[160px]">
         {(() => {
           const displayNotes = sanitizeNotesDisplay(guest.notes);
+          // Notes show the channel research; the people they name go to People notes
+          const notesOnly = notesWithoutPeople(displayNotes, notePeople);
+          const lineText = summarizeNotes(notesWithoutPeople(displayNotes, notePeople, true)).line || notesOnly.replace(/\s+/g, ' ').trim();
           return (
             <div
               onClick={() => onEditNotes(guest)}
@@ -274,7 +281,7 @@ function YtSortingTableRowComponent({
                 backgroundColor: 'var(--bg-subtle)',
                 borderColor: 'var(--border-subtle)',
               }}
-              title={displayNotes ? displayNotes : 'Click to add notes'}
+              title={notesOnly ? notesOnly : 'Click to add notes'}
             >
               {displayNotes ? (
                 <>
@@ -282,7 +289,7 @@ function YtSortingTableRowComponent({
                     className="font-medium-11 truncate flex-1 min-w-0 pl-1"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    {displayNotes}
+                    {lineText}
                   </span>
                   <span
                     className="h-5 px-1.5 flex items-center justify-center gap-1 text-[10px] font-bold rounded-[var(--radius-xs)] flex-none"
@@ -319,6 +326,11 @@ function YtSortingTableRowComponent({
             </div>
           );
         })()}
+      </td>
+
+      {/* People notes: the people the notes name (names and designations; Find email is on the lead set) */}
+      <td className="py-2 px-1 sm:px-2 w-[210px] min-w-[190px]">
+        <PeopleNotesCell people={notePeople} hasNotes={Boolean(sanitizeNotesDisplay(guest.notes))} />
       </td>
 
       {/* Actions (Edit button + Delete button) */}

@@ -597,6 +597,7 @@ export default function YtSortingView({
           leadName={editingNotesLead.name}
           leadCompany={editingNotesLead.company}
           initialNotes={editingNotesLead.notes || ''}
+          hidePeopleLines
           readOnly={!canManageLeads || (editingNotesLead ? !canEditLead(editingNotesLead) : false)}
           onClose={() => setEditingNotesLead(null)}
           onSave={async (newNotes) => {

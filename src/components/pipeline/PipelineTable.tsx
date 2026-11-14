@@ -615,7 +615,8 @@ export default function PipelineTable({
                   <th className="font-caps-medium-12 w-[85px] min-w-[85px] text-center" style={{ color: 'var(--text-secondary)' }}>Videos</th>
                   <th className="font-caps-medium-12 w-[125px] min-w-[125px]" style={{ color: 'var(--text-secondary)' }}>Classification</th>
                   <th className="font-caps-medium-12 w-[110px] min-w-[110px]" style={{ color: 'var(--text-secondary)' }}>Potential</th>
-                  <th className="font-caps-medium-12 w-[180px] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[200px] min-w-[160px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[210px] min-w-[190px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name">People notes</th>
                   <th className="font-caps-medium-12 text-right w-[75px] min-w-[75px]" style={{ color: 'var(--text-secondary)' }}>Actions</th>
                 </>
               ) : isEditorView ? (
@@ -667,16 +668,17 @@ export default function PipelineTable({
                   </>
                 )
               ) : subTab === 'company' ? (
-                /* Outreach Company Tab Columns: Company, Industry, Socials (with Sales Navigator), Revenue, Employees, Campaign Stats, Notes, Action */
+                /* Outreach Company Tab Columns: Company, Industry, Socials (with Sales Navigator), Revenue, Employees, Campaign Stats, Notes, People notes, Action */
                 <>
                   {/* Company, Industry and Notes share the spare width; the short columns stay at their content size */}
-                  <th className="font-caps-medium-12 w-[18%] min-w-[150px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
-                  <th className="font-caps-medium-12 w-[14%] min-w-[130px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="font-caps-medium-12 w-[15%] min-w-[140px]" style={{ color: 'var(--text-secondary)' }}>Company</th>
+                  <th className="font-caps-medium-12 w-[12%] min-w-[120px]" style={{ color: 'var(--text-secondary)' }}>Industry</th>
                   <th className="font-caps-medium-12 w-[112px] min-w-[112px]" style={{ color: 'var(--text-secondary)' }} title="YouTube, LinkedIn, website, and Sales Navigator (the key decision makers for the company's size)">Socials</th>
                   <th className="font-caps-medium-12 w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Revenue</th>
                   <th className="font-caps-medium-12 w-[92px] min-w-[92px]" style={{ color: 'var(--text-secondary)' }} title="Employees, from the imported data">Employees</th>
                   <th className="font-caps-medium-12 w-[96px] min-w-[96px]" style={{ color: 'var(--text-secondary)' }}>Campaign</th>
-                  <th className="font-caps-medium-12 w-[22%] min-w-[180px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[21%] min-w-[170px]" style={{ color: 'var(--text-secondary)' }}>Notes</th>
+                  <th className="font-caps-medium-12 w-[21%] min-w-[200px]" style={{ color: 'var(--text-secondary)' }} title="The people the notes name, with a Find email button for each">People notes</th>
                   <th className="font-caps-medium-12 text-right w-[104px] min-w-[104px]" style={{ color: 'var(--text-secondary)' }}>Action</th>
                 </>
               ) : (
@@ -704,7 +706,7 @@ export default function PipelineTable({
             {paginatedGuests.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isYtSorting ? 9 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 10 : 15}
+                  colSpan={isYtSorting ? 10 : isEditorView ? (subTab === 'company' ? 9 : 7) : isActiveClients ? (subTab === 'company' ? 11 : 7) : subTab === 'company' ? 11 : 15}
                   className="p-8 text-center"
                   style={{ color: 'var(--text-muted)' }}
                 >

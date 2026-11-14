@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SFIcon, sfNoteText, sfXmark, type IconDefinition } from '@/components/icons';
+import { splitPeopleLines, joinPeopleLines } from '@/lib/peopleNotes';
 
 interface LeadNotesModalProps {
   isOpen: boolean;
@@ -15,6 +16,8 @@ interface LeadNotesModalProps {
   fieldLabel?: string;
   placeholder?: string;
   icon?: IconDefinition;
+  /** Set aside the PEOPLE / HOST / CHANNEL TYPE lines (they show in People notes) and put them back on save. */
+  hidePeopleLines?: boolean;
   onClose: () => void;
   onSave?: (notes: string) => Promise<void>;
 }
@@ -30,17 +33,21 @@ export default function LeadNotesModal({
   fieldLabel = 'Prospect Notes & Talking Points',
   placeholder = 'Enter reference timestamps, talking points, hook ideas, custom outreach angles, or follow-up notes...',
   icon,
+  hidePeopleLines = false,
   onClose,
   onSave,
 }: LeadNotesModalProps) {
-  const [notes, setNotes] = useState(initialNotes);
+  const split = (raw: string) => (hidePeopleLines ? splitPeopleLines(raw) : { visible: raw, hidden: '' });
+  const [notes, setNotes] = useState(() => split(initialNotes).visible);
+  const [hiddenLines, setHiddenLines] = useState(() => split(initialNotes).hidden);
   const [loading, setLoading] = useState(false);
 
   // Sync state if initialNotes changes while open without cascading renders
   const [prevInitialNotes, setPrevInitialNotes] = useState(initialNotes);
   if (initialNotes !== prevInitialNotes) {
     setPrevInitialNotes(initialNotes);
-    setNotes(initialNotes || '');
+    setNotes(split(initialNotes || '').visible);
+    setHiddenLines(split(initialNotes || '').hidden);
   }
 
   if (!isOpen) return null;
@@ -51,7 +58,7 @@ export default function LeadNotesModal({
     if (readOnly || !onSave) return;
     setLoading(true);
     try {
-      await onSave(notes);
+      await onSave(hidePeopleLines ? joinPeopleLines(hiddenLines, notes) : notes);
       onClose();
     } finally {
       setLoading(false);
@@ -130,6 +137,11 @@ export default function LeadNotesModal({
                   color: 'var(--text-primary)',
                 }}
               />
+            )}
+            {hidePeopleLines && hiddenLines && (
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                The people lines (PEOPLE, HOST, CHANNEL TYPE) are kept out of this view; they show in People notes and stay saved.
+              </p>
             )}
             {readOnly && (
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">

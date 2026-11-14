@@ -8,7 +8,9 @@ import {
   sanitizeUrlValue,
 } from '@/lib/constants';
 import { sanitizeNotesDisplay } from '@/lib/metadataSerializer';
-import { detectChannelHost, type ChannelHost } from '@/lib/channelHost';
+import type { ChannelHost } from '@/lib/channelHost';
+import { parsePeople, notesWithoutPeople, personAsHost } from '@/lib/peopleNotes';
+import PeopleNotesCell from '@/components/pipeline/PeopleNotesCell';
 import { summarizeNotes } from '@/lib/notesSummary';
 import { salesNavigatorLink } from '@/lib/salesNavigator';
 import {
@@ -19,7 +21,6 @@ import {
   sfTrash,
   sfPlus,
   sfPerson2,
-  sfEnvelope,
   sfPersonCropCircle,
   sfArrowClockwise,
   sfExclamationmarkMagnifyingglass,
@@ -103,6 +104,13 @@ function CompanyTableRowComponent({
 
   // Key decision makers for the company's size (see lib/salesNavigator)
   const salesNav = salesNavigatorLink(companyName, employees);
+
+  // Notes show the channel research; the people they name go to People notes
+  const displayNotes = sanitizeNotesDisplay(notes);
+  const notePeople = parsePeople(displayNotes, companyName);
+  const notesOnly = notesWithoutPeople(displayNotes, notePeople);
+  const summary = summarizeNotes(notesWithoutPeople(displayNotes, notePeople, true));
+  const lineText = summary.line || notesOnly.replace(/\s+/g, ' ').trim();
   const salesNavUrl = salesNav.url;
   const ytUrl = getSafeUrl(youtube);
   const liUrl = getSafeUrl(linkedin);
@@ -324,85 +332,50 @@ function CompanyTableRowComponent({
         </div>
       </td>
 
-      {/* 7. Notes: one compact line. Founder / C-level host pill, the line worth scanning, View. */}
-      <td className="py-2 px-1 sm:px-2 min-w-[180px]">
-        {(() => {
-          const displayNotes = sanitizeNotesDisplay(notes);
-          // The YT sorting review found a founder or C-level executive hosting the channel.
-          const host = detectChannelHost(displayNotes, companyName);
-          const hostLabel = host
-            ? `${host.kind === 'founder' ? 'Founder-led' : 'C-level led'}${host.confidence === 'likely' ? ' (likely, not confirmed)' : ''}` +
-              `${host.name ? `: ${host.name}${host.title ? `, ${host.title}` : ''}` : host.title ? `: ${host.title}` : ''}. ` +
-              `In Find People, search: ${host.searchTitles.join(', ')}.`
-            : '';
-          const summary = summarizeNotes(displayNotes);
-          const pillText = host
-            ? `${host.kind === 'founder' ? 'Founder' : 'C-level'}${host.confidence === 'likely' ? ' · likely' : ''}`
-            : '';
-          const lineText = summary.line || summary.type || displayNotes;
-          return (
-            <div
-              onClick={() => onEditNotes(primaryLead)}
-              className="flex items-center gap-1.5 w-full p-1 rounded-[var(--radius-sm)] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
-              title={displayNotes ? displayNotes : 'Click to add notes'}
+      {/* 7. Notes: the channel research only; who is behind the channel lives in People notes */}
+      <td className="py-2 px-1 sm:px-2 w-[21%] min-w-[170px]">
+        <div
+          onClick={() => onEditNotes(primaryLead)}
+          className="flex items-center gap-2 w-full min-h-[58px] pl-3 pr-2 py-1 rounded-[10px] border cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+          style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
+          title={notesOnly || 'Click to add notes'}
+        >
+          <span
+            className={`flex-1 min-w-0 text-[12px] leading-[1.4] line-clamp-2 break-words ${displayNotes ? '' : 'italic'}`}
+            style={{ color: displayNotes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+          >
+            {displayNotes ? lineText : 'No notes added'}
+          </span>
+          {displayNotes ? (
+            <span
+              className="flex-none h-6 px-2.5 inline-flex items-center text-[11px] font-semibold rounded-[6px]"
+              style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
             >
-              {host && (
-                <span
-                  role="img"
-                  aria-label={hostLabel}
-                  title={hostLabel}
-                  className="flex-none inline-flex items-center gap-1 h-5 px-1.5 ml-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
-                  style={
-                    host.confidence === 'confirmed'
-                      ? { backgroundColor: 'rgba(22, 163, 74, 0.12)', color: '#15803d' }
-                      : { border: '1px solid rgba(22, 163, 74, 0.45)', color: '#15803d' }
-                  }
-                >
-                  <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: 'currentColor' }} />
-                  {pillText}
-                </span>
-              )}
-              {/* w-0 + flex-1: the text fills the free space but never widens the table */}
-              <span
-                className={`w-0 flex-1 truncate text-[11px] ${host ? '' : 'pl-1.5'} ${displayNotes ? '' : 'italic'}`}
-                style={{ color: displayNotes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
-              >
-                {displayNotes ? lineText : 'No notes added'}
-              </span>
-              {host && onFindHostEmail && canManageLeads && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onFindHostEmail(primaryLead, host);
-                  }}
-                  className="flex-none h-5 w-5 inline-flex items-center justify-center rounded-[var(--radius-xs)] text-[#16a34a] hover:bg-[rgba(22,163,74,0.12)] transition-colors cursor-pointer"
-                  title={`Find ${host.name ? `${host.name}'s` : "the host's"} email`}
-                  aria-label={`Find ${host.name ? `${host.name}'s` : "the host's"} email for ${companyName}`}
-                >
-                  <SFIcon icon={sfEnvelope} className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {displayNotes ? (
-                <span
-                  className="flex-none h-5 px-2 inline-flex items-center text-[10.5px] font-bold rounded-[var(--radius-xs)]"
-                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-button-text)' }}
-                >
-                  View
-                </span>
-              ) : (
-                <span
-                  className="flex-none h-5 px-2 inline-flex items-center gap-1 text-[10.5px] font-semibold rounded-[var(--radius-xs)] border"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                >
-                  <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
-                  Add
-                </span>
-              )}
-            </div>
-          );
-        })()}
+              View
+            </span>
+          ) : (
+            <span
+              className="flex-none h-6 px-2.5 inline-flex items-center gap-1 text-[11px] font-semibold rounded-[6px] border"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            >
+              <SFIcon icon={sfPlus} className="w-2.5 h-2.5" />
+              Add
+            </span>
+          )}
+        </div>
+      </td>
+
+      {/* People notes: the people the notes name, with a Find email button for each */}
+      <td className="py-2 px-1 sm:px-2 w-[21%] min-w-[200px]">
+        <PeopleNotesCell
+          people={notePeople}
+          hasNotes={Boolean(displayNotes)}
+          onFindEmail={
+            onFindHostEmail && canManageLeads
+              ? (person) => onFindHostEmail(primaryLead, personAsHost(person))
+              : undefined
+          }
+        />
       </td>
 
       {/* 8. Action: People (with count), Edit, Delete as equal 26px buttons */}
