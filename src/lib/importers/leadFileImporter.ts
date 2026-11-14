@@ -166,6 +166,8 @@ export async function parseLeadFile(
   const headerRow = hasHeader ? firstRow.map((c) => String(c).toLowerCase().trim()) : [];
   const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
 
+  const COMPANY_EXACT = ['company', 'company_name', 'company name', 'organization', 'brand'];
+
   // Header mapping heuristics
   const colMap = {
     // Distinguish individual person name from company_name
@@ -180,18 +182,15 @@ export async function parseLeadFile(
         h === 'first name' ||
         h === 'lead_name'
     ),
-    company: headerRow.findIndex(
-      (h) =>
-        h === 'company' ||
-        h === 'company_name' ||
-        h === 'company name' ||
-        h === 'organization' ||
-        h === 'brand' ||
-        h.includes('company') ||
-        h.includes('channel') ||
-        h.includes('brand') ||
-        h.includes('podcast')
-    ),
+    // Exact company-name headers first; the loose match never takes "Company Domain", "Channel Country",
+    // "company_industry"... (other fields) for the company's name.
+    company: headerRow.findIndex((h) => COMPANY_EXACT.includes(h)) !== -1
+      ? headerRow.findIndex((h) => COMPANY_EXACT.includes(h))
+      : headerRow.findIndex(
+          (h) =>
+            (h.includes('company') || h.includes('channel') || h.includes('brand') || h.includes('podcast')) &&
+            !/(domain|website|linkedin|industry|size|location|revenue|employee|country|growth|followers|description|funding|investor|competitor|founded|categor|type)/.test(h)
+        ),
     company_name_exact: headerRow.findIndex(
       (h) => h === 'company_name' || h === 'company name' || h === 'company'
     ),
@@ -300,6 +299,21 @@ export async function parseLeadFile(
     mail_body: headerRow.findIndex((h) => h === 'mail body' || h === 'mail_body' || h.includes('mail body') || h.includes('email body') || h === 'body'),
   };
 
+  // Website columns in order of preference: "Website", then "Website (found)", then a domain column.
+  // (The loose match above would also pick a "URL" column, e.g. a Google Maps link.)
+  const websiteCols = ['company_website', 'website', 'website_url', 'website (found)', 'company_domain', 'domain']
+    .map((n) => headerRow.indexOf(n))
+    .filter((i) => i !== -1);
+  const isBlankCell = (v: unknown) => /^[\s\-–—.]*$/.test(String(v ?? ''));
+  const isGoogleHost = (v: unknown) => /(^|\/\/|\.)(google|goo)\.[a-z.]+(\/|$)/i.test(String(v ?? '').trim());
+  const pickWebsite = (r: (string | number)[]): string => {
+    for (const i of websiteCols) {
+      const v = r[i];
+      if (!isBlankCell(v) && !isGoogleHost(v)) return String(v);
+    }
+    return websiteCols.length === 0 && colMap.website !== -1 ? String(r[colMap.website] ?? '') : '';
+  };
+
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const isLikelyEmail = (val: string) => emailRegex.test(val);
   const isLikelyLinkedIn = (val: string) => val.toLowerCase().includes('linkedin.com/') || val.toLowerCase().includes('linkedin.com/in/');
@@ -346,7 +360,7 @@ export async function parseLeadFile(
     let company = (colMap.company !== -1 ? r[colMap.company] : '') || '';
     let email = (colMap.email !== -1 ? r[colMap.email] : '') || '';
     let linkedin = (colMap.linkedin !== -1 ? r[colMap.linkedin] : '') || '';
-    let website = (colMap.website !== -1 ? r[colMap.website] : '') || '';
+    let website = pickWebsite(r);
     let youtube = (colMap.youtube !== -1 ? r[colMap.youtube] : '') || '';
     let role = (colMap.role !== -1 ? r[colMap.role] : '') || '';
     let episode = (colMap.episode !== -1 ? r[colMap.episode] : '') || '';

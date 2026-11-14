@@ -17,8 +17,8 @@ const NAMES = {
   verdict: ['verdict', 'yt_verdict', 'classification_verdict', 'channel_verdict'],
   channelId: ['channel_id', 'yt_channel_id', 'youtube_channel_id'],
   score: ['score', 'podcast_score', 'yt_score', 'classification_score'],
-  reasons: ['reasons', 'reason', 'classification_reasons', 'yt_reasons', 'why'],
-  medianMinutes: ['median_minutes', 'median_length_min', 'median_video_length_min', 'median_duration_minutes', 'median_length_minutes', 'median_min', 'median_length'],
+  reasons: ['reasons', 'reason', 'classification_reasons', 'yt_reasons', 'why_this_tier', 'why', 'logic'],
+  medianMinutes: ['median_minutes', 'median_length_min', 'median_video_length_min', 'median_duration_minutes', 'median_length_minutes', 'median_min', 'median_length', 'typical_length_min', 'typical_length', 'typical_length_minutes'],
   pct20MinPlus: ['pct_20min_plus', 'pct20minplus', 'pct_long', 'pct_long_videos', 'share_long'],
   pct40MinPlus: ['pct_40min_plus', 'pct40minplus', 'pct_very_long'],
   uploadRhythm: ['upload_rhythm', 'cadence', 'upload_cadence', 'rhythm', 'upload_frequency'],
@@ -26,10 +26,11 @@ const NAMES = {
   uploadsLast30d: ['uploads_last_30d', 'uploads_last_30_days', 'uploads_30d', 'uploads_in_last_30_days'],
   subscribers: ['subscribers', 'subscriber_count', 'subs', 'sub_count', 'subs_count', 'yt_subscribers', 'channel_subscribers'],
   videoCount: ['video_count', 'total_videos', 'videos', 'yt_videos', 'total_video_count', 'videos_count'],
-  longVideoCount: ['long_video_count', 'long_videos', 'long_count', 'longs', 'long_form_videos'],
-  shortVideoCount: ['short_video_count', 'short_videos', 'shorts', 'short_count', 'shorts_count'],
+  longVideoCount: ['long_video_count', 'long_videos', 'long_count', 'longs', 'long_form_videos', 'long_form_video_count'],
+  shortVideoCount: ['short_video_count', 'short_videos', 'shorts', 'short_count', 'shorts_count', 'short_form_videos', 'short_form_video_count'],
   country: ['yt_country', 'channel_country'],
-  sampleTitles: ['sample_titles', 'recent_titles', 'sample_video_titles', 'latest_titles'],
+  sampleTitles: ['sample_titles', 'recent_titles', 'sample_video_titles', 'latest_titles', 'latest_video_title'],
+  lastUpload: ['last_upload', 'latest_video', 'last_video_date', 'last_upload_date'],
   classifiedAt: ['classified_at', 'classification_date', 'last_classified', 'classified_on'],
 } as const;
 
@@ -68,6 +69,29 @@ export function parseCount(value: unknown): number | undefined {
   if (!m) return undefined;
   const n = parseFloat(m[1]) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined;
+}
+
+/**
+ * Days since a "last upload" cell: "3 days ago", "2 weeks ago", "yesterday", a plain number of days,
+ * an Excel date serial, or a date. Undefined when it can't be read.
+ */
+export function daysSince(value: unknown, now = Date.now()): number | undefined {
+  const t = String(value ?? '').trim().toLowerCase();
+  if (!t || /^(n\/a|none|null|-|—)$/.test(t)) return undefined;
+  if (/^(today|just now|now)/.test(t)) return 0;
+  if (/^yesterday/.test(t)) return 1;
+  const ago = t.match(/(\d+)\s*(second|minute|hour|day|week|month|year)s?\s*ago/);
+  if (ago) {
+    const n = Number(ago[1]);
+    return { second: 0, minute: 0, hour: 0, day: n, week: n * 7, month: n * 30, year: n * 365 }[ago[2] as 'day'];
+  }
+  if (/^\d+(\.\d+)?$/.test(t)) {
+    const n = Number(t);
+    if (n > 20000) return Math.max(0, Math.floor((now - (Date.UTC(1899, 11, 30) + n * 864e5)) / 864e5)); // Excel date
+    return Math.max(0, Math.round(n));
+  }
+  const d = Date.parse(String(value));
+  return Number.isNaN(d) ? undefined : Math.max(0, Math.floor((now - d) / 864e5));
 }
 
 export function readYtClassification(
@@ -113,7 +137,7 @@ export function readYtClassification(
     pct20MinPlus: fraction(num(NAMES.pct20MinPlus)),
     pct40MinPlus: fraction(num(NAMES.pct40MinPlus)),
     uploadRhythm: text(NAMES.uploadRhythm) || 'unknown',
-    daysSinceLastUpload: num(NAMES.daysSinceLastUpload) ?? 0,
+    daysSinceLastUpload: num(NAMES.daysSinceLastUpload) ?? daysSince(text(NAMES.lastUpload)) ?? 0,
     uploadsLast30d: num(NAMES.uploadsLast30d) ?? 0,
     // Left unset when the sheet has no subscriber column, so the table shows "—" (or its other fallback) rather than 0
     subscribers: subscribers as number,
