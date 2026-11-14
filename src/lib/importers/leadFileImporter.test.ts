@@ -58,3 +58,35 @@ Sarah Connor,Cyberdyne,sarah@cyberdyne.com,Director,Sub 1 Intro,Sub 2 Follow,Sub
     expect(lead.raw_data?.['Email 5']).toBe('Body 5');
   });
 });
+
+describe('Sorting library import: classification columns', () => {
+  const csv = `company_name,youtube,Tier,Verdict,Subscribers,Total Videos,Long Videos,Shorts,Upload Rhythm,Days Since Last Upload,Uploads Last 30d,Median Minutes,Sample Titles
+Alpha Show,https://youtube.com/@alpha,Tier A Podcast,podcast,"12,300",240,18,2,weekly,3,4,48.5,Ep 1 || Ep 2
+Beta Co,https://youtube.com/@beta,C,,1.2K,35,1,30,sporadic,90,0,6,
+Gamma,https://youtube.com/@gamma,,,,,,,,,,,`;
+
+  it('captures the tier, counts and rhythm from the sheet', async () => {
+    const result = await parseLeadFile(new File([csv], 'sorted.csv', { type: 'text/csv' }), 'yt_sorting');
+    expect(result.leads).toHaveLength(3);
+    const alpha = result.leads[0].yt_classification!;
+    expect(alpha).toMatchObject({
+      tier: 'A', verdict: 'podcast', subscribers: 12300, videoCount: 240, longVideoCount: 18, shortVideoCount: 2,
+      uploadRhythm: 'weekly', daysSinceLastUpload: 3, uploadsLast30d: 4, medianMinutes: 48.5, sampleTitles: 'Ep 1 || Ep 2',
+    });
+    const beta = result.leads[1].yt_classification!;
+    expect(beta).toMatchObject({ tier: 'C', verdict: 'other', subscribers: 1200, longVideoCount: 1, shortVideoCount: 30 });
+  });
+
+  it('leaves a row unclassified when the sheet has nothing for it, and keeps every column in raw_data', async () => {
+    const result = await parseLeadFile(new File([csv], 'sorted.csv', { type: 'text/csv' }), 'yt_sorting');
+    expect(result.leads[2].yt_classification).toBeUndefined();
+    expect(result.leads[0].raw_data?.Tier).toBe('Tier A Podcast');
+    expect(result.leads[0].raw_data?.Subscribers).toBe('12,300');
+  });
+
+  it('works without any classification columns', async () => {
+    const plain = 'company_name,youtube\nDelta,https://youtube.com/@delta';
+    const result = await parseLeadFile(new File([plain], 'plain.csv', { type: 'text/csv' }), 'yt_sorting');
+    expect(result.leads[0].yt_classification).toBeUndefined();
+  });
+});

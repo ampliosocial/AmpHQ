@@ -370,6 +370,7 @@ function CompanyTableRowComponent({
         <PeopleNotesCell
           people={notePeople}
           hasNotes={Boolean(displayNotes)}
+          companyName={companyName}
           onFindEmail={
             onFindHostEmail && canManageLeads
               ? (person) => onFindHostEmail(primaryLead, personAsHost(person))

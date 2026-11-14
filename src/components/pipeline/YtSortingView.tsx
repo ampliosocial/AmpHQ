@@ -18,8 +18,6 @@ const SetDetailsModal = dynamic(() => import('@/components/pipeline/SetDetailsMo
 const LeadNotesModal = dynamic(() => import('@/components/pipeline/LeadNotesModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/common/ConfirmModal'), { ssr: false });
 const DuplicateConfirmModal = dynamic(() => import('@/components/pipeline/DuplicateConfirmModal'), { ssr: false });
-const ClassifyProgressModal = dynamic(() => import('@/components/pipeline/ClassifyProgressModal'), { ssr: false });
-import type { ClassifyProgressItem } from '@/components/pipeline/ClassifyProgressModal';
 
 interface YtSortingViewProps {
   initialGuests: Guest[];
@@ -43,7 +41,6 @@ export default function YtSortingView({
   const router = useRouter();
   const {
     guests,
-    setGuests,
     sets,
     selectedSetId,
     handleSelectSet,
@@ -115,24 +112,17 @@ export default function YtSortingView({
 
   // Auto-open new set modal if navigated from Sidebar "New Set" button
   React.useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('action') !== 'new-set') return;
+    const timer = setTimeout(() => {
+      setIsCreateSetModalOpen(true);
       const params = new URLSearchParams(window.location.search);
-      if (params.get('action') === 'new-set') {
-        setIsCreateSetModalOpen(true);
-        params.delete('action');
-        const remainingQuery = params.toString() ? `?${params.toString()}` : '';
-        window.history.replaceState({}, '', `${window.location.pathname}${remainingQuery}`);
-      }
-    }
+      params.delete('action');
+      const remainingQuery = params.toString() ? `?${params.toString()}` : '';
+      window.history.replaceState({}, '', `${window.location.pathname}${remainingQuery}`);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
-
-  // AI Classification Progress Modal State
-  const [isClassifyModalOpen, setIsClassifyModalOpen] = useState(false);
-  const [isClassifying, setIsClassifying] = useState(false);
-  const [classifyItems, setClassifyItems] = useState<ClassifyProgressItem[]>([]);
-  const [classifyStats, setClassifyStats] = useState({ tierA: 0, tierB: 0, tierC: 0, failed: 0 });
-  const [classifyCompletedCount, setClassifyCompletedCount] = useState(0);
-  const cancelClassifyRef = React.useRef(false);
 
   const activeSet = useMemo(() => {
     if (selectedSetId === 'all' || selectedSetId === 'unassigned') return null;
@@ -145,169 +135,6 @@ export default function YtSortingView({
     if (!activeSet) return 'Selected Set';
     return activeSet.set_name || `Set #${activeSet.set_number}`;
   }, [selectedSetId, activeSet]);
-
-  const handleClassifyChannels = async () => {
-    // Determine target lead scope based on priority rules:
-    // Rule 1 (Feature 2 - highest priority): If rows are selected, classify only selected rows.
-    // Rule 2 (Feature 3): If on a specific filter tab (Tier A, Tier B, Tier C, Unclassified), classify only that filtered set.
-    // Rule 3 (Feature 1): If on Masterlist ('all'), classify ONLY unclassified rows.
-    let targetGuests: Guest[] = [];
-
-    if (selectedIds.length > 0) {
-      // Feature 2: Only classify selected rows
-      targetGuests = guests.filter((g) => selectedIds.includes(g.id));
-    } else {
-      // Base set scope (current active set)
-      const setScoped =
-        selectedSetId === 'all'
-          ? guests
-          : selectedSetId === 'unassigned'
-            ? guests.filter((g) => !g.set_id)
-            : guests.filter((g) => g.set_id === selectedSetId);
-
-      if (tierFilter === 'all') {
-        // Feature 1: Masterlist view -> only classify unclassified rows
-        targetGuests = setScoped.filter((g) => !g.yt_classification?.tier);
-      } else if (tierFilter === 'unclassified') {
-        // Feature 3: Unclassified tab -> only unclassified rows
-        targetGuests = setScoped.filter((g) => !g.yt_classification?.tier);
-      } else {
-        // Feature 3: Filtered tab (Tier A, B, C) -> only rows matching that tier
-        targetGuests = setScoped.filter((g) => g.yt_classification?.tier === tierFilter);
-      }
-    }
-
-    const eligible = targetGuests.filter((g) => g.youtube && g.youtube.trim().length > 0);
-
-    if (eligible.length === 0) {
-      if (selectedIds.length === 0 && tierFilter === 'all') {
-        showAlert('All Channels Classified', 'All YouTube channels in this list are already classified. To reclassify specific rows, select them with checkboxes.');
-      } else {
-        showAlert('No YouTube Channels', 'No matching YouTube channels found in the active view/selection to classify.');
-      }
-      return;
-    }
-
-    // Initialize progressive items for modal tracking
-    const initialItems: ClassifyProgressItem[] = eligible.map((g) => ({
-      guestId: g.id,
-      company: g.company || 'Unnamed Channel',
-      youtubeUrl: g.youtube || '',
-      status: 'pending',
-    }));
-
-    setClassifyItems(initialItems);
-    setClassifyStats({ tierA: 0, tierB: 0, tierC: 0, failed: 0 });
-    setClassifyCompletedCount(0);
-    setIsClassifying(true);
-    setIsClassifyModalOpen(true);
-    cancelClassifyRef.current = false;
-
-    const { classifySingleChannelAction } = await import('@/actions/ytClassifier');
-
-    let runningTierA = 0;
-    let runningTierB = 0;
-    let runningTierC = 0;
-    let runningFailed = 0;
-    let completed = 0;
-
-    for (const item of eligible) {
-      if (cancelClassifyRef.current) {
-        break;
-      }
-
-      // Mark current item as processing
-      setClassifyItems((prev) =>
-        prev.map((it) =>
-          it.guestId === item.id
-            ? { ...it, status: 'processing', stepDetail: 'Fetching channel details & video signals...' }
-            : it
-        )
-      );
-
-      try {
-        const res = await classifySingleChannelAction(item.id, item.youtube || '', false);
-
-        if (res.success && res.data) {
-          const classification = res.data;
-          if (classification.tier === 'A') runningTierA++;
-          else if (classification.tier === 'B') runningTierB++;
-          else if (classification.tier === 'C') runningTierC++;
-          else runningFailed++;
-
-          // Update local table row state immediately: only yt_classification, preserve potential and notes
-          setGuests((prev) =>
-            prev.map((g) =>
-              g.id === item.id
-                ? {
-                    ...g,
-                    yt_classification: classification,
-                  }
-                : g
-            )
-          );
-
-          setClassifyItems((prev) =>
-            prev.map((it) =>
-              it.guestId === item.id
-                ? {
-                    ...it,
-                    status: 'success',
-                    tier: classification.tier || 'Other',
-                    verdict: classification.verdict,
-                  }
-                : it
-            )
-          );
-        } else {
-          runningFailed++;
-          setClassifyItems((prev) =>
-            prev.map((it) =>
-              it.guestId === item.id
-                ? {
-                    ...it,
-                    status: 'error',
-                    error: res.error || 'Failed to classify',
-                  }
-                : it
-            )
-          );
-          if (res.fatal) {
-            // Bad key or no quota left: every other channel would fail the same way, so stop here
-            setClassifyStats({ tierA: runningTierA, tierB: runningTierB, tierC: runningTierC, failed: runningFailed });
-            setClassifyCompletedCount(completed + 1);
-            setIsClassifying(false);
-            showAlert('Classification stopped', res.error || 'The YouTube API refused the request.');
-            return;
-          }
-        }
-      } catch (err: unknown) {
-        runningFailed++;
-        setClassifyItems((prev) =>
-          prev.map((it) =>
-            it.guestId === item.id
-              ? {
-                  ...it,
-                  status: 'error',
-                  error: (err as Error)?.message || 'Error occurred',
-                }
-              : it
-          )
-        );
-      }
-
-      completed++;
-      setClassifyCompletedCount(completed);
-      setClassifyStats({
-        tierA: runningTierA,
-        tierB: runningTierB,
-        tierC: runningTierC,
-        failed: runningFailed,
-      });
-    }
-
-    setIsClassifying(false);
-  };
 
   const handleOpenMoveToLeads = () => {
     // If rows are selected, copy those selected rows. Otherwise, copy all rows matching the current view/tab.
@@ -420,21 +247,6 @@ export default function YtSortingView({
         </div>
       )}
 
-      {/* AI Classification Live Progress Modal */}
-      <ClassifyProgressModal
-        isOpen={isClassifyModalOpen}
-        total={classifyItems.length}
-        completed={classifyCompletedCount}
-        items={classifyItems}
-        stats={classifyStats}
-        isProcessing={isClassifying}
-        onCancel={() => {
-          cancelClassifyRef.current = true;
-          setIsClassifying(false);
-        }}
-        onClose={() => setIsClassifyModalOpen(false)}
-      />
-
       {/* Action Toolbar */}
       <PipelineToolbar
         selectedIds={selectedIds}
@@ -453,7 +265,6 @@ export default function YtSortingView({
         onExportExcel={() => handleExportExcel(activeSetName)}
         onExportCSV={() => handleExportCSV(activeSetName)}
         onAddSingleLead={() => setIsAddModalOpen(true)}
-        onClassifyChannels={canManageLeads ? handleClassifyChannels : undefined}
         onBulkImportFile={(e) => {
           const file = e.target.files?.[0];
           if (file) {

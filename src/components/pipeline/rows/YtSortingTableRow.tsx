@@ -306,7 +306,7 @@ function YtSortingTableRowComponent({
 
       {/* People notes: the people the notes name (names and designations; Find email is on the lead set) */}
       <td className="py-1.5 px-1 sm:px-2 w-[210px] min-w-[190px]">
-        <PeopleNotesCell people={notePeople} hasNotes={Boolean(sanitizeNotesDisplay(guest.notes))} />
+        <PeopleNotesCell people={notePeople} hasNotes={Boolean(sanitizeNotesDisplay(guest.notes))} companyName={guest.company || guest.name} />
       </td>
 
       {/* Actions (Edit button + Delete button) */}

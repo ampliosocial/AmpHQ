@@ -37,7 +37,6 @@ interface PipelineToolbarProps {
   onExportCSV: () => void;
   onAddSingleLead: () => void;
   onBulkImportFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onClassifyChannels?: () => void;
 }
 
 export default function PipelineToolbar({
@@ -46,7 +45,6 @@ export default function PipelineToolbar({
   selectedSetId,
   canManageLeads,
   canDeleteSet = true,
-  isYtSorting = false,
   showSets = true,
   showBulkImport = true,
   showAddLead = true,
@@ -60,7 +58,6 @@ export default function PipelineToolbar({
   onExportCSV,
   onAddSingleLead,
   onBulkImportFile,
-  onClassifyChannels,
 }: PipelineToolbarProps) {
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
   const [isAddLeadDropdownOpen, setIsAddLeadDropdownOpen] = useState(false);
@@ -209,22 +206,6 @@ export default function PipelineToolbar({
               >
                 <SFIcon icon={sfTrash} className="w-3.5 h-3.5 text-rose-500" />
                 <span className="hidden sm:inline">Delete Set</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* AI Channel Classifier & New Set Actions (YT Sorting mode only) */}
-        {isYtSorting && (
-          <div className="flex items-center gap-1.5">
-            {onClassifyChannels && (
-              <button
-                type="button"
-                onClick={onClassifyChannels}
-                className="huly-btn size-sm amp-tone tone-violet flex items-center gap-1.5 px-3 rounded-[var(--small-BorderRadius)] font-medium-12 cursor-pointer transition-all"
-                title={selectedIds.length > 0 ? `Classify ${selectedIds.length} selected channels with YouTube API` : 'Classify channels in active view / set'}
-              >
-                <span>{selectedIds.length > 0 ? `Classify (${selectedIds.length})` : 'Classify'}</span>
               </button>
             )}
           </div>

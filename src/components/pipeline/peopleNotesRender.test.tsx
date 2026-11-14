@@ -58,14 +58,23 @@ describe('PeopleNotesCell', () => {
     expect(html).toContain('rgba(22, 163, 74, 0.07)'); // light green
   });
 
-  it('shows two people and a +N chip when there are more', () => {
+  it('shows two people and a View button when there are more', () => {
     const html = renderToStaticMarkup(
       <PeopleNotesCell people={parsePeople('PEOPLE: A One – Founder; B Two – Co-founder; C Three – CMO; D Four – COO')} hasNotes onFindEmail={() => {}} />
     );
     expect(html).toContain('A One');
     expect(html).toContain('B Two');
     expect(html).not.toContain('C Three');
-    expect(html).toContain('+2');
+    expect(html).toContain('>View<');
+    expect(html).toContain('Show all 4 people');
+  });
+
+  it('keeps the box a fixed width: long text is cut, not stretched', () => {
+    const html = renderToStaticMarkup(
+      <PeopleNotesCell people={parsePeople('PEOPLE: Michael D. Morrison – Business Coach and Host of Small Business Pivots (lead listed as BOSS Business Ownership Simplified)')} hasNotes />
+    );
+    expect(html).toContain('w-0 min-w-0 truncate'); // contributes no intrinsic width to the table column
+    expect(html).toContain('title="Michael D. Morrison – Business Coach and Host'); // full text on hover
   });
 
   it('says No one found, or a dash without notes, and has no buttons without a handler', () => {

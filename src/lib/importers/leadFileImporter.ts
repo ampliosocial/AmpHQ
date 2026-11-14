@@ -1,5 +1,6 @@
 import { Guest } from '@/types/crm';
 import { isUnavailableText, sanitizeUrlValue } from '@/lib/constants';
+import { readYtClassification } from '@/lib/importers/ytClassificationColumns';
 
 export interface ParsedImportResult {
   leads: Partial<Guest>[];
@@ -408,6 +409,8 @@ export async function parseLeadFile(
         mail_body: String(mail_body).trim(),
         touches: [],
         raw_data: rowRawData,
+        // The sheet's classification columns (from the local bot) arrive with the lead: tier, subscribers, videos...
+        yt_classification: hasHeader ? readYtClassification(originalHeaderRow, r) : undefined,
       });
       return;
     }
