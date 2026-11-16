@@ -727,7 +727,8 @@ export function usePipelineData({
     startTransition(async () => {
       let ok = false;
       try {
-        ok = Boolean((await updateGuestAction(guestId, patchPayload))?.success);
+        // skipRevalidate: this screen already shows the change; re-reading every lead after each save is what used up the database egress
+        ok = Boolean((await updateGuestAction(guestId, patchPayload, { skipRevalidate: true }))?.success);
       } catch {
         ok = false;
       }
@@ -846,7 +847,7 @@ export function usePipelineData({
 
       startTransition(async () => {
         try {
-          await updateGuestAction(guestId, cleanedCompanyLead);
+          await updateGuestAction(guestId, cleanedCompanyLead, { skipRevalidate: true });
         } catch {
           setGuests((prev) => prev.map((g) => (g.id === guestId ? targetGuest : g)));
           showToast("POC not removed. Couldn't reach the server. Check your connection and try again.", 'danger');

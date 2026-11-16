@@ -21,7 +21,7 @@ const TEAM_DOT: Record<TeamNotificationItem['kind'], string> = {
   access_given: '#6b7280',
 };
 const SEEN_KEY = 'amphq:activity-seen-at';
-const POLL_MS = 45000;
+const POLL_MS = 120000;
 
 const WHAT: Record<PortalActivityItem['event'], { verb: string; dot: string }> = {
   sign_in: { verb: 'signed in to the portal', dot: '#3f6875' },
