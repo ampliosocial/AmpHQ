@@ -8,7 +8,8 @@ import React, { useEffect, useRef } from 'react';
  * It only redraws when the pointer moves (and eases back once), so it costs
  * nothing while idle. Falls back to a static field for reduced motion.
  */
-export default function DotField() {
+/** `rgb`: the dot colour as "r, g, b" (Feelz blue on the light sign-in page). */
+export default function DotField({ rgb = "36, 103, 184" }: { rgb?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function DotField() {
             r += k * k * 2.2;
             a += k * 0.35;
           }
-          ctx.fillStyle = `rgba(255, 250, 245, ${Math.min(a, 0.7)})`;
+          ctx.fillStyle = `rgba(${rgb}, ${Math.min(a, 0.7)})`;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
@@ -104,7 +105,7 @@ export default function DotField() {
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
-  }, []);
+  }, [rgb]);
 
   return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden />;
 }

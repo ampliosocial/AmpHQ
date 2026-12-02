@@ -1,0 +1,238 @@
+/* ==========================================================================
+   AmpHQ — Feelz Bot theme
+   The palette of Feelz Bot V5 (frontend/src/theme.css): cool grey page, white
+   cards, blue accents and soft tints, Inter. Loaded after theme-amplio.css so it
+   replaces the charcoal-and-cream look; tokens and a few surface rules only.
+   ========================================================================== */
+:root {
+  /* Feelz Bot tokens */
+  --fz-app: #f1f2f4;
+  --fz-subtle: #f6f7f8;
+  --fz-hover: #eceef0;
+  --fz-text: #25272b;
+  --fz-text-2: #5b6068;
+  --fz-muted: #8d939c;
+  --fz-line: #eceef1;
+  --fz-accent: #4a90e2;
+  --fz-blue: #2467b8;
+  --fz-blue-hover: #1c5498;
+  --fz-blue-bg: #eaf3fd;
+  --fz-tint-1: rgba(27, 31, 36, 0.04);
+  --fz-tint-2: rgba(27, 31, 36, 0.06);
+  --fz-tint-3: rgba(27, 31, 36, 0.09);
+
+  --charcoal: #2b2d31;
+  --cream: #ffffff;
+
+  /* Canvas & surfaces */
+  --bg-main: var(--fz-app);
+  --bg-app: var(--fz-app);
+  --bg-surface: #ffffff;
+  --color-card: #ffffff;
+  --bg-container: #ffffff;
+  --bg-subtle: var(--fz-subtle);
+  --bg-surface-hover: var(--fz-hover);
+  --color-navbar-sidebar: var(--fz-app);
+
+  /* Primary = Feelz blue */
+  --color-primary: var(--fz-blue);
+  --btn-primary-bg: var(--fz-blue);
+  --color-card-active: var(--fz-blue);
+  --color-primary-hover: var(--fz-blue-hover);
+  --text-on-primary: #ffffff;
+  --color-button-text: #ffffff;
+  --btn-secondary-bg: var(--fz-tint-2);
+  --btn-secondary-border: transparent;
+  --btn-secondary-text: var(--fz-text);
+  --btn-secondary-hover-bg: var(--fz-tint-3);
+  --color-primary-subtle: var(--fz-blue-bg);
+  --color-primary-light: var(--fz-blue-bg);
+  --color-row-selected: var(--fz-blue-bg);
+  --bg-row-selected: var(--fz-blue-bg);
+
+  /* Text & borders */
+  --text-primary: var(--fz-text);
+  --color-text-main: var(--fz-text);
+  --color-table-title: var(--fz-text);
+  --text-secondary: var(--fz-text-2);
+  --color-text-nav: var(--fz-text-2);
+  --text-muted: var(--fz-muted);
+  --border-subtle: var(--fz-line);
+  --color-border: var(--fz-line);
+  --border-focus: var(--fz-accent);
+
+  --blue-50: var(--fz-blue-bg);
+  --blue-100: #d6e7fb;
+  --blue-300: #93c0f6;
+  --blue-500: var(--fz-accent);
+  --blue-600: var(--fz-blue);
+  --blue-700: var(--fz-blue-hover);
+  --sky-500: var(--fz-accent);
+
+  --shadow-card: 0 1px 2px rgba(27, 31, 36, 0.07), 0 0 0 1px rgba(27, 31, 36, 0.03);
+  --shadow-card-hover: 0 6px 18px -8px rgba(27, 31, 36, 0.2), 0 0 0 1px rgba(27, 31, 36, 0.04);
+  --shadow-sm: 0 1px 2px rgba(27, 31, 36, 0.07), 0 0 0 1px rgba(27, 31, 36, 0.03);
+  --nav-active-bg: #ffffff;
+  --nav-active-text: var(--fz-text);
+}
+
+/* Plain page, no halftone texture (Feelz Bot's canvas is flat) */
+body {
+  background-color: var(--bg-main) !important;
+  background-image: none !important;
+  color: var(--text-primary);
+  font-feature-settings: 'cv11';
+}
+::selection { background: rgba(74, 144, 226, 0.2); }
+
+/* Sidebar: flat, white tile with a blue icon when active */
+aside[style*="--color-navbar-sidebar"] { background-image: none !important; }
+nav a[href="/dashboard"],
+nav a[href="/yt-sorting/sets"],
+nav a[href="/pipeline/sets"],
+nav a[href="/editors"],
+nav a[href="/clients/leads"],
+nav a[href="/clients/users"] {
+  --tile-bg: transparent;
+  --tile-fg: var(--fz-text-2);
+}
+nav a[style*="--nav-active-bg"] {
+  box-shadow: var(--shadow-card);
+}
+nav a[style*="--nav-active-bg"] > div:first-child { background: transparent !important; }
+nav a[style*="--nav-active-bg"] > div:first-child svg { color: var(--fz-blue) !important; }
+
+/* Primary buttons: solid blue */
+button[style*="var(--btn-primary-bg)"],
+button[style*="background-color: var(--color-primary)"],
+a[style*="background-color: var(--color-primary)"] {
+  box-shadow: none;
+}
+
+/* Action tones in Feelz Bot's tints */
+.tone-blue { --tone: #2467b8; }
+.tone-sky { --tone: #4a90e2; }
+.tone-violet { --tone: #6748c7; }
+.tone-indigo { --tone: #4f5bd5; }
+.tone-teal { --tone: #1a7348; }
+.tone-rose { --tone: #b3342c; }
+.amp-tone {
+  background-color: color-mix(in srgb, var(--tone) 9%, #ffffff) !important;
+  border-color: transparent !important;
+}
+
+/* Loader in blues */
+.amp-cube span { border-color: rgba(36, 103, 184, 0.45); background: rgba(234, 243, 253, 0.9); }
+.amp-cube span:nth-child(1) { background: rgba(36, 103, 184, 0.9); border-color: #2467b8; }
+.amp-cube span:nth-child(3) { background: rgba(74, 144, 226, 0.6); border-color: #4a90e2; }
+.amp-cube span:nth-child(5) { background: rgba(147, 192, 246, 0.7); border-color: #93c0f6; }
+.amp-cube-wrap > i { background: rgba(36, 103, 184, 0.18); }
+.amp-skel { background: var(--fz-hover); }
+
+@media (hover: hover) and (pointer: fine) {
+  table tbody tr:hover > td { background-color: #fafbfc; }
+}
+
+/* Windows: white header band with a blue icon tile (no dotted texture) */
+.amp-modal-scrim { background: rgba(27, 31, 36, 0.32) !important; }
+.amp-modal {
+  box-shadow: 0 14px 36px -10px rgba(27, 31, 36, 0.25), 0 2px 8px rgba(27, 31, 36, 0.08), 0 0 0 1px rgba(27, 31, 36, 0.05) !important;
+}
+.amp-modal-head,
+.amp-dialog .amp-dialog-head {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+.amp-modal-head > div:first-child > div:first-child:has(> svg) {
+  background: var(--fz-blue-bg) !important;
+  color: var(--fz-blue) !important;
+}
+
+/* ==========================================================================
+   Dark: Feelz Bot's dark palette
+   ========================================================================== */
+html.dark {
+  --fz-blue: #5a9ded;
+  --fz-blue-hover: #7ab2f2;
+  --fz-blue-bg: #1b2a3e;
+  --bg-main: #101113;
+  --bg-app: #101113;
+  --bg-surface: #18191c;
+  --color-card: #18191c;
+  --bg-container: #18191c;
+  --bg-subtle: #1f2125;
+  --bg-surface-hover: #2a2d32;
+  --color-navbar-sidebar: #101113;
+  --color-primary: #5a9ded;
+  --btn-primary-bg: #5a9ded;
+  --color-card-active: #5a9ded;
+  --color-primary-hover: #7ab2f2;
+  --text-on-primary: #0b1420;
+  --color-button-text: #0b1420;
+  --btn-secondary-bg: rgba(255, 255, 255, 0.07);
+  --btn-secondary-text: #e8e9eb;
+  --btn-secondary-hover-bg: rgba(255, 255, 255, 0.11);
+  --color-primary-subtle: #1b2a3e;
+  --color-primary-light: #1b2a3e;
+  --color-row-selected: #1a2738;
+  --bg-row-selected: #1a2738;
+  --text-primary: #e8e9eb;
+  --color-text-main: #e8e9eb;
+  --color-table-title: #e8e9eb;
+  --text-secondary: #a9aeb6;
+  --color-text-nav: #a9aeb6;
+  --text-muted: #7d838c;
+  --border-subtle: #26282d;
+  --color-border: #26282d;
+  --border-focus: #5a9ded;
+  --nav-active-bg: #222428;
+  --nav-active-text: #e8e9eb;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+html.dark body { background-image: none !important; }
+html.dark nav a[style*="--nav-active-bg"] > div:first-child { background: transparent !important; }
+html.dark nav a[style*="--nav-active-bg"] > div:first-child svg { color: #93c0f6 !important; }
+html.dark .amp-modal-head,
+html.dark .amp-dialog .amp-dialog-head { background-color: #18191c !important; background-image: none !important; }
+html.dark .amp-modal-head > div:first-child > div:first-child:has(> svg) { background: #1b2a3e !important; color: #93c0f6 !important; }
+html.dark aside [style*="background-color: var(--color-primary)"] svg { fill: #0b1420; }
+html.dark .amp-cube span { background: rgba(147, 192, 246, 0.12); border-color: rgba(147, 192, 246, 0.45); }
+html.dark .amp-cube span:nth-child(1) { background: rgba(147, 192, 246, 0.85); border-color: #93c0f6; }
+@media (hover: hover) and (pointer: fine) {
+  html.dark table tbody tr:hover > td { background-color: #1d1f23; }
+}
+
+/* ==========================================================================
+   Sign-in page and loader: white and blue (Feelz Bot)
+   ========================================================================== */
+.amp-login-input {
+  background: #f6f7f8;
+  color: #25272b;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+.amp-login-input::placeholder { color: #8d939c; }
+.amp-login-input:focus,
+.amp-login-input:focus-visible {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #4a90e2, 0 0 0 3px rgba(74, 144, 226, 0.15);
+}
+.amp-login-input:-webkit-autofill,
+.amp-login-input:-webkit-autofill:hover,
+.amp-login-input:-webkit-autofill:focus,
+.amp-login-input:autofill {
+  -webkit-text-fill-color: #25272b !important;
+  -webkit-box-shadow: 0 0 0 1000px #eaf3fd inset !important;
+  caret-color: #25272b;
+}
+.amp-login-btn { background: #2467b8; }
+.amp-login-btn:focus-visible { outline: 2px solid rgba(36, 103, 184, 0.45); }
+@media (hover: hover) and (pointer: fine) {
+  .amp-login-btn:hover:not(:disabled) { background: #1c5498; }
+}
+.amp-wordmark {
+  font-family: var(--font-family);
+  background: linear-gradient(180deg, rgba(36, 103, 184, 0.10) 0%, rgba(36, 103, 184, 0.03) 55%, rgba(36, 103, 184, 0) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}

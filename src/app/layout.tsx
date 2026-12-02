@@ -8,6 +8,7 @@ const inter = Inter({ subsets: ['latin'], style: ['normal', 'italic'], display: 
 import { APP_CONFIG } from '@/lib/constants';
 import './globals.css';
 import './theme-amplio.css';
+import './theme-feelz.css';
 
 export const metadata: Metadata = {
   title: {

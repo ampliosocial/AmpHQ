@@ -4,6 +4,7 @@ import React from 'react';
 import type { IconDefinition } from '@bradleyhodges/sfsymbols-types';
 import { cn } from '@/lib/utils';
 import { actionLines } from './ActionIcons';
+import { LUCIDE_FOR } from './lucideMap';
 
 export interface SFIconProps extends React.SVGProps<SVGSVGElement> {
   icon: IconDefinition;
@@ -29,6 +30,20 @@ export function SFIcon({
     ...style,
     ...(size ? { width: size, height: size } : {}),
   };
+
+  // Feelz Bot's icon set (Lucide) for every symbol it has a match for
+  const Lucide = LUCIDE_FOR[icon.iconName];
+  if (Lucide) {
+    return (
+      <Lucide
+        aria-hidden="true"
+        strokeWidth={1.9}
+        className={cn('inline-block shrink-0 align-middle', className)}
+        style={styleOverrides}
+        {...(props as React.ComponentProps<typeof Lucide>)}
+      />
+    );
+  }
 
   // Everyday actions (edit, save, delete, download…) use AmpHQ's own line icons
   const lines = actionLines(icon);

@@ -7,8 +7,10 @@ import DotField from '@/components/auth/DotField';
 import SignInLoader from '@/components/auth/SignInLoader';
 import { SFIcon, sfEnvelope, sfLock, sfEye, sfEyeSlash } from '@/components/icons';
 
-const CREAM = '#fffaf5';
-const CHARCOAL = '#323231';
+// Feelz Bot palette: light page, white panel, blue heading and button
+const PAGE = '#f1f2f4';
+const TEXT = '#25272b';
+const BLUE = '#2467b8';
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -70,23 +72,23 @@ export default function LoginPage() {
   return (
     <div
       className="relative h-screen w-screen overflow-hidden flex items-center justify-center px-5"
-      style={{ background: CHARCOAL, color: CREAM, fontFamily: 'var(--font-amplio), var(--font-family)', colorScheme: 'dark' }}
+      style={{ background: PAGE, color: TEXT, fontFamily: 'var(--font-family)', colorScheme: 'light' }}
     >
-      <DotField />
+      <DotField rgb="36, 103, 184" />
 
       {/* Soft centre glow behind the panel */}
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(60% 55% at 50% 50%, rgba(50,50,49,0.95) 0%, rgba(50,50,49,0.6) 55%, rgba(50,50,49,0) 100%)' }}
+        style={{ background: 'radial-gradient(60% 55% at 50% 50%, rgba(241,242,244,0.97) 0%, rgba(241,242,244,0.7) 55%, rgba(241,242,244,0) 100%)' }}
         aria-hidden
       />
 
       <div className="relative z-10 w-full max-w-[400px]">
         {/* Brand: sits above the panel without pushing it off centre */}
         <div className="absolute bottom-full inset-x-0 mb-7 flex items-center justify-center gap-2.5 select-none">
-          <Logo size={26} fill={CREAM} />
+          <Logo size={26} fill={BLUE} />
           <div className="leading-tight">
-            <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em' }}>AmpHQ</div>
+            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: BLUE }}>AmpHQ</div>
             <div style={{ fontSize: 11, opacity: 0.55 }}>A product of Feelz Films</div>
           </div>
         </div>
@@ -94,9 +96,9 @@ export default function LoginPage() {
         {/* Panel */}
         <div
           className="rounded-[14px] p-7 sm:p-8"
-          style={{ background: '#3b3b3a', border: 'none', boxShadow: 'none' }}
+          style={{ background: '#ffffff', border: 'none', boxShadow: '0 14px 36px -10px rgba(27,31,36,0.18), 0 2px 8px rgba(27,31,36,0.06), 0 0 0 1px rgba(27,31,36,0.04)' }}
         >
-          <h1 style={{ fontSize: 32, fontWeight: 500, letterSpacing: '-1.1px', lineHeight: 1.1 }}>Welcome back.</h1>
+          <h1 style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-1.1px', lineHeight: 1.1, color: BLUE }}>Welcome back.</h1>
           <p className="mt-1" style={{ fontSize: 14, opacity: 0.65 }}>
             Sign in to your workspace.
           </p>
@@ -173,7 +175,7 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
               className="amp-login-btn w-full h-12 mt-3 rounded-[8px] flex items-center justify-center cursor-pointer disabled:opacity-60"
-              style={{ color: CHARCOAL, fontSize: 14, fontWeight: 600 }}
+              style={{ color: '#ffffff', fontSize: 14, fontWeight: 600 }}
             >
               Sign in
             </button>
