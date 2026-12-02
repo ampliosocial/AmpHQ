@@ -11,15 +11,22 @@ export const RATINGS: { value: WarmRating; label: string; short: string }[] = [
   { value: 'skip', label: 'Skip', short: 'S' },
 ];
 
-/** Warm itself is stored as a list with this name (one per agency); it is shown as "Warm". */
+/** The old single Warm list (before Warm had named sets); renamed to a normal set the first time Warm opens. */
 export const WARM_POOL_NAME = '__warm_pool__';
 
+/** A Warm set: a named group of Radar channels for Good, Bad or Skip review. */
 export interface WarmList {
   id: string;
   name: string;
-  /** True for Warm itself (not a named Warm Leads list). */
-  pool?: boolean;
   created_at: string;
+  created_by: string | null;
+  created_by_name: string;
+  /** Empty: everyone on the team can open it. */
+  allowed_user_ids: string[];
+  /** Names of the people in allowed_user_ids. */
+  access_names: string[];
+  /** The person who made it, or a super admin. */
+  can_manage: boolean;
   leads: number;
   good: number;
   bad: number;
@@ -27,6 +34,11 @@ export interface WarmList {
   a: number;
   b: number;
   c: number;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
 }
 
 export interface WarmLead {

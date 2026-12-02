@@ -7,7 +7,6 @@ import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/Brand
 import SelectBar from '@/components/common/SelectBar';
 import FeelzBotReviewButton from '@/components/warm/FeelzBotReviewButton';
 import PasteResearchModal from '@/components/warm/PasteResearchModal';
-import MoveToWarmLeadsModal from '@/components/radar/MoveToWarmLeadsModal';
 import { backToRadarAction, getWarmListAction, moveGoodToContactsAction, rateWarmLeadsAction, saveWarmLeadsAction } from '@/actions/warm';
 import { TIER, initial as initialOf } from '@/lib/radar/format';
 import { domainOf, parsePocs, RATINGS, type WarmLead, type WarmRating } from '@/lib/warm/shared';
@@ -23,13 +22,11 @@ const RATE_STYLE: Record<WarmRating, { bg: string; fg: string }> = {
 interface Props {
   list: { id: string; name: string; created_at: string };
   leads: WarmLead[];
-  /** Warm itself: adds Move to Warm Leads and Back to Radar. */
-  pool?: boolean;
   readOnly?: boolean;
 }
 
 /** One Warm Leads list, laid out like Feelz Bot's Warm list: rate each channel, write notes and Prime POC, paste research. */
-export default function WarmListView({ list, leads: initialLeads, pool = false, readOnly = false }: Props) {
+export default function WarmListView({ list, leads: initialLeads, readOnly = false }: Props) {
   const [leads, setLeads] = useState(initialLeads);
   const [rating, setRating] = useState<'all' | WarmRating | 'none'>('all');
   const [tier, setTier] = useState<'' | 'A' | 'B' | 'C'>('');
@@ -39,7 +36,6 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
   const [editing, setEditing] = useState<WarmLead | null>(null);
   const [paste, setPaste] = useState(false);
   const [moveGood, setMoveGood] = useState(false);
-  const [moving, setMoving] = useState<string[] | null>(null);
   const [msg, setMsg] = useState<{ t: string; b: string; link?: { href: string; label: string } } | null>(null);
 
   useEffect(() => {
@@ -117,24 +113,16 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
   return (
     <div className="w-full min-w-0 space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
-        {pool ? (
-          <h1 className="text-[16px] font-bold text-[var(--text-primary)]">
-            Warm <span className="ml-1 text-[12.5px] font-normal text-[var(--text-muted)]">· channels added from YouTube Radar</span>
-          </h1>
-        ) : (
-          <>
-            <Link href="/radar/leads" prefetch={false} className="w-8 h-8 grid place-items-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]" aria-label="Back to Warm Leads">
-              <SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" />
-            </Link>
-            <Link href="/radar/leads" prefetch={false} className="text-[13px] text-[var(--text-secondary)] hover:underline">
-              Warm Leads
-            </Link>
-            <span className="text-[var(--text-muted)]">/</span>
-            <h1 className="text-[16px] font-bold text-[var(--text-primary)] truncate max-w-[40vw]">{list.name}</h1>
-          </>
-        )}
+        <Link href="/radar/warm" prefetch={false} className="w-8 h-8 grid place-items-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]" aria-label="Back to Warm">
+          <SFIcon icon={sfChevronLeft} className="w-3.5 h-3.5" />
+        </Link>
+        <Link href="/radar/warm" prefetch={false} className="text-[13px] text-[var(--text-secondary)] hover:underline">
+          Warm
+        </Link>
+        <span className="text-[var(--text-muted)]">/</span>
+        <h1 className="text-[16px] font-bold text-[var(--text-primary)] truncate max-w-[40vw]">{list.name}</h1>
         <div className="grow" />
-        <FeelzBotReviewButton listName={list.name} listId={list.id} path={pool ? '/radar/warm' : `/radar/leads/${list.id}`} tiers={tier ? [tier] : []} unrated={unrated} />
+        <FeelzBotReviewButton listName={list.name} listId={list.id} path={`/radar/leads/${list.id}`} tiers={tier ? [tier] : []} unrated={unrated} />
         <button
           type="button"
           disabled={readOnly}
@@ -264,36 +252,24 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
               <button type="button" onClick={() => setRatingFor([...ticked], '')} className="h-7 px-2.5 rounded-[7px] text-[12px] cursor-pointer" style={{ backgroundColor: 'var(--bg-subtle)' }}>
                 Clear
               </button>
-              {pool && (
-                <>
-                  <button
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => setMoving([...ticked])}
-                    className="ml-2 h-7 px-3 rounded-[7px] text-[12px] font-semibold text-white cursor-pointer hover:brightness-95 disabled:opacity-60"
-                    style={{ backgroundColor: GREEN }}
-                  >
-                    Move {ticked.size} to Warm Leads
-                  </button>
-                  <button
-                    type="button"
-                    disabled={readOnly}
-                    onClick={async () => {
-                      const ids = [...ticked];
-                      for (let i = 0; i < ids.length; i += 100) {
-                        const r = await backToRadarAction(ids.slice(i, i + 100));
-                        if (!r.success) return setMsg({ t: 'Heads up', b: r.error });
-                      }
-                      dropRows(ids);
-                      setMsg({ t: 'Back on Radar', b: `${ids.length} back in Needs review on YouTube Radar.` });
-                    }}
-                    className="h-7 px-2.5 rounded-[7px] text-[12px] cursor-pointer"
-                    style={{ backgroundColor: 'var(--bg-subtle)' }}
-                  >
-                    Back to Radar
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                disabled={readOnly}
+                onClick={async () => {
+                  const ids = [...ticked];
+                  for (let i = 0; i < ids.length; i += 100) {
+                    const r = await backToRadarAction(ids.slice(i, i + 100));
+                    if (!r.success) return setMsg({ t: 'Heads up', b: r.error });
+                  }
+                  dropRows(ids);
+                  setMsg({ t: 'Back on Radar', b: `${ids.length} back in Needs review on YouTube Radar.` });
+                }}
+                className="h-7 px-2.5 rounded-[7px] text-[12px] cursor-pointer"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                Back to Radar
+              </button>
+
             </span>
           )}
         </SelectBar>
@@ -496,19 +472,6 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
         </div>
       </div>
 
-      {moving && (
-        <MoveToWarmLeadsModal
-          ids={moving}
-          onClose={() => setMoving(null)}
-          onDone={(moved, listId, listName) => {
-            setMoving(null);
-            if (moved) {
-              dropRows(moving.slice(0, moved));
-              setMsg({ t: 'Moved', b: `${moved} lead${moved === 1 ? '' : 's'} in "${listName}", with their notes and ratings.`, link: { href: `/radar/leads/${listId}`, label: 'Open list' } });
-            }
-          }}
-        />
-      )}
       {editing && <LeadEditor lead={editing} onClose={() => setEditing(null)} onSave={saveEdit} />}
       {paste && (
         <PasteResearchModal

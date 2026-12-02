@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SFIcon, sfArrowDownToLine, sfTrayAndArrowUp, sfDotRadiowavesLeftAndRight } from '@/components/icons';
 import RadarTable from '@/components/radar/RadarTable';
 import UploadRadarModal from '@/components/radar/UploadRadarModal';
+import AddToWarmModal from '@/components/radar/AddToWarmModal';
 import SelectBar from '@/components/common/SelectBar';
 import { getRadarDataAction, getRadarDetailAction, getRadarExportAction, radarActAction, type RadarData } from '@/actions/radar';
 import { downloadRadarXlsx } from '@/lib/radar/exportXlsx';
@@ -86,15 +87,19 @@ export default function RadarView({ initial, readOnly = false }: Props) {
     });
   };
 
+  const [adding, setAdding] = useState<string[] | null>(null);
+
   const act = async (ids: string[], what: 'add' | 'skip' | 'restore') => {
     if (readOnly || !ids.length) return;
+    // Add opens the window that names the Warm set
+    if (what === 'add') return setAdding(ids);
     setBusy(ids.length === 1 ? `${what}:${ids[0]}` : what);
     // Sent 100 at a time so each request stays short (ticking a whole list can be 500+ channels)
     const doneIds: string[] = [];
     let error = '';
     for (let i = 0; i < ids.length; i += 100) {
       const part = ids.slice(i, i + 100);
-      const r = await radarActAction(part, what);
+      const r = await radarActAction(part, what as 'skip' | 'restore');
       if (!r.success) {
         error = r.error;
         break;
@@ -104,14 +109,7 @@ export default function RadarView({ initial, readOnly = false }: Props) {
     setBusy(null);
     if (error) setMsg({ t: 'Heads up', b: error });
     if (!doneIds.length) return;
-    removeLocally(doneIds, what === 'add' ? 'added' : what === 'skip' ? 'skipped' : 'review');
-    if (what === 'add') {
-      setMsg({
-        t: 'Added to Warm',
-        b: `${doneIds.length} ${doneIds.length === 1 ? 'channel' : 'channels'} moved to Warm.`,
-        link: { href: '/radar/warm', label: 'Open Warm' },
-      });
-    }
+    removeLocally(doneIds, what === 'skip' ? 'skipped' : 'review');
   };
 
   const exportList = async () => {
@@ -321,6 +319,22 @@ export default function RadarView({ initial, readOnly = false }: Props) {
             setMsg({ t: 'Uploaded', b: summary });
             if (k === lane) load(k);
             else switchLane(k);
+          }}
+        />
+      )}
+
+      {adding && (
+        <AddToWarmModal
+          ids={adding}
+          onClose={() => setAdding(null)}
+          onDone={(added, moved, listId, listName) => {
+            setAdding(null);
+            if (moved.length) removeLocally(moved, 'added');
+            setMsg({
+              t: 'Added to Warm',
+              b: `${added} ${added === 1 ? 'channel' : 'channels'} in "${listName}".`,
+              link: { href: `/radar/leads/${listId}`, label: 'Open set' },
+            });
           }}
         />
       )}
