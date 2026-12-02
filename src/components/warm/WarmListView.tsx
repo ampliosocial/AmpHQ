@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { SFIcon, sfChevronLeft, sfMagnifyingglass, sfXmark, sfEnvelope, sfPersonCropCircleBadgeCheckmark, sfDocument } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import SelectBar from '@/components/common/SelectBar';
-import FeelzBotReviewButton from '@/components/warm/FeelzBotReviewButton';
+import YtSortingReviewButton from '@/components/warm/YtSortingReviewButton';
 import PasteResearchModal from '@/components/warm/PasteResearchModal';
 import { backToRadarAction, getWarmListAction, moveGoodToContactsAction, rateWarmLeadsAction, saveWarmLeadsAction } from '@/actions/warm';
 import { TIER, initial as initialOf } from '@/lib/radar/format';
@@ -122,7 +122,7 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
         <span className="text-[var(--text-muted)]">/</span>
         <h1 className="text-[16px] font-bold text-[var(--text-primary)] truncate max-w-[40vw]">{list.name}</h1>
         <div className="grow" />
-        <FeelzBotReviewButton listName={list.name} listId={list.id} path={`/radar/leads/${list.id}`} tiers={tier ? [tier] : []} unrated={unrated} />
+        <YtSortingReviewButton listName={list.name} listId={list.id} path={`/radar/leads/${list.id}`} tiers={tier ? [tier] : []} unrated={unrated} />
         <button
           type="button"
           disabled={readOnly}
@@ -207,7 +207,7 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
             await reload();
             setMsg({ t: 'Refreshed', b: 'Showing the latest ratings, notes and Prime POCs.' });
           }}
-          title="Load the latest ratings and notes, e.g. after the Feelz Bot Review saved some"
+          title="Load the latest ratings and notes, e.g. after the YT Sorting Review saved some"
           className="h-9 px-3 rounded-[10px] border text-[13px] cursor-pointer text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
           style={{ borderColor: 'var(--border-subtle)' }}
         >

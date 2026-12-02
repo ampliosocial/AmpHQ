@@ -4,7 +4,7 @@ import { getWarmListsAction } from '@/actions/warm';
 export const dynamic = 'force-dynamic';
 
 /**
- * For the Feelz Bot Review skill (Claude in Chrome, signed in): every Warm Leads list, shaped like Feelz Bot's
+ * For the YT Sorting Review (Claude in Chrome, signed in): every Warm Leads list, shaped like Feelz Bot's
  * /api/libraries/warm/groups so the same review helper works here.
  */
 export async function GET() {

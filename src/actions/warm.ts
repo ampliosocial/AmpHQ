@@ -2,7 +2,7 @@
 
 /**
  * Warm Leads: named lists of YouTube Radar channels, reviewed Good / Bad / Skip with notes and a Prime POC.
- * Same rules as Feelz Bot's Warm page, so the Feelz Bot Review skill works on both. Every action checks the
+ * Same rules as Feelz Bot's Warm page, so the review skills (yt-sorting-review, review-bot-data) work on both. Every action checks the
  * caller first (lib/radar/server) and the screen updates itself: nothing here reloads the page.
  */
 

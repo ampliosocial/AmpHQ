@@ -4,7 +4,7 @@ import { saveWarmLeadsAction, type SaveItem } from '@/actions/warm';
 export const dynamic = 'force-dynamic';
 
 /**
- * For the Feelz Bot Review skill: saves a batch of ratings, notes and Prime POCs in one call, as Feelz Bot's
+ * For the YT Sorting Review: saves a batch of ratings, notes and Prime POCs in one call, as Feelz Bot's
  * /api/research/bulk does. Only same-site requests are accepted (the signed-in AmpHQ tab).
  */
 export async function POST(req: NextRequest) {

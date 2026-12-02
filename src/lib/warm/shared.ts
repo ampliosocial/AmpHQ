@@ -1,5 +1,5 @@
 /**
- * Warm Leads: named lists of YouTube Radar channels that the team (or Claude's Feelz Bot Review) rates
+ * Warm Leads: named lists of YouTube Radar channels that the team (or Claude's YT Sorting Review) rates
  * Good, Bad or Skip, with notes and a Prime POC. The rules here follow Feelz Bot (app/api/endpoints/research.py)
  * so the review skill works the same way on both.
  */

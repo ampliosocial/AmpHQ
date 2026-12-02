@@ -25,16 +25,17 @@ interface Props {
 }
 
 /**
- * "Feelz Bot Review": writes the prompt for this list and copies it, ready to paste into Claude in Chrome.
+ * "YT Sorting Review": writes the prompt for this set and copies it, ready to paste into Claude in Chrome.
+ * The prompt starts the yt-sorting-review skill, which rates every channel and saves notes and Prime POC here.
  * Chrome does not let a page open an extension or type into it, so opening Claude and pasting stay with you.
  */
-export default function FeelzBotReviewButton({ listName, listId, path, tiers, unrated }: Props) {
+export default function YtSortingReviewButton({ listName, listId, path, tiers, unrated }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const tierText = tiers.length ? `, tier${tiers.length > 1 ? 's' : ''} ${tiers.join(', ')}` : ', all tiers';
   const prompt =
-    `start bot review for the AmpHQ warm leads: the list "${listName}" (list id ${listId})${tierText}, ` +
+    `run YT sorting review on the AmpHQ Warm set "${listName}" (set id ${listId})${tierText}, ` +
     `${unrated} unrated lead${unrated === 1 ? '' : 's'}. AmpHQ is open at ${typeof window === 'undefined' ? '' : window.location.origin}${path}.`;
 
   const copy = async () => {
@@ -78,12 +79,12 @@ export default function FeelzBotReviewButton({ listName, listId, path, tiers, un
         className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] font-medium cursor-pointer hover:brightness-[0.98] active:scale-[0.98]"
         style={{ backgroundColor: 'rgba(217,119,87,0.1)', borderColor: 'rgba(217,119,87,0.35)', color: '#b4532a' }}
       >
-        <ClaudeMark /> Feelz Bot Review
+        <ClaudeMark /> YT Sorting Review
       </button>
       {open && (
         <div
           role="dialog"
-          aria-label="Start Feelz Bot Review in Claude"
+          aria-label="Start YT Sorting Review in Claude"
           className="absolute right-0 top-11 z-[200] w-[380px] rounded-[12px] border shadow-xl p-3.5 text-[12.5px] text-[var(--text-secondary)] animate-in fade-in zoom-in-95 duration-100 origin-top-right"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >

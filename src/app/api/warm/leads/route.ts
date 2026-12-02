@@ -3,7 +3,7 @@ import { getWarmListAction } from '@/actions/warm';
 
 export const dynamic = 'force-dynamic';
 
-/** For the Feelz Bot Review skill: one list's leads, shaped like Feelz Bot's /api/libraries/warm/leads. */
+/** For the YT Sorting Review (Claude in Chrome): one list's leads, shaped like Feelz Bot's /api/libraries/warm/leads. */
 export async function GET(req: NextRequest) {
   const listId = req.nextUrl.searchParams.get('set_id') || req.nextUrl.searchParams.get('list_id') || '';
   const res = await getWarmListAction(listId);
