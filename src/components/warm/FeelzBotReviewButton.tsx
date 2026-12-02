@@ -18,6 +18,8 @@ export function ClaudeMark({ size = 15 }: { size?: number }) {
 interface Props {
   listName: string;
   listId: string;
+  /** The page Claude should open (Warm, or a Warm Leads list). */
+  path: string;
   tiers: string[];
   unrated: number;
 }
@@ -26,14 +28,14 @@ interface Props {
  * "Feelz Bot Review": writes the prompt for this list and copies it, ready to paste into Claude in Chrome.
  * Chrome does not let a page open an extension or type into it, so opening Claude and pasting stay with you.
  */
-export default function FeelzBotReviewButton({ listName, listId, tiers, unrated }: Props) {
+export default function FeelzBotReviewButton({ listName, listId, path, tiers, unrated }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const tierText = tiers.length ? `, tier${tiers.length > 1 ? 's' : ''} ${tiers.join(', ')}` : ', all tiers';
   const prompt =
     `start bot review for the AmpHQ warm leads: the list "${listName}" (list id ${listId})${tierText}, ` +
-    `${unrated} unrated lead${unrated === 1 ? '' : 's'}. AmpHQ is open at ${typeof window === 'undefined' ? '' : window.location.origin}/radar/leads/${listId}.`;
+    `${unrated} unrated lead${unrated === 1 ? '' : 's'}. AmpHQ is open at ${typeof window === 'undefined' ? '' : window.location.origin}${path}.`;
 
   const copy = async () => {
     try {

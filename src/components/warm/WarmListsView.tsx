@@ -10,7 +10,7 @@ const GREEN = '#1d9e75';
 
 /** Warm Leads: every named list, newest first, with how far its review has got. */
 export default function WarmListsView({ lists: initial, note }: { lists: WarmList[]; note?: string }) {
-  const [lists, setLists] = useState(initial);
+  const [lists, setLists] = useState(() => initial.filter((l) => !l.pool));
   const [err, setErr] = useState('');
 
   const remove = async (l: WarmList) => {
@@ -46,7 +46,7 @@ export default function WarmListsView({ lists: initial, note }: { lists: WarmLis
             <Link href="/radar/warm" prefetch={false} className="underline" style={{ color: GREEN }}>
               Warm
             </Link>
-            , tick channels and press Move to Warm Leads.
+            , tick leads and press Move to Warm Leads.
           </div>
         ) : (
           <table className="w-full border-collapse">

@@ -8,7 +8,7 @@
 
 import { isUuid, type AdminClient } from '@/lib/portalAccess';
 import { requireStaff, isMissingTable, fail, type Fail } from '@/lib/radar/server';
-import { RADAR_COLUMNS, type RadarChannel } from '@/lib/radar/shared';
+import { syncAddedChannels, warmPoolId } from '@/lib/warm/server';
 import {
   cleanRating,
   matchPaste,
@@ -16,6 +16,7 @@ import {
   parsePaste,
   leadSetNotes,
   WARM_LEAD_COLUMNS,
+  WARM_POOL_NAME,
   type PastePreviewRow,
   type WarmLead,
   type WarmList,
@@ -68,7 +69,8 @@ export async function getWarmListsAction(): Promise<{ success: true; ready: bool
     // Counts from three short columns only
     const counts = new Map<string, WarmList>();
     for (const l of (lists || []) as { id: string; name: string; created_at: string }[]) {
-      counts.set(l.id, { ...l, leads: 0, good: 0, bad: 0, skip: 0, a: 0, b: 0, c: 0 });
+      const pool = l.name === WARM_POOL_NAME;
+      counts.set(l.id, { ...l, name: pool ? 'Warm' : l.name, pool, leads: 0, good: 0, bad: 0, skip: 0, a: 0, b: 0, c: 0 });
     }
     for (let from = 0; from < 20000; from += PAGE) {
       const { data, error: e2 } = await admin
@@ -107,7 +109,27 @@ export async function getWarmListAction(listId: string): Promise<{ success: true
     if (!list) return { success: false, error: 'This list was not found.' };
     const leads = await listLeads(admin, agencyId, listId);
     if (leads.error) return { success: false, error: leads.error.message };
-    return { success: true, list, leads: leads.data || [] };
+    return { success: true, list: { ...list, name: list.name === WARM_POOL_NAME ? 'Warm' : list.name }, leads: leads.data || [] };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Warm: the channels added from YouTube Radar, with the same review columns as a Warm Leads list. */
+export async function getWarmPoolAction(): Promise<{ success: true; list: { id: string; name: string; created_at: string }; leads: WarmLead[] } | Fail> {
+  try {
+    const { admin, agencyId, userId } = await requireStaff();
+    let pool: string;
+    try {
+      pool = await warmPoolId(admin, agencyId, userId);
+      await syncAddedChannels(admin, agencyId, userId);
+    } catch (e) {
+      if (isMissingTable(e as { code?: string })) return { success: false, error: SETUP_NOTE };
+      throw e;
+    }
+    const leads = await listLeads(admin, agencyId, pool);
+    if (leads.error) return { success: false, error: leads.error.message };
+    return { success: true, list: { id: pool, name: 'Warm', created_at: '' }, leads: leads.data || [] };
   } catch (err) {
     return fail(err);
   }
@@ -126,15 +148,23 @@ export async function renameWarmListAction(listId: string, name: string): Promis
   }
 }
 
-/** Deletes a list. Its channels go back to Warm, so nothing found by Radar is lost. */
+/** Deletes a named list. Its channels go back to Warm with their notes and ratings, so nothing is lost. */
 export async function deleteWarmListAction(listId: string): Promise<{ success: true } | Fail> {
   try {
     if (!isUuid(listId)) return { success: false, error: 'Unknown list.' };
-    const { admin, agencyId } = await requireStaff();
-    const ids = await listLeads(admin, agencyId, listId, 'radar_channel_id');
-    const back = (ids.data || []).map((r) => (r as unknown as { radar_channel_id: string | null }).radar_channel_id).filter(Boolean) as string[];
+    const { admin, agencyId, userId } = await requireStaff();
+    const pool = await warmPoolId(admin, agencyId, userId);
+    if (pool === listId) return { success: false, error: 'Warm itself cannot be deleted.' };
+    const { data: moved, error: mvErr } = await admin
+      .from('warm_leads')
+      .update({ list_id: pool, updated_at: new Date().toISOString() })
+      .eq('agency_id', agencyId)
+      .eq('list_id', listId)
+      .select('radar_channel_id');
+    if (mvErr) return { success: false, error: mvErr.message };
+    const back = ((moved || []) as { radar_channel_id: string | null }[]).map((r) => r.radar_channel_id).filter(Boolean) as string[];
     for (let i = 0; i < back.length; i += 100) {
-      await admin.from('radar_channels').update({ lane: 'added' }).eq('agency_id', agencyId).eq('lane', 'listed').in('id', back.slice(i, i + 100));
+      await admin.from('radar_channels').update({ lane: 'added' }).eq('agency_id', agencyId).in('id', back.slice(i, i + 100));
     }
     const { error } = await admin.from('warm_lists').delete().eq('agency_id', agencyId).eq('id', listId);
     if (error) return { success: false, error: error.message };
@@ -147,79 +177,77 @@ export async function deleteWarmListAction(listId: string): Promise<{ success: t
 /* ── Warm -> a Warm Leads list ───────────────────────────────────────────── */
 
 /**
- * Moves Warm channels into a list: a new one (name) or an existing one (listId). The channel's numbers are
- * copied into the list; the channel leaves Warm. Claimed first, so two people can't move it twice.
+ * Moves leads from Warm into a named list: a new one (name) or an existing one (listId). The rows keep their
+ * notes, Prime POC and rating. Only rows still on Warm move, so two people can't move them twice.
  */
-export async function moveToWarmLeadsAction(
-  channelIds: string[],
+export async function moveWarmLeadsAction(
+  leadIds: string[],
   target: { listId?: string; name?: string }
 ): Promise<{ success: true; moved: number; listId: string; listName: string } | Fail> {
   try {
-    if (!Array.isArray(channelIds) || !channelIds.length || channelIds.length > MAX_IDS || !channelIds.every(isUuid)) {
+    if (!Array.isArray(leadIds) || !leadIds.length || leadIds.length > MAX_IDS || !leadIds.every(isUuid)) {
       return { success: false, error: 'Nothing to move.' };
     }
     const { admin, agencyId, userId } = await requireStaff();
+    const pool = await warmPoolId(admin, agencyId, userId);
 
     let listId = target.listId && isUuid(target.listId) ? target.listId : '';
     let listName = '';
     if (listId) {
-      const { data, error } = await admin.from('warm_lists').select('id, name').eq('agency_id', agencyId).eq('id', listId).maybeSingle();
-      if (isMissingTable(error)) return { success: false, error: SETUP_NOTE };
-      if (!data) return { success: false, error: 'That list was not found.' };
+      const { data } = await admin.from('warm_lists').select('id, name').eq('agency_id', agencyId).eq('id', listId).maybeSingle();
+      if (!data || data.id === pool) return { success: false, error: 'That list was not found.' };
       listName = data.name;
     } else {
       listName = String(target.name || '').trim().slice(0, 120);
-      if (!listName) return { success: false, error: 'Type a name for the list.' };
+      if (!listName || listName === WARM_POOL_NAME) return { success: false, error: 'Type a name for the list.' };
       const { data, error } = await admin.from('warm_lists').insert({ agency_id: agencyId, name: listName, created_by: userId }).select('id').single();
-      if (isMissingTable(error)) return { success: false, error: SETUP_NOTE };
       if (error) return { success: false, error: error.message };
       listId = data.id;
     }
 
-    const { data: claimed, error: claimErr } = await admin
-      .from('radar_channels')
-      .update({ lane: 'listed', updated_at: new Date().toISOString() })
-      .eq('agency_id', agencyId)
-      .eq('lane', 'added')
-      .in('id', channelIds)
-      .select(RADAR_COLUMNS);
-    if (claimErr) return { success: false, error: claimErr.message };
-    const chosen = ((claimed || []) as RadarChannel[]).sort((a, b) => channelIds.indexOf(a.id) - channelIds.indexOf(b.id));
-    if (!chosen.length) return { success: true, moved: 0, listId, listName };
-
     const { data: last } = await admin.from('warm_leads').select('position').eq('list_id', listId).order('position', { ascending: false }).limit(1);
-    const start = ((last || [])[0]?.position ?? 0) + 1;
-    const rows = chosen.map((c, i) => ({
-      agency_id: agencyId,
-      list_id: listId,
-      radar_channel_id: c.id,
-      position: start + i,
-      name: c.name,
-      company: c.company || '',
-      kind: c.kind,
-      tier: c.tier,
-      format: c.format,
-      score: c.score,
-      country: c.country,
-      subscribers: c.subscribers,
-      total_videos: c.total_videos,
-      long_n: c.long_n,
-      shorts_n: c.shorts_n,
-      median_minutes: c.median_minutes,
-      rhythm: c.rhythm,
-      latest_days: c.latest_days,
-      youtube: c.url,
-      website: c.website,
-      linkedin: c.linkedin,
-      email: c.email,
-    }));
-    const { error: insErr } = await admin.from('warm_leads').insert(rows);
-    if (insErr) {
-      await admin.from('radar_channels').update({ lane: 'added' }).eq('agency_id', agencyId).in('id', chosen.map((c) => c.id));
-      return { success: false, error: insErr.message };
+    let pos = ((last || [])[0]?.position ?? 0) + 1;
+    let moved = 0;
+    const channels: string[] = [];
+    // One update per lead keeps the order they were ticked in
+    for (const id of leadIds) {
+      const { data, error } = await admin
+        .from('warm_leads')
+        .update({ list_id: listId, position: pos, updated_at: new Date().toISOString() })
+        .eq('agency_id', agencyId)
+        .eq('list_id', pool)
+        .eq('id', id)
+        .select('radar_channel_id')
+        .maybeSingle();
+      if (error) return { success: false, error: error.message };
+      if (!data) continue;
+      moved++;
+      pos++;
+      if (data.radar_channel_id) channels.push(data.radar_channel_id);
+    }
+    for (let i = 0; i < channels.length; i += 100) {
+      await admin.from('radar_channels').update({ lane: 'listed' }).eq('agency_id', agencyId).in('id', channels.slice(i, i + 100));
     }
     await admin.from('warm_lists').update({ updated_at: new Date().toISOString() }).eq('id', listId);
-    return { success: true, moved: chosen.length, listId, listName };
+    return { success: true, moved, listId, listName };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Takes leads off Warm and puts their channels back in Needs review on YouTube Radar. */
+export async function backToRadarAction(leadIds: string[]): Promise<{ success: true; moved: number } | Fail> {
+  try {
+    if (!Array.isArray(leadIds) || !leadIds.length || leadIds.length > MAX_IDS || !leadIds.every(isUuid)) {
+      return { success: false, error: 'Nothing to move.' };
+    }
+    const { admin, agencyId, userId } = await requireStaff();
+    const pool = await warmPoolId(admin, agencyId, userId);
+    const { data, error } = await admin.from('warm_leads').delete().eq('agency_id', agencyId).eq('list_id', pool).in('id', leadIds).select('radar_channel_id');
+    if (error) return { success: false, error: error.message };
+    const channels = ((data || []) as { radar_channel_id: string | null }[]).map((r) => r.radar_channel_id).filter(Boolean) as string[];
+    if (channels.length) await admin.from('radar_channels').update({ lane: 'review' }).eq('agency_id', agencyId).in('id', channels);
+    return { success: true, moved: (data || []).length };
   } catch (err) {
     return fail(err);
   }

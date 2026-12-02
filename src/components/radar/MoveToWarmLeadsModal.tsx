@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { SFIcon, sfXmark } from '@/components/icons';
-import { getWarmListsAction, moveToWarmLeadsAction } from '@/actions/warm';
+import { getWarmListsAction, moveWarmLeadsAction } from '@/actions/warm';
 import type { WarmList } from '@/lib/warm/shared';
 
 const GREEN = '#1d9e75';
@@ -31,7 +31,7 @@ export default function MoveToWarmLeadsModal({ ids, onClose, onDone }: Props) {
     getWarmListsAction().then((r) => {
       if (!alive) return;
       if (r.success) {
-        setLists(r.lists);
+        setLists(r.lists.filter((l) => !l.pool));
         if (!r.ready) setErr(r.note || '');
       } else setErr(r.error);
     });
@@ -57,7 +57,7 @@ export default function MoveToWarmLeadsModal({ ids, onClose, onDone }: Props) {
     let finalName = mode === 'new' ? name.trim() : lists?.find((l) => l.id === listId)?.name || '';
     // 100 at a time; after the first piece the new list exists, so the rest go into it
     for (let i = 0; i < ids.length; i += 100) {
-      const r = await moveToWarmLeadsAction(ids.slice(i, i + 100), target);
+      const r = await moveWarmLeadsAction(ids.slice(i, i + 100), target);
       if (!r.success) {
         setErr(r.error);
         setBusy(false);
@@ -89,7 +89,7 @@ export default function MoveToWarmLeadsModal({ ids, onClose, onDone }: Props) {
             <h3 id="move-warm-title" className="text-sm font-bold text-[var(--color-table-title)]">
               Move {ids.length.toLocaleString()} to Warm Leads
             </h3>
-            <p className="text-[11px] text-[var(--text-muted)]">They leave Warm and open as a list for Good, Bad or Skip review</p>
+            <p className="text-[11px] text-[var(--text-muted)]">They leave Warm with their notes, Prime POC and rating</p>
           </div>
           {!busy && (
             <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] cursor-pointer">

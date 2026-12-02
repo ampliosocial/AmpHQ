@@ -11,9 +11,14 @@ export const RATINGS: { value: WarmRating; label: string; short: string }[] = [
   { value: 'skip', label: 'Skip', short: 'S' },
 ];
 
+/** Warm itself is stored as a list with this name (one per agency); it is shown as "Warm". */
+export const WARM_POOL_NAME = '__warm_pool__';
+
 export interface WarmList {
   id: string;
   name: string;
+  /** True for Warm itself (not a named Warm Leads list). */
+  pool?: boolean;
   created_at: string;
   leads: number;
   good: number;

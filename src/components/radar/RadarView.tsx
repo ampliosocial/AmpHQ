@@ -2,10 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { SFIcon, sfArrowDownToLine, sfTrayAndArrowUp, sfDotRadiowavesLeftAndRight, sfFlame } from '@/components/icons';
+import { SFIcon, sfArrowDownToLine, sfTrayAndArrowUp, sfDotRadiowavesLeftAndRight } from '@/components/icons';
 import RadarTable from '@/components/radar/RadarTable';
 import UploadRadarModal from '@/components/radar/UploadRadarModal';
-import MoveToWarmLeadsModal from '@/components/radar/MoveToWarmLeadsModal';
 import SelectBar from '@/components/common/SelectBar';
 import { getRadarDataAction, getRadarDetailAction, getRadarExportAction, radarActAction, type RadarData } from '@/actions/radar';
 import { downloadRadarXlsx } from '@/lib/radar/exportXlsx';
@@ -16,16 +15,13 @@ type Msg = { t: string; b: string; link?: { href: string; label: string } } | nu
 
 interface Props {
   initial: RadarData;
-  /** 'radar': the four Radar lists. 'warm': the channels added from Radar, waiting to go into a Warm Leads list. */
-  mode?: 'radar' | 'warm';
   /** The preview page shows the layout without saving anything. */
   readOnly?: boolean;
 }
 
-/** YouTube Radar and Warm: channels from the Feelz Bot Radar export, shown as on Feelz Bot's Radar page. */
-export default function RadarView({ initial, mode = 'radar', readOnly = false }: Props) {
-  const warm = mode === 'warm';
-  const [lane, setLane] = useState<RadarListKey>(warm ? 'added' : 'review');
+/** YouTube Radar: channels from the Feelz Bot Radar export, shown as on Feelz Bot's Radar page. */
+export default function RadarView({ initial, readOnly = false }: Props) {
+  const [lane, setLane] = useState<RadarListKey>('review');
   const [counts, setCounts] = useState(initial.counts);
   const [channels, setChannels] = useState<RadarChannel[]>(initial.channels);
   const [ready, setReady] = useState(initial.ready);
@@ -36,7 +32,6 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [upload, setUpload] = useState(false);
-  const [moving, setMoving] = useState<string[] | null>(null);
   /** The row whose details are being loaded; a slower earlier answer is ignored. */
   const wanted = useRef<string | null>(null);
 
@@ -79,14 +74,14 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
   }, [msg]);
 
   /** Takes channels off the screen and moves their count, without reloading anything. */
-  const removeLocally = (ids: string[], to: RadarListKey | 'listed' | null) => {
+  const removeLocally = (ids: string[], to: RadarListKey) => {
     const gone = new Set(ids);
     setChannels((prev) => prev.filter((c) => !gone.has(c.id)));
     setTicked(new Set());
     if (selected && gone.has(selected)) setSelected(null);
     setCounts((prev) => {
       const next = { ...prev, [lane]: Math.max(0, prev[lane] - ids.length) };
-      if (to && to !== 'listed') next[to] += ids.length;
+      next[to] += ids.length;
       return next;
     });
   };
@@ -111,7 +106,11 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
     if (!doneIds.length) return;
     removeLocally(doneIds, what === 'add' ? 'added' : what === 'skip' ? 'skipped' : 'review');
     if (what === 'add') {
-      setMsg({ t: 'Added to Warm', b: `${doneIds.length} ${doneIds.length === 1 ? 'channel' : 'channels'} moved to Warm.`, link: { href: '/radar/warm', label: 'Open Warm' } });
+      setMsg({
+        t: 'Added to Warm',
+        b: `${doneIds.length} ${doneIds.length === 1 ? 'channel' : 'channels'} moved to Warm.`,
+        link: { href: '/radar/warm', label: 'Open Warm' },
+      });
     }
   };
 
@@ -124,7 +123,7 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
       setMsg({ t: 'Heads up', b: res.error });
       return;
     }
-    await downloadRadarXlsx(res.rows, warm ? 'Warm' : RADAR_LANES.find(([k]) => k === lane)?.[1] || lane);
+    await downloadRadarXlsx(res.rows, RADAR_LANES.find(([k]) => k === lane)?.[1] || lane);
   };
 
   const toggle = (id: string) =>
@@ -145,67 +144,59 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
   return (
     <div className="w-full min-w-0 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="w-9 h-9 rounded-[10px] grid place-items-center" style={{ backgroundColor: warm ? 'rgba(234,88,12,0.12)' : 'rgba(29,158,117,0.12)', color: warm ? '#c2410c' : GREEN }}>
-          <SFIcon icon={warm ? sfFlame : sfDotRadiowavesLeftAndRight} className="w-[18px] h-[18px]" />
+        <span className="w-9 h-9 rounded-[10px] grid place-items-center" style={{ backgroundColor: 'rgba(29,158,117,0.12)', color: GREEN }}>
+          <SFIcon icon={sfDotRadiowavesLeftAndRight} className="w-[18px] h-[18px]" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-[17px] font-bold text-[var(--text-primary)]">{warm ? 'Warm' : 'YouTube Radar'}</h1>
-          <p className="text-[12px] text-[var(--text-muted)]">
-            {warm
-              ? 'Channels added from YouTube Radar. Tick them (or a row range) and move them into a named Warm Leads list for review.'
-              : 'Channels found by Feelz Bot, shared with the team. Add the good ones to Warm, skip the rest.'}
-          </p>
+          <h1 className="text-[17px] font-bold text-[var(--text-primary)]">YouTube Radar</h1>
+          <p className="text-[12px] text-[var(--text-muted)]">Channels found by Feelz Bot, shared with the team. Add the good ones to Warm, skip the rest.</p>
         </div>
         <div className="grow" />
-        {!warm && (
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => setUpload(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer hover:brightness-95 active:scale-[0.97] disabled:cursor-default"
-            style={{ backgroundColor: GREEN }}
-          >
-            <SFIcon icon={sfTrayAndArrowUp} className="w-3.5 h-3.5" />
-            Upload Radar Excel
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => setUpload(true)}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer hover:brightness-95 active:scale-[0.97] disabled:cursor-default"
+          style={{ backgroundColor: GREEN }}
+        >
+          <SFIcon icon={sfTrayAndArrowUp} className="w-3.5 h-3.5" />
+          Upload Radar Excel
+        </button>
       </div>
 
       {!ready && (
-        <div className="rounded-[12px] border px-4 py-3 text-[12.5px]" style={{ borderColor: 'rgba(180,83,9,0.3)', backgroundColor: 'rgba(239,159,39,0.08)', color: '#854f0b' }}>
+        <div
+          className="rounded-[12px] border px-4 py-3 text-[12.5px]"
+          style={{ borderColor: 'rgba(180,83,9,0.3)', backgroundColor: 'rgba(239,159,39,0.08)', color: '#854f0b' }}
+        >
           {initial.note || 'Run supabase/radar_channels.sql in Supabase (SQL Editor) to switch on YouTube Radar.'}
         </div>
       )}
 
-      <div className="rounded-[var(--radius-xl,16px)] border overflow-hidden flex flex-col" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+      <div
+        className="rounded-[var(--radius-xl,16px)] border overflow-hidden flex flex-col"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
         <div className="flex items-center gap-2 px-3.5 py-2.5 border-b flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
-          {warm ? (
-            <span className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] font-medium text-[var(--text-primary)]" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-              Waiting for a list <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts.added.toLocaleString()}</span>
-            </span>
-          ) : (
-            <div className="flex gap-1" role="tablist" aria-label="Radar lists">
-              {RADAR_LANES.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={lane === k}
-                  onClick={() => switchLane(k)}
-                  className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] cursor-pointer transition-colors"
-                  style={lane === k ? { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)', fontWeight: 500 } : { color: 'var(--text-secondary)' }}
-                >
-                  {label} <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts[k].toLocaleString()}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex gap-1" role="tablist" aria-label="Radar lists">
+            {RADAR_LANES.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={lane === k}
+                onClick={() => switchLane(k)}
+                className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] cursor-pointer transition-colors"
+                style={lane === k ? { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)', fontWeight: 500 } : { color: 'var(--text-secondary)' }}
+              >
+                {label} <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts[k].toLocaleString()}</span>
+              </button>
+            ))}
+          </div>
           <div className="grow" />
-          {!warm && (
-            <Link href="/radar/warm" prefetch={false} className="text-[12.5px] mr-1 hover:underline" style={{ color: '#c2410c' }}>
-              Warm {counts.added.toLocaleString()}
-            </Link>
-          )}
+          <Link href="/radar/warm" prefetch={false} className="text-[12.5px] mr-1 hover:underline" style={{ color: '#c2410c' }}>
+            Warm {counts.added.toLocaleString()}
+          </Link>
           <button
             type="button"
             disabled={!counts[lane] || busy === 'export'}
@@ -232,25 +223,27 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
                 <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'add')} className={solid} style={{ backgroundColor: GREEN }}>
                   {busy === 'add' ? 'Adding…' : `Add ${n} to Warm`}
                 </button>
-                <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'skip')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => act([...ticked], 'skip')}
+                  className={soft}
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
+                >
                   Skip {n}
                 </button>
               </>
             )}
             {n > 0 && lane === 'skipped' && (
-              <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'restore')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => act([...ticked], 'restore')}
+                className={soft}
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
                 Bring back {n}
               </button>
-            )}
-            {n > 0 && warm && (
-              <>
-                <button type="button" disabled={!!busy || readOnly} onClick={() => setMoving([...ticked])} className={solid} style={{ backgroundColor: GREEN }}>
-                  Move {n} to Warm Leads
-                </button>
-                <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'restore')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                  Back to Radar
-                </button>
-              </>
             )}
           </SelectBar>
         )}
@@ -260,11 +253,7 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
             <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">Loading…</div>
           ) : !channels.length ? (
             <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">
-              {warm
-                ? 'Nothing in Warm. On YouTube Radar, tick channels and press Add to Warm.'
-                : lane === 'review'
-                  ? 'Nothing to review. Upload a Radar Excel from Feelz Bot to start.'
-                  : 'Empty.'}
+              {lane === 'review' ? 'Nothing to review. Upload a Radar Excel from Feelz Bot to start.' : 'Empty.'}
             </div>
           ) : (
             <div className="min-w-[1160px]">
@@ -302,7 +291,9 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
               <>
                 {detail.why_it_fits && (
                   <p className="text-[var(--text-secondary)]">
-                    <span className="font-medium" style={{ color: GREEN }}>Why it fits: </span>
+                    <span className="font-medium" style={{ color: GREEN }}>
+                      Why it fits:{' '}
+                    </span>
                     {detail.why_it_fits}
                   </p>
                 )}
@@ -330,20 +321,6 @@ export default function RadarView({ initial, mode = 'radar', readOnly = false }:
             setMsg({ t: 'Uploaded', b: summary });
             if (k === lane) load(k);
             else switchLane(k);
-          }}
-        />
-      )}
-
-      {moving && (
-        <MoveToWarmLeadsModal
-          ids={moving}
-          onClose={() => setMoving(null)}
-          onDone={(moved, listId, listName) => {
-            setMoving(null);
-            if (moved) {
-              removeLocally(moving.slice(0, moved), 'listed');
-              setMsg({ t: 'Moved', b: `${moved} ${moved === 1 ? 'channel' : 'channels'} in "${listName}".`, link: { href: `/radar/leads/${listId}`, label: 'Open list' } });
-            }
           }}
         />
       )}

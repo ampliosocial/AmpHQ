@@ -10,6 +10,7 @@
 
 import { isUuid, type AdminClient } from '@/lib/portalAccess';
 import { requireStaff, isMissingTable, fail, type Fail } from '@/lib/radar/server';
+import { addChannelsToWarm } from '@/lib/warm/server';
 import { safeUrl } from '@/lib/radar/parse';
 import {
   isRadarLane,
@@ -230,7 +231,7 @@ export async function radarActAction(ids: string[], what: 'add' | 'skip' | 'rest
       restore: { to: 'review', from: ['skipped', 'added'] },
     }[what];
     if (!rule) return { success: false, error: 'Unknown action.' };
-    const { admin, agencyId } = await requireStaff();
+    const { admin, agencyId, userId } = await requireStaff();
     const { data, error } = await admin
       .from('radar_channels')
       .update({ lane: rule.to, updated_at: new Date().toISOString() })
@@ -239,7 +240,22 @@ export async function radarActAction(ids: string[], what: 'add' | 'skip' | 'rest
       .in('lane', rule.from)
       .select('id');
     if (error) return { success: false, error: error.message };
-    return { success: true, done: (data || []).length };
+    const moved = ((data || []) as { id: string }[]).map((r) => r.id);
+    if (what === 'add' && moved.length) {
+      try {
+        await addChannelsToWarm(admin, agencyId, userId, moved);
+      } catch (e) {
+        // Warm needs warm_leads.sql; the channels stay added and appear on Warm once it is run
+        if (!isMissingTable(e as { code?: string })) throw e;
+      }
+    }
+    if (what === 'restore') {
+      // Back to Radar from Warm: its Warm row goes too
+      for (let i = 0; i < moved.length; i += 100) {
+        await admin.from('warm_leads').delete().eq('agency_id', agencyId).in('radar_channel_id', moved.slice(i, i + 100));
+      }
+    }
+    return { success: true, done: moved.length };
   } catch (err) {
     return fail(err);
   }
