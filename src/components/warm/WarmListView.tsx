@@ -8,7 +8,7 @@ import SelectBar from '@/components/common/SelectBar';
 import FeelzBotReviewButton from '@/components/warm/FeelzBotReviewButton';
 import PasteResearchModal from '@/components/warm/PasteResearchModal';
 import MoveToWarmLeadsModal from '@/components/radar/MoveToWarmLeadsModal';
-import { backToRadarAction, getWarmListAction, moveGoodToLeadSetAction, rateWarmLeadsAction, saveWarmLeadsAction } from '@/actions/warm';
+import { backToRadarAction, getWarmListAction, moveGoodToContactsAction, rateWarmLeadsAction, saveWarmLeadsAction } from '@/actions/warm';
 import { TIER, initial as initialOf } from '@/lib/radar/format';
 import { domainOf, parsePocs, RATINGS, type WarmLead, type WarmRating } from '@/lib/warm/shared';
 
@@ -148,11 +148,11 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
           type="button"
           disabled={readOnly || !goodToMove}
           onClick={() => setMoveGood(true)}
-          title={goodToMove ? 'Make a Lead Set from the Good leads, for People, Find emails and Email Writing' : 'Rate leads Good first'}
+          title={goodToMove ? 'Move the Good leads to Contacts, where you find each person and their email' : 'Rate leads Good first'}
           className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] text-[13px] font-medium text-white cursor-pointer hover:brightness-95 disabled:opacity-60 disabled:cursor-default"
           style={{ backgroundColor: GREEN }}
         >
-          <SFIcon icon={sfPersonCropCircleBadgeCheckmark} className="w-3.5 h-3.5" /> Move Good to Lead Set
+          <SFIcon icon={sfPersonCropCircleBadgeCheckmark} className="w-3.5 h-3.5" /> Move to Contacts
           <span className="ml-1 min-w-5 px-1.5 rounded-full text-[11px] leading-[18px] text-center" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
             {goodToMove}
           </span>
@@ -478,8 +478,8 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
                     </td>
                     <td className={`${td} text-[12.5px] text-[var(--text-secondary)]`}>
                       {l.moved_set_id ? (
-                        <Link href={`/pipeline?set=${l.moved_set_id}`} prefetch={false} className="underline" style={{ color: GREEN }}>
-                          In Lead Set
+                        <Link href={`/radar/contacts?set=${l.moved_set_id}`} prefetch={false} className="underline" style={{ color: GREEN }}>
+                          In Contacts
                         </Link>
                       ) : (
                         l.stage === 'new' ? 'New' : l.stage
@@ -529,11 +529,11 @@ export default function WarmListView({ list, leads: initialLeads, pool = false, 
           defaultName={list.name}
           onClose={() => setMoveGood(false)}
           onMove={async (name) => {
-            const r = await moveGoodToLeadSetAction(list.id, name);
+            const r = await moveGoodToContactsAction(list.id, name);
             if (!r.success) return r.error;
             setMoveGood(false);
             setLeads((prev) => prev.map((l) => (l.rating === 'good' && !l.moved_set_id ? { ...l, moved_set_id: r.setId, stage: 'moved' } : l)));
-            setMsg({ t: 'Moved', b: `${r.moved} Good lead${r.moved === 1 ? '' : 's'} are now a Lead Set.`, link: { href: `/pipeline?set=${r.setId}`, label: 'Open Lead Set' } });
+            setMsg({ t: 'Moved to Contacts', b: `${r.moved} Good lead${r.moved === 1 ? '' : 's'} are in Contacts.`, link: { href: `/radar/contacts?set=${r.setId}`, label: 'Open Contacts' } });
             return '';
           }}
         />
@@ -624,7 +624,7 @@ function MoveGoodModal({ count, defaultName, onClose, onMove }: { count: number;
   const [err, setErr] = useState('');
   return (
     <Modal
-      title={`Move ${count} Good lead${count === 1 ? '' : 's'} to a Lead Set`}
+      title={`Move ${count} Good lead${count === 1 ? '' : 's'} to Contacts`}
       onClose={onClose}
       footer={
         <>
@@ -642,14 +642,14 @@ function MoveGoodModal({ count, defaultName, onClose, onMove }: { count: number;
             className="px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             style={{ backgroundColor: GREEN }}
           >
-            {busy ? 'Moving…' : 'Make Lead Set'}
+            {busy ? 'Moving…' : 'Move to Contacts'}
           </button>
         </>
       }
     >
-      <p>The Good leads become a new Lead Set with their notes and Prime POC, ready for People, Find emails and Email Writing. Each lead is moved once.</p>
+      <p>The Good leads go to Contacts with their notes and Prime POC. There you find each person and their email. Moving more leads under the same name adds them to that contact set.</p>
       <label className="block">
-        <span className="block font-semibold text-[var(--text-primary)] mb-1">Lead Set name</span>
+        <span className="block font-semibold text-[var(--text-primary)] mb-1">Contact set name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className="w-full h-9 px-3 rounded-[10px] border text-[13px] bg-[var(--bg-surface)] text-[var(--text-primary)]" style={{ borderColor: 'var(--border-subtle)' }} />
       </label>
       {err && <p className="text-[12px] text-[#b45309]">{err}</p>}

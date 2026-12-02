@@ -350,13 +350,14 @@ export async function pasteWarmResearchAction(
   }
 }
 
-/* ── Good leads -> a Lead Set (People, Find emails, Email Writing) ───────── */
+/* ── Good leads -> Contacts ──────────────────────────────────────────────── */
 
 /**
- * Makes a Lead Set from the list's Good leads, with their notes and Prime POC (as the PEOPLE line the
- * Prime POC column reads), so Find emails can run on them. Each lead is moved once.
+ * Move to Contacts: the list's Good leads become contact companies (a contact set with this name; moving
+ * again into the same name adds to it). Their notes and Prime POC come along, so Contacts can find each
+ * person's email. Each lead is moved once.
  */
-export async function moveGoodToLeadSetAction(listId: string, setName: string): Promise<{ success: true; moved: number; setId: string } | Fail> {
+export async function moveGoodToContactsAction(listId: string, setName: string): Promise<{ success: true; moved: number; setId: string } | Fail> {
   try {
     const name = String(setName || '').trim().slice(0, 120);
     if (!isUuid(listId) || !name) return { success: false, error: 'Type a name for the Lead Set.' };
@@ -377,11 +378,28 @@ export async function moveGoodToLeadSetAction(listId: string, setName: string): 
     const release = () =>
       admin.from('warm_leads').update({ stage: 'new' }).eq('agency_id', agencyId).in('id', good.map((l) => l.id)).eq('stage', 'moving');
 
-    const made = await createLeadSetAction(name, undefined, undefined, 'lead');
-    if (!made.success || !made.data) {
-      await release();
-      return { success: false, error: made.error || 'Could not make the Lead Set.' };
+    // A contact set with this name already made from Warm is added to, not made twice
+    let target: { id: string; set_name: string; set_number: number | null } | null = null;
+    const { data: same } = await admin.from('lead_sets').select('id, set_name, set_number').eq('agency_id', agencyId).eq('set_name', name).limit(5);
+    if (same?.length) {
+      const { data: ours } = await admin
+        .from('warm_leads')
+        .select('moved_set_id')
+        .eq('agency_id', agencyId)
+        .in('moved_set_id', same.map((s: { id: string }) => s.id))
+        .limit(1);
+      const hit = ours?.[0]?.moved_set_id;
+      if (hit) target = same.find((s: { id: string }) => s.id === hit) || null;
     }
+    if (!target) {
+      const made = await createLeadSetAction(name, undefined, undefined, 'lead');
+      if (!made.success || !made.data) {
+        await release();
+        return { success: false, error: made.error || 'Could not make the contact set.' };
+      }
+      target = { id: made.data.id, set_name: made.data.set_name, set_number: made.data.set_number ?? null };
+    }
+    const made = { data: target };
     const toGuest = (l: WarmLead): Partial<Guest> => {
       const company = l.company || l.name;
       return {
@@ -398,7 +416,7 @@ export async function moveGoodToLeadSetAction(listId: string, setName: string): 
         ),
       };
     };
-    const imported = await bulkImportGuestsAction(good.map(toGuest), { setId: made.data.id, setName: made.data.set_name, setNumber: made.data.set_number }, 'lead', {
+    const imported = await bulkImportGuestsAction(good.map(toGuest), { setId: made.data.id, setName: made.data.set_name, setNumber: made.data.set_number ?? undefined }, 'lead', {
       skipRevalidate: true,
     });
     if (!imported.success) {

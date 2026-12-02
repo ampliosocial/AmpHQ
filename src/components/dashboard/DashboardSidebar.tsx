@@ -7,14 +7,12 @@ import {
   sfFlame,
   sfListBullet,
   SFIcon,
-  sfMagnifyingglass,
   sfChartBar,
   sfChartBarXaxis,
   sfFolderFill,
   sfFolderBadgePlus,
   sfGrid,
   sfPerson2,
-  sfPerson2Fill,
   sfPersonBadgeCheckmark,
   sfPersonBadgeCheckmarkFill,
   sfChevronDown,
@@ -57,7 +55,8 @@ export default function DashboardSidebar({
   const isRadarActive = pathname === '/radar';
   const isWarmActive = pathname === '/radar/warm';
   const isWarmLeadsActive = pathname.startsWith('/radar/leads');
-  const isRadarGroupActive = isRadarActive || isWarmActive || isWarmLeadsActive;
+  const isContactsActive = pathname.startsWith('/radar/contacts');
+  const isRadarGroupActive = isRadarActive || isWarmActive || isWarmLeadsActive || isContactsActive;
   const [radarOpenOverride, setRadarOpenOverride] = useState<boolean | null>(null);
   const radarOpen = radarOpenOverride ?? true;
   // Accordion open/close state for Outreach menu
@@ -298,6 +297,7 @@ export default function DashboardSidebar({
                 { href: '/radar', label: 'YouTube Radar', icon: sfDotRadiowavesLeftAndRight, on: isRadarActive },
                 { href: '/radar/warm', label: 'Warm', icon: sfFlame, on: isWarmActive },
                 { href: '/radar/leads', label: 'Warm Leads', icon: sfListBullet, on: isWarmLeadsActive },
+                { href: '/radar/contacts', label: 'Contacts', icon: sfPerson2, on: isContactsActive },
               ].map((it) => (
                 <Link
                   key={it.href}
