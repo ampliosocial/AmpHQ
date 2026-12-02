@@ -8,28 +8,19 @@
  * the screen updates itself, which keeps database traffic low.
  */
 
-import { getSessionContext } from '@/lib/supabase/session';
-import { getAdminClient, isUuid, PORTAL_STAFF_ROLES, type AdminClient } from '@/lib/portalAccess';
+import { isUuid, type AdminClient } from '@/lib/portalAccess';
+import { requireStaff, isMissingTable, fail, type Fail } from '@/lib/radar/server';
 import { safeUrl } from '@/lib/radar/parse';
 import {
   isRadarLane,
+  isRadarListKey,
   RADAR_COLUMNS,
   RADAR_LANES,
   type RadarChannel,
   type RadarExtra,
   type RadarInput,
-  type RadarLane,
+  type RadarListKey,
 } from '@/lib/radar/shared';
-import { createLeadSetAction, updateLeadSetAction } from '@/actions/sets';
-import { extractLeadSetMetadata } from '@/lib/metadataSerializer';
-import { bulkImportGuestsAction } from '@/actions/leads';
-import type { Guest, YtClassificationResult, YtVerdict } from '@/types/crm';
-
-type Fail = { success: false; error: string };
-const fail = (err: unknown): Fail => ({ success: false, error: (err as Error)?.message || 'Something went wrong.' });
-
-/** Postgres "relation does not exist", or PostgREST's "not in the schema cache". */
-const isMissingTable = (e: { code?: string } | null) => Boolean(e && (e.code === '42P01' || e.code === 'PGRST205'));
 
 const SETUP_NOTE = 'Run supabase/radar_channels.sql in Supabase (SQL Editor) to switch on YouTube Radar.';
 /** Ids or rows per call: the browser sends bigger jobs in pieces, so each request stays short. */
@@ -37,16 +28,6 @@ const MAX_PER_CALL = 200;
 /** Supabase returns at most 1,000 rows per request, so lists are read in pages up to this many. */
 const LIST_LIMIT = 5000;
 const PAGE = 1000;
-
-async function requireStaff(): Promise<{ admin: AdminClient; agencyId: string; userId: string }> {
-  const { user, profile } = await getSessionContext();
-  if (!user) throw new Error('Unauthorized');
-  if (!profile?.agency_id) throw new Error('No agency found');
-  if (!PORTAL_STAFF_ROLES.includes(String(profile.role || ''))) throw new Error('Permission denied.');
-  const admin = getAdminClient();
-  if (!admin) throw new Error('The server key is not set up.');
-  return { admin, agencyId: profile.agency_id, userId: user.id };
-}
 
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -58,7 +39,7 @@ const int = (v: unknown) => {
 /* ── Read ─────────────────────────────────────────────────────────────────── */
 
 /** Every channel in one list, best score first, read 1,000 at a time. */
-async function readLane(admin: AdminClient, agencyId: string, lane: RadarLane, columns: string) {
+async function readLane(admin: AdminClient, agencyId: string, lane: RadarListKey, columns: string) {
   const rows: unknown[] = [];
   for (let from = 0; from < LIST_LIMIT; from += PAGE) {
     const { data, error } = await admin
@@ -80,24 +61,26 @@ async function readLane(admin: AdminClient, agencyId: string, lane: RadarLane, c
 export interface RadarData {
   ready: boolean;
   note?: string;
-  counts: Record<RadarLane, number>;
+  /** The four Radar lists, plus Warm ('added'). */
+  counts: Record<RadarListKey, number>;
   channels: RadarChannel[];
 }
 
-const ZERO_COUNTS = Object.fromEntries(RADAR_LANES.map(([k]) => [k, 0])) as Record<RadarLane, number>;
+const ALL_KEYS: RadarListKey[] = [...RADAR_LANES.map(([k]) => k), 'added'];
+const ZERO_COUNTS = Object.fromEntries(ALL_KEYS.map((k) => [k, 0])) as Record<RadarListKey, number>;
 
 /** The counts for every list and the channels in one list (best score first). */
 export async function getRadarDataAction(lane: string): Promise<({ success: true } & RadarData) | Fail> {
   try {
-    if (!isRadarLane(lane)) return { success: false, error: 'Unknown list.' };
+    if (!isRadarListKey(lane)) return { success: false, error: 'Unknown list.' };
     const { admin, agencyId } = await requireStaff();
-    const countOf = (k: RadarLane) =>
+    const countOf = (k: RadarListKey) =>
       admin.from('radar_channels').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).eq('lane', k);
-    const [list, ...counts] = await Promise.all([readLane(admin, agencyId, lane, RADAR_COLUMNS), ...RADAR_LANES.map(([k]) => countOf(k))]);
+    const [list, ...counts] = await Promise.all([readLane(admin, agencyId, lane, RADAR_COLUMNS), ...ALL_KEYS.map((k) => countOf(k))]);
     if (isMissingTable(list.error)) return { success: true, ready: false, note: SETUP_NOTE, counts: ZERO_COUNTS, channels: [] };
     if (list.error) return { success: false, error: list.error.message };
     const c = { ...ZERO_COUNTS };
-    RADAR_LANES.forEach(([k], i) => {
+    ALL_KEYS.forEach((k, i) => {
       c[k] = counts[i]?.count ?? 0;
     });
     return { success: true, ready: true, counts: c, channels: (list.data || []) as RadarChannel[] };
@@ -124,7 +107,7 @@ export async function getRadarExportAction(
   lane: string
 ): Promise<{ success: true; rows: (RadarChannel & { extra: RadarExtra })[] } | Fail> {
   try {
-    if (!isRadarLane(lane)) return { success: false, error: 'Unknown list.' };
+    if (!isRadarListKey(lane)) return { success: false, error: 'Unknown list.' };
     const { admin, agencyId } = await requireStaff();
     const { data, error } = await readLane(admin, agencyId, lane, `${RADAR_COLUMNS}, extra`);
     if (error) return { success: false, error: error.message };
@@ -207,8 +190,10 @@ export async function importRadarAction(
     }
 
     const now = new Date().toISOString();
-    const keepLane = rows.filter((r) => laneOf.get(r.channel_key) === 'added');
-    const setLane = rows.filter((r) => laneOf.get(r.channel_key) !== 'added');
+    // Already in Warm or in a Warm Leads list: keep it there
+    const moved = (k: string) => laneOf.get(k) === 'added' || laneOf.get(k) === 'listed';
+    const keepLane = rows.filter((r) => moved(r.channel_key));
+    const setLane = rows.filter((r) => !moved(r.channel_key));
     const base = (r: (typeof rows)[number]) => ({ ...r, agency_id: agencyId, updated_at: now });
 
     if (setLane.length) {
@@ -230,145 +215,31 @@ export async function importRadarAction(
 
 /* ── Add, Skip, Bring back ────────────────────────────────────────────────── */
 
-const VERDICT: Record<string, YtVerdict> = {
-  podcast: 'podcast',
-  'podcast (mixed)': 'podcast_mixed',
-  'webinar series': 'webinar_series',
-  'long form': 'long_form',
-  'too few videos': 'no_videos',
-};
-
-/** A Radar channel as a lead in the Sorting Library, with its Radar numbers kept for the review. */
-function toLead(c: RadarChannel & { extra: RadarExtra }): Partial<Guest> {
-  const company = c.company || c.name;
-  const yt: YtClassificationResult = {
-    channelId: '',
-    tier: (['A', 'B', 'C'].includes(c.tier) ? c.tier : '') as YtClassificationResult['tier'],
-    verdict: VERDICT[(c.format || '').toLowerCase()] || 'other',
-    score: c.score ?? 0,
-    reasons: c.extra?.why_it_fits || '',
-    medianMinutes: c.median_minutes ?? 0,
-    pct20MinPlus: 0,
-    pct40MinPlus: 0,
-    uploadRhythm: c.rhythm || '',
-    daysSinceLastUpload: c.latest_days ?? 0,
-    uploadsLast30d: 0,
-    subscribers: c.subscribers ?? 0,
-    totalVideos: c.total_videos ?? undefined,
-    longCount: c.long_n ?? undefined,
-    shortCount: c.shorts_n ?? undefined,
-    country: c.country || undefined,
-    sampleTitles: c.extra?.latest_title || undefined,
-  };
-  const raw: Record<string, string> = {
-    Source: 'YouTube Radar',
-    'Channel name': c.name,
-    'Channel type': c.kind,
-    Format: c.format,
-    Score: c.score == null ? '' : String(c.score),
-    Subscribers: c.subscribers == null ? '' : String(c.subscribers),
-    'Upload rhythm': c.rhythm,
-    'Last upload': c.last_upload,
-    'Latest video': c.extra?.latest_title || '',
-    'Latest video link': c.extra?.latest_url || '',
-    // Kept short: notes are read on every Sorting page open. The full text stays in YouTube Radar.
-    'Why it fits': (c.extra?.why_it_fits || '').slice(0, 300),
-    'Watch out': (c.extra?.watch_out || '').slice(0, 300),
-  };
-  return {
-    name: company,
-    company,
-    website: c.website,
-    youtube: c.url,
-    linkedin: c.linkedin,
-    email: c.email,
-    pipeline_type: 'yt_sorting',
-    yt_classification: yt,
-    raw_data: Object.fromEntries(Object.entries(raw).filter(([, v]) => v)),
-  };
-}
-
-/** Today's Radar set in the Sorting Library ("Radar · 2 Dec 2026"), made and shared with the team when missing. */
-async function todaysSet(admin: AdminClient, agencyId: string, userId: string) {
-  const name = `Radar · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}`;
-  const { data: found } = await admin
-    .from('lead_sets')
-    .select('id, set_name, set_number, creator_name')
-    .eq('agency_id', agencyId)
-    .eq('set_name', name)
-    .limit(5);
-  const existing = (found || []).find((s: Record<string, unknown>) => extractLeadSetMetadata(s).pipeline_type === 'yt_sorting');
-  if (existing) return { id: existing.id as string, name, number: existing.set_number as number };
-
-  const made = await createLeadSetAction(name, undefined, undefined, 'yt_sorting');
-  if (!made.success || !made.data) throw new Error(made.error || 'Could not make the Radar set.');
-  // Everyone on the team can review a Radar set, not just whoever pressed Add first
-  const { data: team } = await admin.from('profiles').select('id, role').eq('agency_id', agencyId);
-  const others = (team || [])
-    .filter((p: { id: string; role?: string }) => p.id !== userId && p.role !== 'client')
-    .map((p: { id: string }) => p.id);
-  if (others.length) await updateLeadSetAction(made.data.id, { allowedUserIds: others });
-  return { id: made.data.id, name, number: made.data.set_number };
-}
-
-export async function radarActAction(
-  ids: string[],
-  what: 'add' | 'skip' | 'restore'
-): Promise<{ success: true; done: number; setName?: string; setId?: string } | Fail> {
+/**
+ * Add: Needs review or Waiting -> Warm. Skip: -> Skipped. Bring back: Skipped or Warm -> Needs review.
+ * A channel already moved on is left alone, so two people pressing at once can't move it twice.
+ */
+export async function radarActAction(ids: string[], what: 'add' | 'skip' | 'restore'): Promise<{ success: true; done: number } | Fail> {
   try {
     if (!Array.isArray(ids) || !ids.length || ids.length > MAX_PER_CALL || !ids.every(isUuid)) {
       return { success: false, error: 'Nothing to do.' };
     }
-    const { admin, agencyId, userId } = await requireStaff();
-    const now = new Date().toISOString();
-
-    if (what === 'skip' || what === 'restore') {
-      const from = what === 'skip' ? ['review', 'qualified'] : ['skipped'];
-      const { data, error } = await admin
-        .from('radar_channels')
-        .update({ lane: what === 'skip' ? 'skipped' : 'review', updated_at: now })
-        .eq('agency_id', agencyId)
-        .in('id', ids)
-        .in('lane', from)
-        .select('id');
-      if (error) return { success: false, error: error.message };
-      return { success: true, done: (data || []).length };
-    }
-
-    if (what !== 'add') return { success: false, error: 'Unknown action.' };
-    const set = await todaysSet(admin, agencyId, userId);
-
-    // Which list each one is in now, so a failed add can put it back there
-    const { data: before } = await admin.from('radar_channels').select('id, lane').eq('agency_id', agencyId).in('id', ids);
-    const wasIn = new Map<string, string>((before || []).map((r: { id: string; lane: string }) => [r.id, r.lane]));
-
-    // Claim the channels first: if two people press Add at once, each channel is added only once
-    const { data: claimed, error } = await admin
+    const rule = {
+      add: { to: 'added', from: ['review', 'qualified'] },
+      skip: { to: 'skipped', from: ['review', 'qualified', 'added'] },
+      restore: { to: 'review', from: ['skipped', 'added'] },
+    }[what];
+    if (!rule) return { success: false, error: 'Unknown action.' };
+    const { admin, agencyId } = await requireStaff();
+    const { data, error } = await admin
       .from('radar_channels')
-      .update({ lane: 'added', added_set_id: set.id, updated_at: now })
+      .update({ lane: rule.to, updated_at: new Date().toISOString() })
       .eq('agency_id', agencyId)
       .in('id', ids)
-      .in('lane', ['review', 'qualified'])
-      .select(`${RADAR_COLUMNS}, extra`);
+      .in('lane', rule.from)
+      .select('id');
     if (error) return { success: false, error: error.message };
-    const chosen = (claimed || []) as (RadarChannel & { extra: RadarExtra })[];
-    if (!chosen.length) return { success: true, done: 0, setName: set.name, setId: set.id };
-
-    const imported = await bulkImportGuestsAction(
-      chosen.map(toLead),
-      { setId: set.id, setName: set.name, setNumber: set.number },
-      'yt_sorting',
-      { skipRevalidate: true }
-    );
-    if (!imported.success) {
-      // Put each channel back in the list it came from
-      for (const lane of ['review', 'qualified'] as const) {
-        const back = chosen.filter((c) => wasIn.get(c.id) === lane).map((c) => c.id);
-        if (back.length) await admin.from('radar_channels').update({ lane, added_set_id: null }).eq('agency_id', agencyId).in('id', back);
-      }
-      return { success: false, error: imported.error || 'Could not add the channels.' };
-    }
-    return { success: true, done: chosen.length, setName: set.name, setId: set.id };
+    return { success: true, done: (data || []).length };
   } catch (err) {
     return fail(err);
   }

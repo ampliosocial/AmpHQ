@@ -21,6 +21,8 @@ const TABLES = [
   'portal_messages',
   'api_usage',
   'radar_channels',
+  'warm_lists',
+  'warm_leads',
 ];
 
 /**

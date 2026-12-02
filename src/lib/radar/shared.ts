@@ -13,10 +13,17 @@ export const RADAR_LANES = [
 export type RadarLane = (typeof RADAR_LANES)[number][0];
 export const isRadarLane = (v: unknown): v is RadarLane => RADAR_LANES.some(([k]) => k === v);
 
+/**
+ * Where a channel goes after Radar: Add puts it in Warm ('added'); moving it into a named Warm Leads list
+ * makes it 'listed'. Lane values need no database change.
+ */
+export type RadarListKey = RadarLane | 'added';
+export const isRadarListKey = (v: unknown): v is RadarListKey => v === 'added' || isRadarLane(v);
+
 /** One channel as the list shows it (the long text is loaded only when a row is opened). */
 export interface RadarChannel {
   id: string;
-  lane: RadarLane | 'added';
+  lane: RadarLane | 'added' | 'listed';
   name: string;
   company: string;
   kind: string;

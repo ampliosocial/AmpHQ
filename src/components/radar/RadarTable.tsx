@@ -4,10 +4,11 @@ import React from 'react';
 import { SFIcon, sfEnvelope } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import { KIND, TIER, compact, initial, lastLabel, rhythmLabel } from '@/lib/radar/format';
-import type { RadarChannel, RadarLane } from '@/lib/radar/shared';
+import type { RadarChannel, RadarListKey } from '@/lib/radar/shared';
 
 interface Props {
-  lane: RadarLane;
+  /** Which list is open; 'added' is Warm. */
+  lane: RadarListKey;
   channels: RadarChannel[];
   ticked: ReadonlySet<string>;
   selected: string | null;
@@ -32,7 +33,8 @@ export default function RadarTable({ lane, channels, ticked, selected, busy, onT
     <table className="w-full table-fixed border-collapse text-[13px]">
       <colgroup>
         <col style={{ width: 40 }} />
-        <col style={{ width: '25%' }} />
+        <col style={{ width: 46 }} />
+        <col style={{ width: '24%' }} />
         <col style={{ width: '10%' }} />
         <col style={{ width: '10%' }} />
         <col style={{ width: '13%' }} />
@@ -44,7 +46,7 @@ export default function RadarTable({ lane, channels, ticked, selected, busy, onT
       </colgroup>
       <thead>
         <tr className="text-left text-[11.5px] text-[var(--text-muted)]">
-          {['', 'Channel', 'Type', 'Tier', 'Videos', 'Length', 'Last', 'Links', 'Score', ''].map((h, i) => (
+          {['', '#', 'Channel', 'Type', 'Tier', 'Videos', 'Length', 'Last', 'Links', 'Score', ''].map((h, i) => (
             <th key={i} className="sticky top-0 z-[1] font-medium px-2 py-2 whitespace-nowrap" style={{ backgroundColor: 'var(--bg-subtle)' }}>
               {i === 0 && canTick ? (
                 <input type="checkbox" aria-label="Tick all" checked={allTicked} onChange={onTickAll} className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#1d9e75]" />
@@ -56,7 +58,7 @@ export default function RadarTable({ lane, channels, ticked, selected, busy, onT
         </tr>
       </thead>
       <tbody>
-        {channels.map((c) => {
+        {channels.map((c, i) => {
           const kind = KIND[c.kind] || KIND.unclear;
           const tier = TIER[c.tier];
           const on = selected === c.id;
@@ -72,6 +74,7 @@ export default function RadarTable({ lane, channels, ticked, selected, busy, onT
                   <input type="checkbox" aria-label={`Tick ${c.name}`} checked={ticked.has(c.id)} onChange={() => onTick(c.id)} className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#1d9e75]" />
                 )}
               </td>
+              <td className="px-2 py-[9px] border-t border-[var(--border-subtle)] align-middle text-[12px] text-[var(--text-muted)] tabular-nums">{i + 1}</td>
               <td className="px-2 py-[9px] border-t border-[var(--border-subtle)] align-middle">
                 <span className="flex items-center gap-2.5 min-w-0">
                   <span

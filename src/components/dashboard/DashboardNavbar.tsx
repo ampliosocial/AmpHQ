@@ -95,6 +95,9 @@ export default function DashboardNavbar({
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.startsWith('/radar/leads')) return 'Warm Leads';
+    if (pathname.startsWith('/radar/warm')) return 'Warm';
+    if (pathname.startsWith('/radar')) return 'YouTube Radar';
     if (pathname.includes('/yt-sorting/sets')) return 'Sorting Library';
     if (pathname.includes('/yt-sorting')) return 'YT Sorting';
     if (pathname.includes('/pipeline/sets')) return 'Lead Sets';

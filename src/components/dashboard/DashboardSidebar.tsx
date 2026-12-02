@@ -4,6 +4,8 @@ import ThemeToggle from '@/components/dashboard/ThemeToggle';
 import OpporaCredits from '@/components/dashboard/OpporaCredits';
 import {
   sfDotRadiowavesLeftAndRight,
+  sfFlame,
+  sfListBullet,
   SFIcon,
   sfMagnifyingglass,
   sfChartBar,
@@ -50,8 +52,14 @@ export default function DashboardSidebar({
   const isPipelineSetLibraryActive = pathname === '/pipeline/sets';
 
   const isPipelineActive = pathname === '/pipeline' && !isPipelineSetLibraryActive;
+  const isOutreachActive = isPipelineActive || isPipelineSetLibraryActive;
+  // Radar: YouTube Radar -> Warm -> Warm Leads
   const isRadarActive = pathname === '/radar';
-  const isOutreachActive = isPipelineActive || isPipelineSetLibraryActive || isRadarActive;
+  const isWarmActive = pathname === '/radar/warm';
+  const isWarmLeadsActive = pathname.startsWith('/radar/leads');
+  const isRadarGroupActive = isRadarActive || isWarmActive || isWarmLeadsActive;
+  const [radarOpenOverride, setRadarOpenOverride] = useState<boolean | null>(null);
+  const radarOpen = radarOpenOverride ?? true;
   // Accordion open/close state for Outreach menu
   const [outreachOpenOverride, setOutreachOpenOverride] = useState<boolean | null>(null);
   const outreachOpen = outreachOpenOverride ?? (isOutreachActive ? true : true);
@@ -265,6 +273,58 @@ export default function DashboardSidebar({
           )}
         </div>
 
+        {/* Radar Category: YouTube Radar -> Warm -> Warm Leads */}
+        <div className="flex flex-col gap-1 mt-1.5">
+          {!collapsed ? (
+            <button
+              type="button"
+              onClick={() => setRadarOpenOverride(!radarOpen)}
+              className="w-full flex items-center justify-between h-5 px-2.5 font-caps-medium-12 transition-colors cursor-pointer select-none text-left"
+              style={{
+                color: isRadarGroupActive ? 'var(--text-primary)' : 'var(--text-muted, #8c93a0)',
+              }}
+            >
+              <span>RADAR</span>
+              <SFIcon icon={sfChevronDown} className={`w-2.5 h-2.5 opacity-70 transition-transform duration-200 ${radarOpen ? 'rotate-180' : ''}`} />
+            </button>
+          ) : (
+            <div className="h-5 w-full flex items-center justify-center">
+              <div className="w-8 h-px bg-[var(--border-subtle)]" />
+            </div>
+          )}
+          {(collapsed || radarOpen) && (
+            <div className="flex flex-col gap-1">
+              {[
+                { href: '/radar', label: 'YouTube Radar', icon: sfDotRadiowavesLeftAndRight, on: isRadarActive },
+                { href: '/radar/warm', label: 'Warm', icon: sfFlame, on: isWarmActive },
+                { href: '/radar/leads', label: 'Warm Leads', icon: sfListBullet, on: isWarmLeadsActive },
+              ].map((it) => (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  prefetch={false}
+                  className={`flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12 ${it.on ? '' : 'hover:bg-[var(--bg-surface-hover)]'}`}
+                  style={{
+                    fontWeight: it.on ? 'var(--font-bold)' : 'var(--font-medium)',
+                    backgroundColor: it.on ? 'var(--nav-active-bg)' : undefined,
+                    color: it.on ? 'var(--nav-active-text)' : 'var(--text-secondary)',
+                  }}
+                  title={collapsed ? it.label : undefined}
+                >
+                  <div className="w-4 h-4 flex-none flex items-center justify-center">
+                    <SFIcon icon={it.icon} className="w-3.5 h-3.5" />
+                  </div>
+                  <span
+                    className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${it.on ? 'font-semibold-12' : ''}`}
+                  >
+                    {it.label}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* 3. Outreach Category Title Header */}
         <div className="flex flex-col gap-1 mt-1.5">
           {!collapsed ? (
@@ -294,39 +354,6 @@ export default function DashboardSidebar({
           {/* Sub-items under Outreach */}
           {(collapsed || outreachOpen) && (
             <div className="flex flex-col gap-1">
-              {/* YouTube Radar: channels uploaded from Feelz Bot */}
-              <Link
-                href="/radar"
-                prefetch={false}
-                className="flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12"
-                style={{
-                  fontWeight: isRadarActive ? 'var(--font-bold)' : 'var(--font-medium)',
-                  backgroundColor: isRadarActive ? 'var(--nav-active-bg)' : 'transparent',
-                  color: isRadarActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isRadarActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isRadarActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-                title={collapsed ? 'YouTube Radar' : undefined}
-              >
-                <div className="w-4 h-4 flex-none flex items-center justify-center">
-                  <SFIcon icon={sfDotRadiowavesLeftAndRight} className="w-3.5 h-3.5" />
-                </div>
-                <span
-                  className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    } ${isRadarActive ? 'font-semibold-12' : ''}`}
-                >
-                  YouTube Radar
-                </span>
-              </Link>
-
               {/* Lead Sets Link for Outreach */}
               <Link
                 href="/pipeline/sets"

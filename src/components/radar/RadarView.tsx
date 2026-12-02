@@ -2,25 +2,30 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { SFIcon, sfArrowDownToLine, sfTrayAndArrowUp, sfDotRadiowavesLeftAndRight } from '@/components/icons';
+import { SFIcon, sfArrowDownToLine, sfTrayAndArrowUp, sfDotRadiowavesLeftAndRight, sfFlame } from '@/components/icons';
 import RadarTable from '@/components/radar/RadarTable';
 import UploadRadarModal from '@/components/radar/UploadRadarModal';
+import MoveToWarmLeadsModal from '@/components/radar/MoveToWarmLeadsModal';
+import SelectBar from '@/components/common/SelectBar';
 import { getRadarDataAction, getRadarDetailAction, getRadarExportAction, radarActAction, type RadarData } from '@/actions/radar';
 import { downloadRadarXlsx } from '@/lib/radar/exportXlsx';
-import { RADAR_LANES, type RadarChannel, type RadarExtra, type RadarLane } from '@/lib/radar/shared';
+import { RADAR_LANES, type RadarChannel, type RadarExtra, type RadarListKey } from '@/lib/radar/shared';
 
 const GREEN = '#1d9e75';
 type Msg = { t: string; b: string; link?: { href: string; label: string } } | null;
 
 interface Props {
   initial: RadarData;
+  /** 'radar': the four Radar lists. 'warm': the channels added from Radar, waiting to go into a Warm Leads list. */
+  mode?: 'radar' | 'warm';
   /** The preview page shows the layout without saving anything. */
   readOnly?: boolean;
 }
 
-/** YouTube Radar: channels from the Feelz Bot Radar export, shown as on Feelz Bot's Radar page. */
-export default function RadarView({ initial, readOnly = false }: Props) {
-  const [lane, setLane] = useState<RadarLane>('review');
+/** YouTube Radar and Warm: channels from the Feelz Bot Radar export, shown as on Feelz Bot's Radar page. */
+export default function RadarView({ initial, mode = 'radar', readOnly = false }: Props) {
+  const warm = mode === 'warm';
+  const [lane, setLane] = useState<RadarListKey>(warm ? 'added' : 'review');
   const [counts, setCounts] = useState(initial.counts);
   const [channels, setChannels] = useState<RadarChannel[]>(initial.channels);
   const [ready, setReady] = useState(initial.ready);
@@ -31,10 +36,11 @@ export default function RadarView({ initial, readOnly = false }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [upload, setUpload] = useState(false);
+  const [moving, setMoving] = useState<string[] | null>(null);
   /** The row whose details are being loaded; a slower earlier answer is ignored. */
   const wanted = useRef<string | null>(null);
 
-  const load = useCallback(async (k: RadarLane) => {
+  const load = useCallback(async (k: RadarListKey) => {
     setLoading(true);
     const res = await getRadarDataAction(k);
     setLoading(false);
@@ -47,7 +53,7 @@ export default function RadarView({ initial, readOnly = false }: Props) {
     setChannels(res.channels);
   }, []);
 
-  const switchLane = (k: RadarLane) => {
+  const switchLane = (k: RadarListKey) => {
     setLane(k);
     setTicked(new Set());
     setSelected(null);
@@ -72,11 +78,23 @@ export default function RadarView({ initial, readOnly = false }: Props) {
     return () => clearTimeout(t);
   }, [msg]);
 
+  /** Takes channels off the screen and moves their count, without reloading anything. */
+  const removeLocally = (ids: string[], to: RadarListKey | 'listed' | null) => {
+    const gone = new Set(ids);
+    setChannels((prev) => prev.filter((c) => !gone.has(c.id)));
+    setTicked(new Set());
+    if (selected && gone.has(selected)) setSelected(null);
+    setCounts((prev) => {
+      const next = { ...prev, [lane]: Math.max(0, prev[lane] - ids.length) };
+      if (to && to !== 'listed') next[to] += ids.length;
+      return next;
+    });
+  };
+
   const act = async (ids: string[], what: 'add' | 'skip' | 'restore') => {
     if (readOnly || !ids.length) return;
     setBusy(ids.length === 1 ? `${what}:${ids[0]}` : what);
     // Sent 100 at a time so each request stays short (ticking a whole list can be 500+ channels)
-    const res = { done: 0, setName: '', setId: '' };
     const doneIds: string[] = [];
     let error = '';
     for (let i = 0; i < ids.length; i += 100) {
@@ -86,31 +104,14 @@ export default function RadarView({ initial, readOnly = false }: Props) {
         error = r.error;
         break;
       }
-      res.done += r.done;
-      res.setName = r.setName || res.setName;
-      res.setId = r.setId || res.setId;
       doneIds.push(...part);
     }
     setBusy(null);
     if (error) setMsg({ t: 'Heads up', b: error });
     if (!doneIds.length) return;
-    // The screen updates itself: no page reload, no re-reading the list
-    const gone = new Set(doneIds);
-    setChannels((prev) => prev.filter((c) => !gone.has(c.id)));
-    setTicked(new Set());
-    if (selected && gone.has(selected)) setSelected(null);
-    setCounts((prev) => {
-      const next = { ...prev, [lane]: Math.max(0, prev[lane] - res.done) };
-      if (what === 'skip') next.skipped += res.done;
-      if (what === 'restore') next.review += res.done;
-      return next;
-    });
-    if (what === 'add' && res.done) {
-      setMsg({
-        t: 'Added',
-        b: `${res.done} ${res.done === 1 ? 'channel' : 'channels'} added to "${res.setName}" in the Sorting Library.`,
-        link: res.setId ? { href: `/yt-sorting?set=${res.setId}`, label: 'Open set' } : undefined,
-      });
+    removeLocally(doneIds, what === 'add' ? 'added' : what === 'skip' ? 'skipped' : 'review');
+    if (what === 'add') {
+      setMsg({ t: 'Added to Warm', b: `${doneIds.length} ${doneIds.length === 1 ? 'channel' : 'channels'} moved to Warm.`, link: { href: '/radar/warm', label: 'Open Warm' } });
     }
   };
 
@@ -123,7 +124,7 @@ export default function RadarView({ initial, readOnly = false }: Props) {
       setMsg({ t: 'Heads up', b: res.error });
       return;
     }
-    await downloadRadarXlsx(res.rows, RADAR_LANES.find(([k]) => k === lane)?.[1] || lane);
+    await downloadRadarXlsx(res.rows, warm ? 'Warm' : RADAR_LANES.find(([k]) => k === lane)?.[1] || lane);
   };
 
   const toggle = (id: string) =>
@@ -136,28 +137,38 @@ export default function RadarView({ initial, readOnly = false }: Props) {
   const allTicked = channels.length > 0 && channels.every((c) => ticked.has(c.id));
   const canAct = lane === 'review' || lane === 'qualified';
   const picked = useMemo(() => channels.find((c) => c.id === selected) || null, [channels, selected]);
+  const n = ticked.size;
+
+  const soft = 'h-8 px-3 rounded-[8px] text-[12.5px] cursor-pointer disabled:opacity-50 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]';
+  const solid = 'h-8 px-3 rounded-[8px] text-[12.5px] font-medium text-white cursor-pointer disabled:opacity-50 hover:brightness-95';
 
   return (
     <div className="w-full min-w-0 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="w-9 h-9 rounded-[10px] grid place-items-center" style={{ backgroundColor: 'rgba(29,158,117,0.12)', color: GREEN }}>
-          <SFIcon icon={sfDotRadiowavesLeftAndRight} className="w-[18px] h-[18px]" />
+        <span className="w-9 h-9 rounded-[10px] grid place-items-center" style={{ backgroundColor: warm ? 'rgba(234,88,12,0.12)' : 'rgba(29,158,117,0.12)', color: warm ? '#c2410c' : GREEN }}>
+          <SFIcon icon={warm ? sfFlame : sfDotRadiowavesLeftAndRight} className="w-[18px] h-[18px]" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-[17px] font-bold text-[var(--text-primary)]">YouTube Radar</h1>
-          <p className="text-[12px] text-[var(--text-muted)]">Channels found by Feelz Bot, shared with the team. Add the good ones to a set, skip the rest.</p>
+          <h1 className="text-[17px] font-bold text-[var(--text-primary)]">{warm ? 'Warm' : 'YouTube Radar'}</h1>
+          <p className="text-[12px] text-[var(--text-muted)]">
+            {warm
+              ? 'Channels added from YouTube Radar. Tick them (or a row range) and move them into a named Warm Leads list for review.'
+              : 'Channels found by Feelz Bot, shared with the team. Add the good ones to Warm, skip the rest.'}
+          </p>
         </div>
         <div className="grow" />
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => setUpload(true)}
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer hover:brightness-95 active:scale-[0.97] disabled:cursor-default"
-          style={{ backgroundColor: GREEN }}
-        >
-          <SFIcon icon={sfTrayAndArrowUp} className="w-3.5 h-3.5" />
-          Upload Radar Excel
-        </button>
+        {!warm && (
+          <button
+            type="button"
+            disabled={readOnly}
+            onClick={() => setUpload(true)}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer hover:brightness-95 active:scale-[0.97] disabled:cursor-default"
+            style={{ backgroundColor: GREEN }}
+          >
+            <SFIcon icon={sfTrayAndArrowUp} className="w-3.5 h-3.5" />
+            Upload Radar Excel
+          </button>
+        )}
       </div>
 
       {!ready && (
@@ -168,55 +179,32 @@ export default function RadarView({ initial, readOnly = false }: Props) {
 
       <div className="rounded-[var(--radius-xl,16px)] border overflow-hidden flex flex-col" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 px-3.5 py-2.5 border-b flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex gap-1" role="tablist" aria-label="Radar lists">
-            {RADAR_LANES.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={lane === k}
-                onClick={() => switchLane(k)}
-                className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] cursor-pointer transition-colors"
-                style={lane === k ? { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)', fontWeight: 500 } : { color: 'var(--text-secondary)' }}
-              >
-                {label} <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts[k].toLocaleString()}</span>
-              </button>
-            ))}
-          </div>
-          <div className="grow" />
-          {ticked.size > 0 && canAct && (
-            <>
-              <span className="text-[12.5px] text-[var(--text-secondary)]">{ticked.size} ticked</span>
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => act([...ticked], 'add')}
-                className="h-8 px-3 rounded-[8px] text-[12.5px] font-medium text-white cursor-pointer disabled:opacity-50 hover:brightness-95"
-                style={{ backgroundColor: GREEN }}
-              >
-                {busy === 'add' ? 'Adding…' : `Add ${ticked.size}`}
-              </button>
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => act([...ticked], 'skip')}
-                className="h-8 px-3 rounded-[8px] text-[12.5px] cursor-pointer disabled:opacity-50 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
-                style={{ backgroundColor: 'var(--bg-subtle)' }}
-              >
-                Skip {ticked.size}
-              </button>
-            </>
+          {warm ? (
+            <span className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] font-medium text-[var(--text-primary)]" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+              Waiting for a list <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts.added.toLocaleString()}</span>
+            </span>
+          ) : (
+            <div className="flex gap-1" role="tablist" aria-label="Radar lists">
+              {RADAR_LANES.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={lane === k}
+                  onClick={() => switchLane(k)}
+                  className="px-2.5 py-[5px] rounded-[6px] text-[12.5px] cursor-pointer transition-colors"
+                  style={lane === k ? { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)', fontWeight: 500 } : { color: 'var(--text-secondary)' }}
+                >
+                  {label} <span className="ml-1 text-[var(--text-muted)] tabular-nums">{counts[k].toLocaleString()}</span>
+                </button>
+              ))}
+            </div>
           )}
-          {ticked.size > 0 && lane === 'skipped' && (
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => act([...ticked], 'restore')}
-              className="h-8 px-3 rounded-[8px] text-[12.5px] cursor-pointer disabled:opacity-50 text-[var(--text-secondary)]"
-              style={{ backgroundColor: 'var(--bg-subtle)' }}
-            >
-              Bring back {ticked.size}
-            </button>
+          <div className="grow" />
+          {!warm && (
+            <Link href="/radar/warm" prefetch={false} className="text-[12.5px] mr-1 hover:underline" style={{ color: '#c2410c' }}>
+              Warm {counts.added.toLocaleString()}
+            </Link>
           )}
           <button
             type="button"
@@ -231,15 +219,55 @@ export default function RadarView({ initial, readOnly = false }: Props) {
           </button>
         </div>
 
+        {lane !== 'not_fit' && channels.length > 0 && (
+          <SelectBar
+            selected={n}
+            total={channels.length}
+            onAll={() => setTicked(new Set(channels.map((c) => c.id)))}
+            onNone={() => setTicked(new Set())}
+            onRange={(lo, hi) => setTicked(new Set(channels.slice(lo, hi + 1).map((c) => c.id)))}
+          >
+            {n > 0 && canAct && (
+              <>
+                <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'add')} className={solid} style={{ backgroundColor: GREEN }}>
+                  {busy === 'add' ? 'Adding…' : `Add ${n} to Warm`}
+                </button>
+                <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'skip')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                  Skip {n}
+                </button>
+              </>
+            )}
+            {n > 0 && lane === 'skipped' && (
+              <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'restore')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                Bring back {n}
+              </button>
+            )}
+            {n > 0 && warm && (
+              <>
+                <button type="button" disabled={!!busy || readOnly} onClick={() => setMoving([...ticked])} className={solid} style={{ backgroundColor: GREEN }}>
+                  Move {n} to Warm Leads
+                </button>
+                <button type="button" disabled={!!busy} onClick={() => act([...ticked], 'restore')} className={soft} style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                  Back to Radar
+                </button>
+              </>
+            )}
+          </SelectBar>
+        )}
+
         <div className="overflow-x-auto">
           {loading ? (
             <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">Loading…</div>
           ) : !channels.length ? (
             <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">
-              {lane === 'review' ? 'Nothing to review. Upload a Radar Excel from Feelz Bot to start.' : 'Empty.'}
+              {warm
+                ? 'Nothing in Warm. On YouTube Radar, tick channels and press Add to Warm.'
+                : lane === 'review'
+                  ? 'Nothing to review. Upload a Radar Excel from Feelz Bot to start.'
+                  : 'Empty.'}
             </div>
           ) : (
-            <div className="min-w-[1120px]">
+            <div className="min-w-[1160px]">
               <RadarTable
                 lane={lane}
                 channels={channels}
@@ -295,13 +323,27 @@ export default function RadarView({ initial, readOnly = false }: Props) {
 
       {upload && (
         <UploadRadarModal
-          defaultLane={lane}
+          defaultLane={lane === 'added' ? 'review' : lane}
           onClose={() => setUpload(false)}
           onDone={(k, summary) => {
             setUpload(false);
             setMsg({ t: 'Uploaded', b: summary });
             if (k === lane) load(k);
             else switchLane(k);
+          }}
+        />
+      )}
+
+      {moving && (
+        <MoveToWarmLeadsModal
+          ids={moving}
+          onClose={() => setMoving(null)}
+          onDone={(moved, listId, listName) => {
+            setMoving(null);
+            if (moved) {
+              removeLocally(moving.slice(0, moved), 'listed');
+              setMsg({ t: 'Moved', b: `${moved} ${moved === 1 ? 'channel' : 'channels'} in "${listName}".`, link: { href: `/radar/leads/${listId}`, label: 'Open list' } });
+            }
           }}
         />
       )}
