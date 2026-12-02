@@ -33,6 +33,9 @@ interface SidebarProps {
   canManageUsers?: boolean;
 }
 
+/** The Client group (Leads, Active Users) is kept in the code but hidden from the sidebar. */
+const SHOW_CLIENT_SECTION = false;
+
 export default function DashboardSidebar({
   collapsed,
   onToggle,
@@ -326,7 +329,8 @@ export default function DashboardSidebar({
           )}
         </div>
 
-        {/* 4. Client Category Title Header */}
+        {/* 4. Client Category Title Header (hidden for now; set SHOW_CLIENT_SECTION to true to bring it back) */}
+        {SHOW_CLIENT_SECTION && (
         <div className="flex flex-col gap-1 mt-1.5">
           {!collapsed ? (
             <button
@@ -423,6 +427,7 @@ export default function DashboardSidebar({
             </div>
           )}
         </div>
+        )}
       </nav>
       <div className="pt-2 mt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
         <OpporaCredits collapsed={collapsed} />
