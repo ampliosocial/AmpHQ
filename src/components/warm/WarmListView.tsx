@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SFIcon, sfChevronLeft, sfMagnifyingglass, sfXmark, sfEnvelope, sfPersonCropCircleBadgeCheckmark, sfDocument, sfArrowDownToLine } from '@/components/icons';
 import { downloadXlsx } from '@/lib/export/xlsx';
@@ -37,6 +37,8 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
   const [editing, setEditing] = useState<WarmLead | null>(null);
   const [paste, setPaste] = useState(false);
   const [moveGood, setMoveGood] = useState(false);
+  /** The last row ticked or unticked by hand, for Shift-click ranges. */
+  const lastTick = useRef<string | null>(null);
   const [msg, setMsg] = useState<{ t: string; b: string; link?: { href: string; label: string } } | null>(null);
 
   useEffect(() => {
@@ -74,6 +76,17 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
   const cur = Math.min(page, pages - 1);
   const pageRows = rows.slice(cur * PAGE_SIZE, cur * PAGE_SIZE + PAGE_SIZE);
   const goodToMove = leads.filter((l) => l.rating === 'good' && !l.moved_set_id).length;
+  /** Ticked leads split by what Move to Contacts does with them: only the Good ones not moved yet go. */
+  const tickedLeads = leads.filter((l) => ticked.has(l.id));
+  const pick = {
+    total: tickedLeads.length,
+    good: tickedLeads.filter((l) => l.rating === 'good' && !l.moved_set_id),
+    moved: tickedLeads.filter((l) => l.moved_set_id).length,
+    bad: tickedLeads.filter((l) => !l.moved_set_id && l.rating === 'bad').length,
+    skip: tickedLeads.filter((l) => !l.moved_set_id && l.rating === 'skip').length,
+    unrated: tickedLeads.filter((l) => !l.moved_set_id && !l.rating).length,
+  };
+  const moveCount = pick.total ? pick.good.length : goodToMove;
   const unrated = leads.filter((l) => !l.rating && (!tier || l.tier === tier)).length;
 
   const setRatingFor = async (ids: string[], r: WarmRating | '') => {
@@ -145,15 +158,23 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
         </button>
         <button
           type="button"
-          disabled={readOnly || !goodToMove}
+          disabled={readOnly || !moveCount}
           onClick={() => setMoveGood(true)}
-          title={goodToMove ? 'Move the Good leads to Contacts, where you find each person and their email' : 'Rate leads Good first'}
+          title={
+            pick.total
+              ? moveCount
+                ? `Move the ${moveCount} Good leads among the ${pick.total} ticked to Contacts`
+                : 'None of the ticked leads is Good and still to move'
+              : goodToMove
+                ? 'Move all Good leads to Contacts (tick rows to move only some)'
+                : 'Rate leads Good first'
+          }
           className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] text-[13px] font-medium text-white cursor-pointer hover:brightness-95 disabled:opacity-60 disabled:cursor-default"
           style={{ backgroundColor: GREEN }}
         >
           <SFIcon icon={sfPersonCropCircleBadgeCheckmark} className="w-3.5 h-3.5" /> Move to Contacts
           <span className="ml-1 min-w-5 px-1.5 rounded-full text-[11px] leading-[18px] text-center" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
-            {goodToMove}
+            {moveCount}
           </span>
         </button>
       </div>
@@ -345,14 +366,21 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
                         type="checkbox"
                         aria-label={`Tick ${l.company || l.name}`}
                         checked={ticked.has(l.id)}
-                        onChange={() =>
+                        title="Shift-click to tick every row between this one and the last one you clicked"
+                        onChange={(e) => {
+                          const on = !ticked.has(l.id);
+                          const from = lastTick.current ? rows.findIndex((x) => x.id === lastTick.current) : -1;
+                          const to = rows.findIndex((x) => x.id === l.id);
+                          const shift = (e.nativeEvent as MouseEvent).shiftKey && from >= 0 && to >= 0;
                           setTicked((s) => {
                             const x = new Set(s);
-                            if (x.has(l.id)) x.delete(l.id);
-                            else x.add(l.id);
+                            const ids = shift ? rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((r) => r.id) : [l.id];
+                            ids.forEach((id) => (on ? x.add(id) : x.delete(id)));
                             return x;
-                          })
-                        }
+                          });
+                          lastTick.current = l.id;
+                        }}
+                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                         className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#1d9e75]"
                       />
                     </td>
@@ -499,14 +527,20 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
       )}
       {moveGood && (
         <MoveGoodModal
-          count={goodToMove}
+          count={moveCount}
+          picked={pick.total ? { total: pick.total, bad: pick.bad, skip: pick.skip, unrated: pick.unrated, moved: pick.moved } : null}
           defaultName={list.name}
           onClose={() => setMoveGood(false)}
           onMove={async (name) => {
-            const r = await moveGoodToContactsAction(list.id, name);
+            const ids = pick.total ? pick.good.map((l) => l.id) : undefined;
+            const r = await moveGoodToContactsAction(list.id, name, ids);
             if (!r.success) return r.error;
             setMoveGood(false);
-            setLeads((prev) => prev.map((l) => (l.rating === 'good' && !l.moved_set_id ? { ...l, moved_set_id: r.setId, stage: 'moved' } : l)));
+            const only = ids ? new Set(ids) : null;
+            setLeads((prev) =>
+              prev.map((l) => (l.rating === 'good' && !l.moved_set_id && (!only || only.has(l.id)) ? { ...l, moved_set_id: r.setId, stage: 'moved' } : l))
+            );
+            if (only) setTicked(new Set());
             setMsg({ t: 'Moved to Contacts', b: `${r.moved} Good lead${r.moved === 1 ? '' : 's'} are in Contacts.`, link: { href: `/radar/contacts?set=${r.setId}`, label: 'Open Contacts' } });
             return '';
           }}
@@ -592,7 +626,28 @@ function LeadEditor({ lead, onClose, onSave }: { lead: WarmLead; onClose: () => 
   );
 }
 
-function MoveGoodModal({ count, defaultName, onClose, onMove }: { count: number; defaultName: string; onClose: () => void; onMove: (name: string) => Promise<string> }) {
+function MoveGoodModal({
+  count,
+  picked,
+  defaultName,
+  onClose,
+  onMove,
+}: {
+  count: number;
+  /** When rows are ticked: how many, and what is skipped among them. */
+  picked: { total: number; bad: number; skip: number; unrated: number; moved: number } | null;
+  defaultName: string;
+  onClose: () => void;
+  onMove: (name: string) => Promise<string>;
+}) {
+  const skipped = picked
+    ? [
+        [picked.bad, 'Bad'],
+        [picked.skip, 'Skip'],
+        [picked.unrated, 'not rated yet'],
+        [picked.moved, 'already in Contacts'],
+      ].filter(([n]) => (n as number) > 0)
+    : [];
   const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -616,11 +671,23 @@ function MoveGoodModal({ count, defaultName, onClose, onMove }: { count: number;
             className="px-3.5 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             style={{ backgroundColor: GREEN }}
           >
-            {busy ? 'Moving…' : 'Move to Contacts'}
+            {busy ? 'Moving…' : picked ? `Continue: move ${count}` : 'Move to Contacts'}
           </button>
         </>
       }
     >
+      {picked && (
+        <div className="rounded-[10px] border px-3 py-2.5 text-[12.5px]" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}>
+          <b className="block text-[var(--text-primary)]">
+            Out of {picked.total} ticked, {count} {count === 1 ? 'is' : 'are'} Good and will move.
+          </b>
+          {skipped.length > 0 && (
+            <span className="block text-[var(--text-secondary)] mt-0.5">
+              Skipping {skipped.map(([n, label]) => `${n} ${label}`).join(', ')}.
+            </span>
+          )}
+        </div>
+      )}
       <p>The Good leads go to Contacts with their notes and Prime POC. There you find each person and their email. Moving more leads under the same name adds them to that contact set.</p>
       <label className="block">
         <span className="block font-semibold text-[var(--text-primary)] mb-1">Contact set name</span>

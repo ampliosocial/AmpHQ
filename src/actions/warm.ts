@@ -385,24 +385,33 @@ export async function pasteWarmResearchAction(
  * again into the same name adds to it). Their notes and Prime POC come along, so Contacts can find each
  * person's email. Each lead is moved once.
  */
-export async function moveGoodToContactsAction(listId: string, setName: string): Promise<{ success: true; moved: number; setId: string } | Fail> {
+export async function moveGoodToContactsAction(
+  listId: string,
+  setName: string,
+  /** Only these leads (the ticked ones); their Good ones move, the rest are skipped. All Good leads when left out. */
+  onlyIds?: string[]
+): Promise<{ success: true; moved: number; setId: string } | Fail> {
   try {
     const name = String(setName || '').trim().slice(0, 120);
     if (!isUuid(listId) || !name) return { success: false, error: 'Type a name for the Lead Set.' };
+    if (onlyIds && (!Array.isArray(onlyIds) || !onlyIds.length || onlyIds.length > 500 || !onlyIds.every(isUuid))) {
+      return { success: false, error: 'Tick up to 500 leads to move.' };
+    }
     const { admin, agencyId } = await requireStaff();
     // Claim the Good leads first, so pressing twice (or two people) can't make two sets of the same leads
-    const { data: claimed, error: claimErr } = await admin
+    let claim = admin
       .from('warm_leads')
       .update({ stage: 'moving', updated_at: new Date().toISOString() })
       .eq('agency_id', agencyId)
       .eq('list_id', listId)
       .eq('rating', 'good')
       .is('moved_set_id', null)
-      .neq('stage', 'moving')
-      .select(WARM_LEAD_COLUMNS);
+      .neq('stage', 'moving');
+    if (onlyIds) claim = claim.in('id', onlyIds);
+    const { data: claimed, error: claimErr } = await claim.select(WARM_LEAD_COLUMNS);
     if (claimErr) return { success: false, error: claimErr.message };
     const good = ((claimed || []) as WarmLead[]).sort((a, b) => a.position - b.position);
-    if (!good.length) return { success: false, error: 'No Good leads to move: rate leads Good first.' };
+    if (!good.length) return { success: false, error: onlyIds ? 'None of the ticked leads is Good and still to move.' : 'No Good leads to move: rate leads Good first.' };
     const release = () =>
       admin.from('warm_leads').update({ stage: 'new' }).eq('agency_id', agencyId).in('id', good.map((l) => l.id)).eq('stage', 'moving');
 
