@@ -76,6 +76,34 @@ export async function GET() {
     }
   }
 
+  // Speed: where the server runs, and how long one round trip to Supabase takes from there (best of 3)
+  out.serverRegion = process.env.VERCEL_REGION || 'local';
+  const best = async (fn: () => Promise<unknown>) => {
+    let min = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t = Date.now();
+      try {
+        await fn();
+      } catch {
+        // timing only
+      }
+      min = Math.min(min, Date.now() - t);
+    }
+    return min;
+  };
+  out.authRoundTripMs = await best(() => fetch(`${url}/auth/v1/settings`, { headers: { apikey: anon }, cache: 'no-store' }));
+  if (service) {
+    const admin = createAdminClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+    out.dbRoundTripMs = await best(async () => admin.from('agencies').select('id', { count: 'exact', head: true }));
+  }
+  // Signing keys let the sign-in check run on the server without asking Supabase each time
+  try {
+    const jwks = await (await fetch(`${url}/auth/v1/.well-known/jwks.json`, { cache: 'no-store' })).json();
+    out.jwtSigningKeys = Array.isArray(jwks?.keys) ? jwks.keys.length : 0;
+  } catch {
+    out.jwtSigningKeys = 'unknown';
+  }
+
   const tables = (out.tables || {}) as Record<string, boolean>;
   out.ok = out.authReachable === true && out.serviceKeyWorks === true && Object.values(tables).every(Boolean);
   return NextResponse.json(out, { status: out.ok ? 200 : 503 });
