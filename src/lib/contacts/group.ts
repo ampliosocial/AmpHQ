@@ -15,6 +15,8 @@ export interface ContactPerson {
   linkedin: string;
   /** The Prime POC as the notes name it (for Find emails); null for saved people. */
   poc: NotePerson | null;
+  /** The person's own row in the set, when there is one (found by name or by Find people). */
+  guestId?: string;
 }
 
 export interface ContactCompany {
@@ -73,11 +75,12 @@ export function groupContacts(guests: Guest[]): ContactCompany[] {
         status: hit ? statusOf(hit) : 'not_checked',
         linkedin: hit?.linkedin || '',
         poc: p,
+        guestId: hit?.id,
       };
     });
     for (const g of found) {
       if (used.has(g.id)) continue;
-      people.push({ key: g.id, role: 'saved', rank: people.length, name: g.name, title: g.role || '', email: g.email || '', status: statusOf(g), linkedin: g.linkedin || '', poc: null });
+      people.push({ key: g.id, role: 'saved', rank: people.length, name: g.name, title: g.role || '', email: g.email || '', status: statusOf(g), linkedin: g.linkedin || '', poc: null, guestId: g.id });
     }
     out.push({
       guest: c,

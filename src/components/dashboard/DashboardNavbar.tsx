@@ -95,6 +95,7 @@ export default function DashboardNavbar({
 
   // Compute clean page title from pathname
   const getPageTitle = () => {
+    if (pathname.startsWith('/radar/outbox')) return 'Outbox';
     if (pathname.startsWith('/radar/contacts')) return 'Contacts';
     if (pathname.startsWith('/radar/leads')) return 'Warm';
     if (pathname.startsWith('/radar/warm')) return 'Warm';

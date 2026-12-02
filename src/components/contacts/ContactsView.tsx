@@ -3,10 +3,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { SFIcon, sfArrowDownToLine, sfChevronLeft, sfMagnifyingglass, sfPerson2, sfTrash } from '@/components/icons';
+import { SFIcon, sfArrowDownToLine, sfChevronLeft, sfMagnifyingglass, sfPaperplane, sfPerson2, sfTrash } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import FindFoundersEmailsModal from '@/components/pipeline/FindFoundersEmailsModal';
 import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
+import SendToOutboxModal from '@/components/outbox/SendToOutboxModal';
 import { CONTACT_MAX_PER_COMPANY } from '@/lib/contacts/findPlan';
 import { buildFounderTargets, isSearchable, type FounderTarget } from '@/lib/founders';
 import { CONTACT_HEADINGS, contactRows, groupContacts, type ContactCompany } from '@/lib/contacts/group';
@@ -47,6 +48,7 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
   const [finding, setFinding] = useState<FounderTarget[] | null>(null);
   const [findPeople, setFindPeople] = useState<{ list: ContactCompany[]; picked: boolean } | null>(null);
   const [msg, setMsg] = useState('');
+  const [outbox, setOutbox] = useState<{ list: ContactCompany[]; picked: boolean } | null>(null);
 
   useEffect(() => {
     if (!msg) return;
@@ -157,6 +159,16 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
             <span className="min-w-5 px-1.5 rounded-full text-[11px] leading-[18px] text-center" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
               {findScope.length}
             </span>
+          </button>
+          <button
+            type="button"
+            disabled={!findScope.some((c) => c.found > 0)}
+            onClick={() => setOutbox({ list: findScope, picked: tickedCompanies.length > 0 })}
+            title={`Send everyone with an email at ${ticked.size ? 'the ticked companies' : 'every company shown'} to Outbox, to write their 5 emails`}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] font-semibold cursor-pointer hover:bg-[rgba(37,99,235,0.06)] disabled:opacity-50 disabled:cursor-default"
+            style={{ borderColor: 'rgba(37,99,235,0.4)', color: BLUE }}
+          >
+            <SFIcon icon={sfPaperplane} className="w-3.5 h-3.5" /> Send to Outbox
           </button>
           <button
             type="button"
@@ -496,6 +508,19 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
               const have = new Set(prev.map((g) => g.id));
               return [...people.filter((p) => !have.has(p.id)), ...prev.map((g) => byId.get(g.id) || g)];
             });
+          }}
+        />
+      )}
+      {outbox && openSet && (
+        <SendToOutboxModal
+          contactSetId={openSet}
+          defaultName={set?.name || 'Outbox'}
+          companies={outbox.list}
+          picked={outbox.picked}
+          allShown={!outbox.picked && outbox.list.length === companies.length}
+          onClose={() => {
+            setOutbox(null);
+            setTicked(new Set());
           }}
         />
       )}

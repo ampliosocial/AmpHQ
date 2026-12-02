@@ -12,6 +12,7 @@ import {
   sfFolderBadgePlus,
   sfGrid,
   sfPerson2,
+  sfPaperplane,
   sfPersonBadgeCheckmark,
   sfPersonBadgeCheckmarkFill,
   sfChevronDown,
@@ -49,7 +50,8 @@ export default function DashboardSidebar({
   const isPipelineSetLibraryActive = pathname === '/pipeline/sets';
 
   const isPipelineActive = pathname === '/pipeline' && !isPipelineSetLibraryActive;
-  const isOutreachActive = isPipelineActive || isPipelineSetLibraryActive;
+  const isOutboxActive = pathname.startsWith('/radar/outbox');
+  const isOutreachActive = isPipelineActive || isPipelineSetLibraryActive || isOutboxActive;
   // Radar: YouTube Radar -> Warm -> Contacts
   const isRadarActive = pathname === '/radar';
   // Warm Leads lists (opened from Warm) count as Warm in the sidebar
@@ -352,6 +354,25 @@ export default function DashboardSidebar({
           {/* Sub-items under Outreach */}
           {(collapsed || outreachOpen) && (
             <div className="flex flex-col gap-1">
+              {/* Outbox: people from Contacts with an email, getting their 5-email sequence */}
+              <Link
+                href="/radar/outbox"
+                prefetch={false}
+                className={`flex items-center w-full h-8 px-2.5 gap-2 rounded-[var(--small-BorderRadius)] text-xs transition-colors cursor-pointer overflow-hidden font-medium-12 ${isOutboxActive ? '' : 'hover:bg-[var(--bg-surface-hover)]'}`}
+                style={{
+                  fontWeight: isOutboxActive ? 'var(--font-bold)' : 'var(--font-medium)',
+                  backgroundColor: isOutboxActive ? 'var(--nav-active-bg)' : undefined,
+                  color: isOutboxActive ? 'var(--nav-active-text)' : 'var(--text-secondary)',
+                }}
+                title={collapsed ? 'Outbox' : undefined}
+              >
+                <div className="w-4 h-4 flex-none flex items-center justify-center">
+                  <SFIcon icon={sfPaperplane} className="w-3.5 h-3.5" />
+                </div>
+                <span className={`whitespace-nowrap font-medium-12 transition-opacity duration-200 ${collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'} ${isOutboxActive ? 'font-semibold-12' : ''}`}>
+                  Outbox
+                </span>
+              </Link>
               {/* Lead Sets Link for Outreach */}
               <Link
                 href="/pipeline/sets"
