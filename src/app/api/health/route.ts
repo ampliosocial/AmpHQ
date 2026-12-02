@@ -20,6 +20,7 @@ const TABLES = [
   'portal_message_threads',
   'portal_messages',
   'api_usage',
+  'radar_channels',
 ];
 
 /**
