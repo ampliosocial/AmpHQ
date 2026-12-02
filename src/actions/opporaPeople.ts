@@ -15,6 +15,7 @@ import { Guest } from '@/types/crm';
 import { updateGuestAction, bulkImportGuestsAction } from '@/actions/leads';
 import { OpporaError, getCredits, findWorkEmail } from '@/lib/oppora/client';
 import { callOpporaTool } from '@/lib/oppora/mcp';
+import { capNewPeople, companyPeople } from '@/lib/contacts/findPlan';
 import {
   companyDomain,
   isCompanySearched,
@@ -49,6 +50,8 @@ export interface PeopleRun {
   companies: RunCompany[];
   filter: PeopleFilter;
   creditsBefore: number | null;
+  /** Contacts: at most this many people per company in all, counting those it already has. */
+  maxPerCompany?: number;
 }
 
 export interface RunLead {
@@ -162,7 +165,7 @@ export async function startFindPeopleAction(
   companyIds: string[],
   rawFilter: PeopleFilter,
   /** findAgain: also search companies that were searched before (the user chose Find again). */
-  options: { findAgain?: boolean } = {}
+  options: { findAgain?: boolean; maxPerCompany?: number } = {}
 ): Promise<{ success: true; run: PeopleRun; taskId: number | null; done: boolean } | Fail> {
   try {
     const ctx = await requireUser();
@@ -229,6 +232,7 @@ export async function startFindPeopleAction(
       companies: runCompanies,
       filter,
       creditsBefore: await getCredits().catch(() => null),
+      ...(options.maxPerCompany ? { maxPerCompany: Math.max(1, Math.min(MAX_LEAD_LIMIT, Math.floor(options.maxPerCompany))) } : {}),
     };
     const opporaIds = runCompanies.map((c) => c.opporaId).filter((x): x is number => typeof x === 'number');
     if (opporaIds.length !== runCompanies.length) throw new Error('Oppora did not return all company ids.');
@@ -376,9 +380,19 @@ export async function finishFindPeopleAction(
       const isKnown = (l: RunLead) => known.has(l.email.toLowerCase()) || Boolean(l.linkedin && known.has(l.linkedin.toLowerCase()));
       const allValid = all.filter((l) => l.emailStatus.toLowerCase() === 'valid' && l.email);
       const alreadyAdded = allValid.filter(isKnown);
-      const valid = allValid
-        .filter((l) => !isKnown(l))
-        .slice(0, Math.max(0, run.filter.leadLimit - alreadyAdded.length));
+      const fresh = allValid.filter((l) => !isKnown(l)).slice(0, Math.max(0, run.filter.leadLimit - alreadyAdded.length));
+      // Contacts: count everyone the company already has in this set (Prime POCs found by name included).
+      const valid = run.maxPerCompany
+        ? capNewPeople(
+            fresh,
+            companyPeople(
+              (existing || []).filter(
+                (g) => isPersonRow(g) && (g.company || '').trim().toLowerCase() === String(row.company || '').trim().toLowerCase() && (g.set_id || null) === (row.set_id || null)
+              )
+            ),
+            run.maxPerCompany
+          )
+        : fresh;
       valid.forEach((l) => {
         known.add(l.email.toLowerCase());
         if (l.linkedin) known.add(l.linkedin.toLowerCase());

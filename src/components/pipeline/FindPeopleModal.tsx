@@ -24,8 +24,19 @@ import {
   listSavedPeopleFiltersAction,
   savePeopleFilterAction,
   deletePeopleFilterAction,
+  findEmailByNameAction,
+  addPersonWithEmailAction,
   type SavedPeopleFilter,
 } from '@/actions/opporaPeople';
+import { designationOf, type FounderTarget } from '@/lib/founders';
+import {
+  CONTACT_PEOPLE_FILTER,
+  companyPeople,
+  estimateContactRun,
+  leadsWorthEmailing,
+  slotsLeft,
+  type CompanyPeople,
+} from '@/lib/contacts/findPlan';
 import { companyDomain, isCompanySearched, OPPORA_STATUS_KEY } from '@/lib/oppora/shared';
 import {
   DEFAULT_PEOPLE_FILTER,
@@ -43,8 +54,9 @@ const OPPORA_CREDITS_EVENT = 'amphq:oppora-credits';
 const POLL_MS = 3000;
 const POLL_LIMIT_MS = 20 * 60 * 1000;
 
-type Step = 'prepare' | 'people' | 'emails' | 'save';
+type Step = 'prime' | 'prepare' | 'people' | 'emails' | 'save';
 const STEP_LABELS: Record<Step, string> = {
+  prime: 'Finding Prime POC emails by name',
   prepare: 'Adding companies to an Oppora list',
   people: 'Finding people',
   emails: 'Finding work emails',
@@ -58,17 +70,30 @@ interface Props {
   onClose: () => void;
   /** Called once when the run finishes, to update the table without a reload. */
   onRunDone: (people: Guest[], updatedCompanies: Guest[]) => void;
+  /**
+   * Contacts: the people the companies already have, their Prime POCs still without an email, and the most
+   * people per company in all. Adds the "Prime POC first" option and the per-company cap.
+   */
+  contacts?: { people: Guest[]; pocTargets: FounderTarget[]; maxPerCompany: number };
 }
+
+const sameCompany = (p: Guest, c: Guest) =>
+  (p.company || '').trim().toLowerCase() === (c.company || '').trim().toLowerCase() && (p.set_id || null) === (c.set_id || null);
 
 const fmt = (n: number) => (Number.isFinite(n) ? n.toLocaleString('en-US') : 'Unlimited');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const inputClass =
   'h-8 w-full min-w-0 rounded-[var(--radius-md)] border px-2.5 text-xs bg-[var(--bg-app)] text-[var(--text-primary)]';
 
-export default function FindPeopleModal({ companies, fromSelection = false, onClose, onRunDone }: Props) {
+export default function FindPeopleModal({ companies, fromSelection = false, onClose, onRunDone, contacts }: Props) {
   const [phase, setPhase] = useState<'filter' | 'running' | 'done'>('filter');
   const [isMinimized, setIsMinimized] = useState(false);
-  const [filter, setFilter] = useState<PeopleFilter>(DEFAULT_PEOPLE_FILTER);
+  const [filter, setFilter] = useState<PeopleFilter>(contacts ? CONTACT_PEOPLE_FILTER : DEFAULT_PEOPLE_FILTER);
+  const maxPer = contacts?.maxPerCompany || 0;
+  const leadMax = contacts ? Math.max(1, maxPer - 1) : MAX_LEAD_LIMIT;
+  const pocTargets = useMemo(() => contacts?.pocTargets || [], [contacts]);
+  const [primeFirst, setPrimeFirst] = useState(pocTargets.length > 0);
+  const [risky, setRisky] = useState<{ key: string; companyId: string; name: string; title: string; email: string; kept?: boolean }[]>([]);
   const [balance, setBalance] = useState<number | null | undefined>(undefined);
   const [balanceError, setBalanceError] = useState<string | null>(null);
 
@@ -94,22 +119,39 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
     () => companies.filter((c) => companyDomain(c.website) && isCompanySearched(c.raw_data)),
     [companies]
   );
+  /** Contacts: what each company already has (count and names). */
+  const haveOf = (c: Guest, people: Guest[]): CompanyPeople => companyPeople(people.filter((p) => sameCompany(p, c)));
+  const contactEstimate = useMemo(
+    () =>
+      contacts
+        ? estimateContactRun(
+            companies.map((c) => ({
+              website: c.website,
+              searched: isCompanySearched(c.raw_data),
+              people: contacts.people.filter((p) => sameCompany(p, c)).length,
+              pocsToFind: pocTargets.filter((t) => t.companyId === c.id).length,
+            })),
+            { leadLimit: filter.leadLimit, max: maxPer, primeFirst, findAgain }
+          )
+        : null,
+    [contacts, companies, pocTargets, filter.leadLimit, maxPer, primeFirst, findAgain]
+  );
   const estimate = useMemo(
     () =>
+      contactEstimate ||
       estimatePeopleRun(
         companies.map((c) => ({ website: c.website, searched: isCompanySearched(c.raw_data) })),
         filter.leadLimit,
         { findAgain }
       ),
-    [companies, filter.leadLimit, findAgain]
+    [contactEstimate, companies, filter.leadLimit, findAgain]
   );
-  const toSearch = useMemo(
-    () => companies.filter((c) => companyDomain(c.website) && (findAgain || !isCompanySearched(c.raw_data))),
-    [companies, findAgain]
-  );
-  const maxCredits = estimate.maxPeopleCredits + estimate.maxEmailCredits;
+  const searchable = (c: Guest, people: Guest[]) =>
+    Boolean(companyDomain(c.website)) && (findAgain || !isCompanySearched(c.raw_data)) && (!contacts || slotsLeft(haveOf(c, people).count, maxPer) > 0);
+  const pocCredits = contactEstimate?.pocs || 0;
+  const maxCredits = estimate.maxPeopleCredits + estimate.maxEmailCredits + pocCredits;
   const canStart =
-    estimate.toSearch > 0 &&
+    (estimate.toSearch > 0 || pocCredits > 0) &&
     filter.managementLevels.length > 0 &&
     filter.departments.length > 0 &&
     balance !== undefined &&
@@ -204,15 +246,73 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
     }
   };
 
+  /** Contacts: each Prime POC's email by name. Stops on a credit error or three failures in a row. */
+  const findPrimePocs = async (): Promise<{ added: Guest[]; names: Map<string, string[]> }> => {
+    const added: Guest[] = [];
+    const names = new Map<string, string[]>();
+    const people = [...(contacts?.people || [])];
+    let fails = 0;
+    let found = 0;
+    const list = pocTargets.filter((t) => t.domain);
+    for (let i = 0; i < list.length && !cancelledRef.current; i++) {
+      const t = list[i];
+      const company = companies.find((c) => c.id === t.companyId);
+      if (!company || slotsLeft(haveOf(company, people).count, maxPer) === 0) continue;
+      note(`${i + 1} of ${list.length} · ${t.person.name} (${t.company})`);
+      const res = await findEmailByNameAction({ companyId: t.companyId, firstName: t.person.first, lastName: t.person.last, title: designationOf(t.person.title), domain: t.domain }).catch(
+        () => ({ success: false as const, error: 'Lost the connection to the server.' })
+      );
+      if (!res.success) {
+        if (/credit/i.test(res.error)) throw new Error(res.error);
+        if (++fails >= 3) throw new Error(`Stopped after 3 errors in a row: ${res.error}`);
+        continue;
+      }
+      fails = 0;
+      if (res.creditsRemaining !== null) window.dispatchEvent(new CustomEvent(OPPORA_CREDITS_EVENT, { detail: res.creditsRemaining }));
+      if (res.outcome === 'added' && res.person) {
+        found++;
+        added.push(res.person);
+        people.push(res.person);
+        names.set(t.companyId, [...(names.get(t.companyId) || []), `${t.person.name} (Prime POC)`]);
+      } else if (res.outcome === 'risky' && res.email) {
+        const email = res.email;
+        setRisky((r) => [...r, { key: t.key, companyId: t.companyId, name: t.person.name, title: designationOf(t.person.title), email }]);
+      }
+    }
+    note(`${found} of ${list.length} found`);
+    return { added, names };
+  };
+
   const run = async () => {
     setPhase('running');
     setRunError(null);
+    let pocAdded: Guest[] = [];
+    let pocNames = new Map<string, string[]>();
     try {
+      if (contacts && primeFirst && pocTargets.length) {
+        mark('prime');
+        ({ added: pocAdded, names: pocNames } = await findPrimePocs());
+      }
+      const peopleNow = [...(contacts?.people || []), ...pocAdded];
+      const searchNow = companies.filter((c) => searchable(c, peopleNow));
+      if (!searchNow.length) {
+        setSteps((prev) => prev.map((s) => ({ ...s, state: 'done' as const })));
+        if (pocAdded.length) onRunDone(pocAdded, []);
+        const bal = await getOpporaBalanceAction();
+        setResult({
+          peopleAdded: pocAdded.length,
+          perCompany: companies.filter((c) => pocNames.has(c.id)).map((c) => ({ id: c.id, company: c.company, status: '', names: pocNames.get(c.id) || [] })),
+          creditsUsed: null,
+          creditsRemaining: bal.success ? bal.remaining : null,
+        });
+        setPhase('done');
+        return;
+      }
       mark('prepare');
       const started = await startFindPeopleAction(
-        toSearch.map((c) => c.id),
+        searchNow.map((c) => c.id),
         filter,
-        { findAgain }
+        { findAgain, ...(contacts ? { maxPerCompany: maxPer } : {}) }
       );
       if (!started.success) throw new Error(started.error);
       const { run: peopleRun } = started;
@@ -221,8 +321,15 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
       if (started.taskId && !started.done) await waitForTask(started.taskId);
       const collected = await collectRunLeadsAction(peopleRun);
       if (!collected.success) throw new Error(collected.error);
-      const leads = collected.leads;
+      let leads = collected.leads;
       note(`${leads.length} found`);
+      if (contacts) {
+        // Skip email lookups for someone the company already has, or past its free places.
+        const have = new Map(searchNow.map((c) => [c.id, haveOf(c, peopleNow)]));
+        const worth = leadsWorthEmailing(leads, have, maxPer);
+        if (worth.length < leads.length) note(`${leads.length} found · ${leads.length - worth.length} already there or over ${maxPer} per company`);
+        leads = worth;
+      }
 
       mark('emails');
       const emails = await startFindEmailsAction(peopleRun, leads);
@@ -235,24 +342,29 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
       if (!fin.success) throw new Error(fin.error);
       setSteps((prev) => prev.map((s) => ({ ...s, state: 'done' as const })));
 
-      onRunDone(fin.people, fin.updatedCompanies);
+      onRunDone([...pocAdded, ...fin.people], fin.updatedCompanies);
       if (fin.creditsRemaining !== null) {
         window.dispatchEvent(new CustomEvent(OPPORA_CREDITS_EVENT, { detail: fin.creditsRemaining }));
       }
+      const runIds = new Set(peopleRun.companies.map((c) => c.id));
       setResult({
-        peopleAdded: fin.people.length,
-        perCompany: peopleRun.companies.map((c) => ({
-          id: c.id,
-          company: c.company,
-          status: fin.perCompany[c.id]?.status || '',
-          names: fin.perCompany[c.id]?.names || [],
-        })),
+        peopleAdded: pocAdded.length + fin.people.length,
+        perCompany: [
+          ...peopleRun.companies.map((c) => ({
+            id: c.id,
+            company: c.company,
+            status: fin.perCompany[c.id]?.status || '',
+            names: [...(pocNames.get(c.id) || []), ...(fin.perCompany[c.id]?.names || [])],
+          })),
+          ...companies.filter((c) => pocNames.has(c.id) && !runIds.has(c.id)).map((c) => ({ id: c.id, company: c.company, status: '', names: pocNames.get(c.id) || [] })),
+        ],
         creditsUsed: fin.creditsUsed,
         creditsRemaining: fin.creditsRemaining,
       });
       setPhase('done');
     } catch (err) {
       setRunError((err as Error).message);
+      if (pocAdded.length) onRunDone(pocAdded, []);
       setPhase('done');
       getOpporaBalanceAction().then((res) => {
         if (res.success && res.remaining !== null) {
@@ -341,6 +453,34 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
             <div className="grid grid-cols-1 md:grid-cols-[1fr_250px] gap-5">
               {/* Filters */}
               <div className="space-y-3.5 min-w-0">
+                {contacts && (
+                  <label
+                    className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border px-3 py-2.5 cursor-pointer"
+                    style={{
+                      borderColor: primeFirst ? 'var(--color-primary)' : 'var(--border-subtle)',
+                      backgroundColor: primeFirst ? 'rgba(37, 99, 235, 0.06)' : 'var(--bg-app)',
+                      opacity: pocTargets.length ? 1 : 0.6,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={primeFirst}
+                      disabled={!pocTargets.length}
+                      onChange={(e) => setPrimeFirst(e.target.checked)}
+                      className="custom-checkbox mt-0.5 flex-none"
+                    />
+                    <span className="min-w-0 text-[11.5px] leading-relaxed">
+                      <span className="block font-semibold text-[var(--text-primary)]">
+                        Find the Prime POC first{pocTargets.length ? ` (${pocTargets.length} named, no email yet)` : ''}
+                      </span>
+                      <span className="block text-[var(--text-muted)]">
+                        {pocTargets.length
+                          ? `Looks up each Prime POC's email by name, then finds up to ${filter.leadLimit} more decision makers per company. At most ${maxPer} people per company in all.`
+                          : `No Prime POC is waiting for an email. Finds up to ${filter.leadLimit} decision makers per company, at most ${maxPer} in all.`}
+                      </span>
+                    </span>
+                  </label>
+                )}
                 <Section title="Saved filters">
                   <div className="flex items-center gap-2">
                     <select
@@ -415,16 +555,16 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
                 </Section>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Section title="People per company">
+                  <Section title={contacts ? `Other people per company (max ${leadMax})` : 'People per company'}>
                     <input
                       type="number"
                       min={1}
-                      max={MAX_LEAD_LIMIT}
+                      max={leadMax}
                       value={filter.leadLimit}
                       onChange={(e) =>
                         setFilter((f) => ({
                           ...f,
-                          leadLimit: Math.min(MAX_LEAD_LIMIT, Math.max(1, Number(e.target.value) || 1)),
+                          leadLimit: Math.min(leadMax, Math.max(1, Number(e.target.value) || 1)),
                         }))
                       }
                       className={`${inputClass} tabular-nums`}
@@ -463,6 +603,7 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
                       {fmt(maxCredits)} <span className="text-xs font-semibold text-[var(--text-muted)]">credits</span>
                     </div>
                   </div>
+                  {contacts && primeFirst && <Row label="Prime POC emails (when found)" value={`≤ ${fmt(pocCredits)}`} />}
                   <Row label="Companies" value={fmt(estimate.toSearch)} />
                   <Row label={`People (≤ ${filter.leadLimit} each)`} value={`≤ ${fmt(estimate.maxPeopleCredits)}`} />
                   <Row label="Emails (when found)" value={`≤ ${fmt(estimate.maxEmailCredits)}`} />
@@ -503,6 +644,11 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
                       </span>
                     </span>
                   </label>
+                )}
+                {contactEstimate && contactEstimate.full > 0 && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {contactEstimate.full} already {contactEstimate.full === 1 ? 'has' : 'have'} {maxPer} people and {contactEstimate.full === 1 ? 'is' : 'are'} skipped.
+                  </p>
                 )}
                 {estimate.noWebsite > 0 && (
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -551,6 +697,36 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
 
               {runError && <Notice tone="danger">{runError}</Notice>}
 
+              {risky.length > 0 && (
+                <div className="rounded-[var(--radius-md)] border p-2.5 text-xs space-y-1.5" style={{ borderColor: 'rgba(239,159,39,0.4)', backgroundColor: 'rgba(239,159,39,0.06)' }}>
+                  <div className="font-semibold text-[var(--text-primary)]">Risky Prime POC emails, not added (the domain accepts every address)</div>
+                  {risky.map((x) => (
+                    <div key={x.key} className="flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        {x.name} · <span className="font-mono">{x.email}</span>
+                      </span>
+                      {x.kept ? (
+                        <span className="text-[11px] text-emerald-600 flex-none">Kept</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-[11px] font-semibold text-[var(--color-primary)] hover:underline cursor-pointer flex-none"
+                          onClick={async () => {
+                            const r = await addPersonWithEmailAction({ companyId: x.companyId, name: x.name, title: x.title, email: x.email });
+                            if (r.success) {
+                              setRisky((list) => list.map((y) => (y.key === x.key ? { ...y, kept: true } : y)));
+                              onRunDone([r.person], []);
+                            }
+                          }}
+                        >
+                          Keep
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {result && (
                 <>
                   <div className="grid grid-cols-3 gap-2">
@@ -586,9 +762,11 @@ export default function FindPeopleModal({ companies, fromSelection = false, onCl
             <>
               <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
               <PrimaryButton onClick={run} disabled={!canStart}>
-                {estimate.toSearch === 0
+                {estimate.toSearch === 0 && pocCredits === 0
                   ? 'Nothing to search'
-                  : `Find people at ${fmt(estimate.toSearch)} ${estimate.toSearch === 1 ? 'company' : 'companies'}`}
+                  : estimate.toSearch === 0
+                    ? `Find ${fmt(pocCredits)} Prime POC email${pocCredits === 1 ? '' : 's'}`
+                    : `Find people at ${fmt(estimate.toSearch)} ${estimate.toSearch === 1 ? 'company' : 'companies'}`}
               </PrimaryButton>
             </>
           )}

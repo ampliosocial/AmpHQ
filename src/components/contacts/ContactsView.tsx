@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { SFIcon, sfArrowDownToLine, sfChevronLeft, sfMagnifyingglass, sfPerson2, sfTrash } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import FindFoundersEmailsModal from '@/components/pipeline/FindFoundersEmailsModal';
+import FindPeopleModal from '@/components/pipeline/FindPeopleModal';
+import { CONTACT_MAX_PER_COMPANY } from '@/lib/contacts/findPlan';
 import { buildFounderTargets, isSearchable, type FounderTarget } from '@/lib/founders';
 import { CONTACT_HEADINGS, contactRows, groupContacts, type ContactCompany } from '@/lib/contacts/group';
 import { initial } from '@/lib/radar/format';
@@ -43,6 +45,7 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
   const [q, setQ] = useState('');
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
   const [finding, setFinding] = useState<FounderTarget[] | null>(null);
+  const [findPeople, setFindPeople] = useState<{ list: ContactCompany[]; picked: boolean } | null>(null);
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
@@ -63,7 +66,8 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
   const set = sets.find((s) => s.id === openSet);
   const tickedCompanies = companies.filter((c) => ticked.has(c.guest.id));
   const findTargets = (list: ContactCompany[]) => buildFounderTargets(list.map((c) => c.guest), guests).filter(isSearchable);
-  const toFind = findTargets(tickedCompanies.length ? tickedCompanies : []);
+  /** Find people works on the ticked companies, or on every company shown when none are ticked. */
+  const findScope = tickedCompanies.length ? tickedCompanies : shown;
 
   const exportCompanies = (list: ContactCompany[], name: string) =>
     downloadXlsx(`contacts-${name}`, 'Contacts', CONTACT_HEADINGS, contactRows(list), [30, 30, 36, 6, 10, 24, 28, 32, 12, 36]);
@@ -143,15 +147,15 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
           )}
           <button
             type="button"
-            disabled={!toFind.length}
-            onClick={() => setFinding(toFind)}
-            title={ticked.size ? 'Find the email of each ticked company’s Prime POCs (Oppora)' : 'Tick companies first'}
+            disabled={!findScope.length}
+            onClick={() => setFindPeople({ list: findScope, picked: tickedCompanies.length > 0 })}
+            title={`Find the Prime POC's email and other decision makers at ${ticked.size ? 'the ticked companies' : 'every company shown'} (Oppora)`}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-white cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-default"
             style={{ backgroundColor: BLUE }}
           >
             Find people
             <span className="min-w-5 px-1.5 rounded-full text-[11px] leading-[18px] text-center" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
-              {toFind.length}
+              {findScope.length}
             </span>
           </button>
           <button
@@ -371,9 +375,16 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
                             Find email
                           </button>
                         )}
-                        <Link href={`/pipeline?set=${c.guest.set_id}`} prefetch={false} className="text-[12px] hover:underline text-[var(--text-secondary)]" title="Open in Lead Sets to use Find People (more people at this company)">
-                          Find more people
-                        </Link>
+                        {c.people.length < CONTACT_MAX_PER_COMPANY && (
+                          <button
+                            type="button"
+                            onClick={() => setFindPeople({ list: [c], picked: true })}
+                            className="text-[12px] cursor-pointer hover:underline text-[var(--text-secondary)]"
+                            title="Find the Prime POC and other decision makers at this company (Oppora)"
+                          >
+                            Find more people
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -466,6 +477,28 @@ export default function ContactsView({ sets: initialSets, guests: initialGuests,
         </table>
       </div>
 
+      {findPeople && (
+        <FindPeopleModal
+          companies={findPeople.list.map((c) => c.guest)}
+          fromSelection={findPeople.picked}
+          contacts={{
+            people: guests.filter((g) => (g.name || '').trim().toLowerCase() !== (g.company || '').trim().toLowerCase()),
+            pocTargets: findTargets(findPeople.list),
+            maxPerCompany: CONTACT_MAX_PER_COMPANY,
+          }}
+          onClose={() => {
+            setFindPeople(null);
+            setTicked(new Set());
+          }}
+          onRunDone={(people, updated) => {
+            const byId = new Map(updated.map((u) => [u.id, u]));
+            setGuests((prev) => {
+              const have = new Set(prev.map((g) => g.id));
+              return [...people.filter((p) => !have.has(p.id)), ...prev.map((g) => byId.get(g.id) || g)];
+            });
+          }}
+        />
+      )}
       {finding && (
         <FindFoundersEmailsModal
           targets={finding}
