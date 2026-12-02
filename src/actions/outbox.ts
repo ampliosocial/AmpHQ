@@ -27,6 +27,19 @@ import {
 const NOT_READY = 'Outbox is not set up yet: run supabase/outbox.sql in Supabase once.';
 const MAX_IDS = 500;
 const now = () => new Date().toISOString();
+const PAGE = 1000;
+
+/** Reads every row past Supabase's 1,000-row cap, a page at a time (the query must have a stable order). */
+async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string; code?: string } | null }>, max = 20000) {
+  const out: T[] = [];
+  for (let from = 0; from < max; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) return { rows: out, error };
+    out.push(...((data || []) as T[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return { rows: out, error: null };
+}
 
 async function teamNames(admin: AdminClient, agencyId: string) {
   const { data } = await admin.from('profiles').select('id, full_name').eq('agency_id', agencyId);
@@ -40,9 +53,12 @@ export async function getOutboxSetsAction(): Promise<{ success: true; sets: Outb
     const { data: sets, error } = await admin.from('outbox_sets').select('id, name, created_at, created_by').eq('agency_id', agencyId).order('created_at', { ascending: false });
     if (isMissingTable(error)) return { success: true, sets: [], ready: false };
     if (error) return { success: false, error: error.message };
-    const { data: rows } = await admin.from('outbox_people').select('set_id, status').eq('agency_id', agencyId).limit(50000);
+    const { rows, error: e2 } = await readAll<{ set_id: string; status: string }>((a, b) =>
+      admin.from('outbox_people').select('set_id, status').eq('agency_id', agencyId).order('id').range(a, b)
+    , 100000);
+    if (e2) return { success: false, error: e2.message };
     const count = new Map<string, { people: number; written: number; approved: number }>();
-    for (const r of (rows || []) as { set_id: string; status: string }[]) {
+    for (const r of rows) {
       const c = count.get(r.set_id) || { people: 0, written: 0, approved: 0 };
       c.people++;
       if (r.status === 'written') c.written++;
@@ -73,9 +89,11 @@ export async function getOutboxSetAction(setId: string): Promise<{ success: true
     const { data: set, error } = await admin.from('outbox_sets').select('id, name, created_at').eq('agency_id', agencyId).eq('id', setId).maybeSingle();
     if (isMissingTable(error)) return { success: false, error: NOT_READY };
     if (!set) return { success: false, error: 'This Outbox set was not found.' };
-    const { data: people, error: e2 } = await admin.from('outbox_people').select(OUTBOX_LIST_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').limit(5000);
+    const { rows: people, error: e2 } = await readAll<OutboxPerson>((a, b) =>
+      admin.from('outbox_people').select(OUTBOX_LIST_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').order('id').range(a, b)
+    );
     if (e2) return { success: false, error: e2.message };
-    return { success: true, set, people: (people || []) as unknown as OutboxPerson[] };
+    return { success: true, set, people };
   } catch (err) {
     return fail(err);
   }
@@ -104,10 +122,16 @@ export async function getOutboxSetFullAction(setId: string): Promise<{ success: 
   try {
     if (!isUuid(setId)) return { success: false, error: 'Unknown set.' };
     const { admin, agencyId } = await requireStaff();
-    const { data, error } = await admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').limit(5000);
-    if (isMissingTable(error)) return { success: false, error: NOT_READY };
-    if (error) return { success: false, error: error.message };
-    return { success: true, people: ((data || []) as unknown as Record<string, unknown>[]).map(toFull) };
+    // Full rows carry notes and 10 email fields, so read them in smaller pages
+    const all: Record<string, unknown>[] = [];
+    for (let from = 0; from < 20000; from += 200) {
+      const { data, error } = await admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').order('id').range(from, from + 199);
+      if (isMissingTable(error)) return { success: false, error: NOT_READY };
+      if (error) return { success: false, error: error.message };
+      all.push(...((data || []) as unknown as Record<string, unknown>[]));
+      if (!data || data.length < 200) break;
+    }
+    return { success: true, people: all.map(toFull) };
   } catch (err) {
     return fail(err);
   }
@@ -118,10 +142,12 @@ export async function getOutboxReadyAction(contactSetId: string): Promise<{ succ
   try {
     if (!isUuid(contactSetId)) return { success: false, error: 'Unknown set.' };
     const { admin, agencyId } = await requireStaff();
-    const { data, error } = await admin.from('outbox_people').select('guest_id').eq('agency_id', agencyId).eq('contact_set_id', contactSetId).limit(5000);
+    const { rows, error } = await readAll<{ guest_id: string | null }>((a, b) =>
+      admin.from('outbox_people').select('guest_id').eq('agency_id', agencyId).eq('contact_set_id', contactSetId).order('id').range(a, b)
+    );
     if (isMissingTable(error)) return { success: true, inOutbox: [], ready: false };
     if (error) return { success: false, error: error.message };
-    return { success: true, ready: true, inOutbox: ((data || []) as { guest_id: string | null }[]).map((r) => r.guest_id).filter(Boolean) as string[] };
+    return { success: true, ready: true, inOutbox: rows.map((r) => r.guest_id).filter(Boolean) as string[] };
   } catch (err) {
     return fail(err);
   }
@@ -159,12 +185,14 @@ export async function sendToOutboxAction(
     );
     const noEmail = companies.reduce((n, c) => n + c.people.filter((p) => !p.email).length, 0);
 
-    const { data: have } = await admin
-      .from('outbox_people')
-      .select('guest_id')
-      .eq('agency_id', agencyId)
-      .in('guest_id', candidates.length ? candidates.map((x) => x.p.guestId!) : ['00000000-0000-0000-0000-000000000000']);
-    const inOutbox = new Set(((have || []) as { guest_id: string }[]).map((r) => r.guest_id));
+    // Who is already in Outbox, asked 200 at a time so the request stays short
+    const inOutbox = new Set<string>();
+    const ids = candidates.map((x) => x.p.guestId!);
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: have, error: he } = await admin.from('outbox_people').select('guest_id').eq('agency_id', agencyId).in('guest_id', ids.slice(i, i + 200));
+      if (he) return { success: false, error: he.message };
+      for (const r of (have || []) as { guest_id: string }[]) inOutbox.add(r.guest_id);
+    }
     const fresh = candidates.filter((x) => !inOutbox.has(x.p.guestId!));
 
     let setId = '';
