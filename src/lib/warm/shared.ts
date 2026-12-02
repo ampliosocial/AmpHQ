@@ -318,3 +318,15 @@ export function matchPaste(rows: PasteRow[], leads: Matchable[], replace: boolea
   }
   return { preview, changes };
 }
+
+/** A Warm set as Excel rows: one row per channel, with the review (rating, Prime POC, notes). */
+export const WARM_EXPORT_HEADINGS = ['Channel', 'Company', 'Tier', 'Format', 'Country', 'Subscribers', 'Website', 'YouTube', 'LinkedIn', 'Email', 'Rating', 'Prime POC', 'Notes', 'Stage'];
+export const WARM_EXPORT_WIDTHS = [28, 28, 6, 14, 10, 12, 30, 36, 36, 28, 8, 36, 60, 10];
+export function warmExportRows(leads: WarmLead[]): (string | number)[][] {
+  return [...leads]
+    .sort((a, b) => a.position - b.position)
+    .map((l) => [
+      l.name, l.company, l.tier, l.format, l.country, l.subscribers ?? '', l.website, l.youtube, l.linkedin, l.email,
+      l.rating ? l.rating[0].toUpperCase() + l.rating.slice(1) : '', l.prime_poc, l.notes, l.moved_set_id ? 'In Contacts' : l.stage,
+    ]);
+}

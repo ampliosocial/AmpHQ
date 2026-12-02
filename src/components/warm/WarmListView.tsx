@@ -2,14 +2,15 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SFIcon, sfChevronLeft, sfMagnifyingglass, sfXmark, sfEnvelope, sfPersonCropCircleBadgeCheckmark, sfDocument } from '@/components/icons';
+import { SFIcon, sfChevronLeft, sfMagnifyingglass, sfXmark, sfEnvelope, sfPersonCropCircleBadgeCheckmark, sfDocument, sfArrowDownToLine } from '@/components/icons';
+import { downloadXlsx } from '@/lib/export/xlsx';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import SelectBar from '@/components/common/SelectBar';
 import YtSortingReviewButton from '@/components/warm/YtSortingReviewButton';
 import PasteResearchModal from '@/components/warm/PasteResearchModal';
 import { backToRadarAction, getWarmListAction, moveGoodToContactsAction, rateWarmLeadsAction, saveWarmLeadsAction } from '@/actions/warm';
 import { TIER, initial as initialOf } from '@/lib/radar/format';
-import { domainOf, parsePocs, RATINGS, type WarmLead, type WarmRating } from '@/lib/warm/shared';
+import { domainOf, parsePocs, RATINGS, WARM_EXPORT_HEADINGS, WARM_EXPORT_WIDTHS, warmExportRows, type WarmLead, type WarmRating } from '@/lib/warm/shared';
 
 const GREEN = '#1d9e75';
 const PAGE_SIZE = 50;
@@ -122,6 +123,16 @@ export default function WarmListView({ list, leads: initialLeads, readOnly = fal
         <span className="text-[var(--text-muted)]">/</span>
         <h1 className="text-[16px] font-bold text-[var(--text-primary)] truncate max-w-[40vw]">{list.name}</h1>
         <div className="grow" />
+        <button
+          type="button"
+          disabled={!leads.length}
+          onClick={() => downloadXlsx(`warm-${list.name}`, 'Warm', WARM_EXPORT_HEADINGS, warmExportRows(leads), WARM_EXPORT_WIDTHS)}
+          title="Export every channel in this set, with ratings, Prime POC and notes, to Excel"
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" /> Export
+        </button>
         <YtSortingReviewButton listName={list.name} listId={list.id} path={`/radar/leads/${list.id}`} tiers={tier ? [tier] : []} unrated={unrated} />
         <button
           type="button"

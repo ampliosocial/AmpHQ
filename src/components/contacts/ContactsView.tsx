@@ -2,14 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SFIcon, sfArrowDownToLine, sfChevronLeft, sfMagnifyingglass, sfPerson2 } from '@/components/icons';
+import { useRouter } from 'next/navigation';
+import { SFIcon, sfArrowDownToLine, sfChevronLeft, sfMagnifyingglass, sfPerson2, sfTrash } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import FindFoundersEmailsModal from '@/components/pipeline/FindFoundersEmailsModal';
 import { buildFounderTargets, isSearchable, type FounderTarget } from '@/lib/founders';
 import { CONTACT_HEADINGS, contactRows, groupContacts, type ContactCompany } from '@/lib/contacts/group';
 import { initial } from '@/lib/radar/format';
 import { domainOf } from '@/lib/warm/shared';
-import type { ContactSet } from '@/actions/contacts';
+import { deleteContactSetAction, getContactsAction, removeContactCompaniesAction, type ContactSet } from '@/actions/contacts';
+import { downloadXlsx } from '@/lib/export/xlsx';
 import type { Guest } from '@/types/crm';
 
 const BLUE = '#2563eb';
@@ -32,8 +34,11 @@ interface Props {
 }
 
 /** Contacts, laid out like Feelz Bot's: each company with its Main and backup people, their emails and status. */
-export default function ContactsView({ sets, guests: initialGuests, openSet }: Props) {
+export default function ContactsView({ sets: initialSets, guests: initialGuests, openSet }: Props) {
+  const router = useRouter();
+  const [sets, setSets] = useState(initialSets);
   const [guests, setGuests] = useState(initialGuests);
+  const [busy, setBusy] = useState('');
   const [view, setView] = useState<(typeof VIEWS)[number]['k']>('all');
   const [q, setQ] = useState('');
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
@@ -60,15 +65,48 @@ export default function ContactsView({ sets, guests: initialGuests, openSet }: P
   const findTargets = (list: ContactCompany[]) => buildFounderTargets(list.map((c) => c.guest), guests).filter(isSearchable);
   const toFind = findTargets(tickedCompanies.length ? tickedCompanies : []);
 
-  const exportXlsx = async () => {
-    const writeXlsxFile = (await import('write-excel-file/browser')).default;
-    const head = CONTACT_HEADINGS.map((h) => ({ value: h, fontWeight: 'bold' as const, backgroundColor: '#FFEB3B' }));
-    const body = contactRows(shown).map((r) => r.map((v) => (typeof v === 'number' ? { value: v, type: Number } : { value: String(v), type: String })));
-    const safe = (set?.name || 'contacts').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await writeXlsxFile([head, ...body] as any, { sheet: 'Contacts', columns: [30, 30, 36, 6, 10, 24, 28, 32, 12, 36].map((width) => ({ width })), stickyRowsCount: 1 }).toFile(
-      `contacts-${safe}.xlsx`
-    );
+  const exportCompanies = (list: ContactCompany[], name: string) =>
+    downloadXlsx(`contacts-${name}`, 'Contacts', CONTACT_HEADINGS, contactRows(list), [30, 30, 36, 6, 10, 24, 28, 32, 12, 36]);
+  const exportXlsx = () => exportCompanies(shown, set?.name || 'contacts');
+
+  /** Export one set (or every set, id 'all') from the sets list. */
+  const exportSet = async (id: string, name: string) => {
+    setBusy(`export-${id}`);
+    try {
+      const r = await getContactsAction(id);
+      if (!r.success) return setMsg(r.error);
+      await exportCompanies(groupContacts(r.guests), name);
+    } catch {
+      setMsg('The export did not work. Try again.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const deleteSet = async (s: ContactSet) => {
+    if (!window.confirm(`Delete the contact set "${s.name}"?\n\nIts ${s.companies} companies and the people and emails found for them are deleted. The Warm leads stay rated Good, so you can move them to Contacts again. This cannot be undone.`)) return;
+    setBusy(`delete-${s.id}`);
+    const r = await deleteContactSetAction(s.id);
+    setBusy('');
+    if (!r.success) return setMsg(r.error);
+    setSets((prev) => prev.filter((x) => x.id !== s.id));
+    setMsg(`"${s.name}" is deleted.`);
+    router.refresh();
+  };
+
+  const removeTicked = async () => {
+    if (!openSet || !tickedCompanies.length) return;
+    const n = tickedCompanies.length;
+    if (!window.confirm(`Remove ${n} ${n === 1 ? 'company' : 'companies'} from this set, with the people and emails found for them?\n\nTheir Warm leads stay rated Good, so you can move them again. This cannot be undone.`)) return;
+    setBusy('remove');
+    const r = await removeContactCompaniesAction(openSet, tickedCompanies.map((c) => c.guest.id));
+    setBusy('');
+    if (!r.success) return setMsg(r.error);
+    const gone = new Set(tickedCompanies.map((c) => c.company.trim().toLowerCase()));
+    const goneIds = new Set(tickedCompanies.map((c) => c.guest.id));
+    setGuests((prev) => prev.filter((g) => !goneIds.has(g.id) && !gone.has((g.company || '').trim().toLowerCase())));
+    setTicked(new Set());
+    setMsg(`${r.removed} ${r.removed === 1 ? 'company' : 'companies'} removed.`);
   };
 
   const head = (
@@ -78,8 +116,31 @@ export default function ContactsView({ sets, guests: initialGuests, openSet }: P
       </span>
       <h1 className="text-[17px] font-bold text-[var(--text-primary)]">Contacts</h1>
       <div className="grow" />
+      {!openSet && sets.length > 0 && (
+        <button
+          type="button"
+          disabled={busy === 'export-all'}
+          onClick={() => exportSet('all', 'all')}
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" /> {busy === 'export-all' ? 'Exporting…' : 'Export all'}
+        </button>
+      )}
       {openSet && (
         <>
+          {ticked.size > 0 && (
+            <button
+              type="button"
+              disabled={busy === 'remove'}
+              onClick={removeTicked}
+              title="Remove the ticked companies from this set"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] cursor-pointer hover:bg-[rgba(220,38,38,0.06)] disabled:opacity-50"
+              style={{ borderColor: 'rgba(220,38,38,0.35)', color: '#b91c1c' }}
+            >
+              <SFIcon icon={sfTrash} className="w-3.5 h-3.5" /> {busy === 'remove' ? 'Removing…' : `Remove ${ticked.size}`}
+            </button>
+          )}
           <button
             type="button"
             disabled={!toFind.length}
@@ -100,7 +161,7 @@ export default function ContactsView({ sets, guests: initialGuests, openSet }: P
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13px] cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" /> Export
+            <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" /> Export{q || view !== 'all' ? ` ${shown.length}` : ''}
           </button>
         </>
       )}
@@ -143,9 +204,33 @@ export default function ContactsView({ sets, guests: initialGuests, openSet }: P
                       {s.created_at ? new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <Link href={`/radar/contacts?set=${s.id}`} prefetch={false} className="inline-flex items-center h-7 px-3 rounded-[8px] text-[12px] font-semibold text-white" style={{ backgroundColor: BLUE }}>
-                        Open
-                      </Link>
+                      <span className="inline-flex items-center gap-1 align-middle">
+                        <Link href={`/radar/contacts?set=${s.id}`} prefetch={false} className="inline-flex items-center h-7 px-3 rounded-[8px] text-[12px] font-semibold text-white mr-0.5" style={{ backgroundColor: BLUE }}>
+                          Open
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={busy === `export-${s.id}`}
+                          onClick={() => exportSet(s.id, s.name)}
+                          aria-label={`Export ${s.name}`}
+                          title="Export this set to Excel"
+                          className="grid place-items-center w-7 h-7 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer disabled:opacity-40"
+                        >
+                          <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
+                        </button>
+                        {s.can_manage && (
+                          <button
+                            type="button"
+                            disabled={busy === `delete-${s.id}`}
+                            onClick={() => deleteSet(s)}
+                            aria-label={`Delete ${s.name}`}
+                            title="Delete this contact set"
+                            className="grid place-items-center w-7 h-7 rounded-[8px] text-[var(--text-muted)] hover:text-[#dc2626] hover:bg-[rgba(220,38,38,0.08)] cursor-pointer disabled:opacity-40"
+                          >
+                            <SFIcon icon={sfTrash} className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}

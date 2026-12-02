@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { SFIcon, sfFlame, sfLock, sfMagnifyingglass, sfTrash, sfXmark } from '@/components/icons';
-import { deleteWarmListAction, getTeamAction, setWarmAccessAction } from '@/actions/warm';
+import { SFIcon, sfArrowDownToLine, sfFlame, sfLock, sfMagnifyingglass, sfTrash, sfXmark } from '@/components/icons';
+import { downloadXlsx } from '@/lib/export/xlsx';
+import { deleteWarmListAction, getTeamAction, getWarmListAction, setWarmAccessAction } from '@/actions/warm';
 import AccessPicker, { Avatars } from '@/components/warm/AccessPicker';
-import type { TeamMember, WarmList } from '@/lib/warm/shared';
+import { WARM_EXPORT_HEADINGS, WARM_EXPORT_WIDTHS, warmExportRows, type TeamMember, type WarmList } from '@/lib/warm/shared';
 
 const BLUE = '#2467b8';
 const GREEN = '#1a7348';
@@ -33,6 +34,20 @@ export default function WarmListsView({ lists: initial, note, accessReady }: { l
     const r = await deleteWarmListAction(l.id);
     if (!r.success) return setErr(r.error);
     setLists((prev) => prev.filter((x) => x.id !== l.id));
+  };
+
+  const [exporting, setExporting] = useState('');
+  const exportSet = async (l: WarmList) => {
+    setExporting(l.id);
+    try {
+      const r = await getWarmListAction(l.id);
+      if (!r.success) return setErr(r.error);
+      await downloadXlsx(`warm-${l.name}`, 'Warm', WARM_EXPORT_HEADINGS, warmExportRows(r.leads), WARM_EXPORT_WIDTHS);
+    } catch {
+      setErr('The export did not work. Try again.');
+    } finally {
+      setExporting('');
+    }
   };
 
   const shown = lists.filter((l) => !q.trim() || `${l.name} ${l.created_by_name}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -158,6 +173,16 @@ export default function WarmListsView({ lists: initial, note, accessReady }: { l
                       >
                         Open
                       </Link>
+                      <button
+                        type="button"
+                        disabled={exporting === l.id}
+                        onClick={() => exportSet(l)}
+                        aria-label={`Export ${l.name}`}
+                        title="Export this set to Excel"
+                        className="inline-grid place-items-center w-7 h-7 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer align-middle disabled:opacity-40"
+                      >
+                        <SFIcon icon={sfArrowDownToLine} className="w-3.5 h-3.5" />
+                      </button>
                       {l.can_manage && (
                         <button
                           type="button"
