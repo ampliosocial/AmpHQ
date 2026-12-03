@@ -50,6 +50,8 @@ export default function OutboxView({ set, people: initial }: Props) {
   const [openId, setOpenId] = useState<string | null>(initial[0]?.id || null);
   const [full, setFull] = useState<Record<string, OutboxPersonFull>>({});
   const [loadErr, setLoadErr] = useState<Record<string, string>>({});
+  /** True while the open person has unsaved edits (asked before switching away). */
+  const dirtyRef = useRef(false);
   useEffect(preloadXlsx, []);
   const [paste, setPaste] = useState(false);
   const [busy, setBusy] = useState('');
@@ -80,21 +82,61 @@ export default function OutboxView({ set, people: initial }: Props) {
   const flat = groups.flatMap(([, list]) => list);
   const scope = ticked.size ? people.filter((p) => ticked.has(p.id)) : rows;
 
-  // Load the opened person's notes and emails once
+  const open = openId ? people.find((p) => p.id === openId) || null : null;
+  const openKey = open ? open.company || open.email : '';
+  const companyPeople = useMemo(() => people.filter((p) => (p.company || p.email) === openKey), [people, openKey]);
+
+  // Load the open company's people (notes and emails) in one go, so switching between them is instant
   useEffect(() => {
-    if (!openId || full[openId] || loadErr[openId]) return;
+    const need = companyPeople.filter((p) => !full[p.id] && !loadErr[p.id]).map((p) => p.id);
+    if (!need.length) return;
     let alive = true;
-    getOutboxPeopleFullAction([openId])
+    const failAll = (m: string) => setLoadErr((e) => ({ ...e, ...Object.fromEntries(need.map((id) => [id, m])) }));
+    getOutboxPeopleFullAction(need)
       .then((r) => {
         if (!alive) return;
-        if (r.success && r.people[0]) setFull((f) => ({ ...f, [openId]: r.people[0] }));
-        else setLoadErr((e) => ({ ...e, [openId]: r.success ? 'This person was not found. Reload the page.' : r.error }));
+        if (!r.success) return failAll(r.error);
+        setFull((f) => ({ ...f, ...Object.fromEntries(r.people.map((x) => [x.id, x])) }));
+        const got = new Set(r.people.map((x) => x.id));
+        const lost = need.filter((id) => !got.has(id));
+        if (lost.length) setLoadErr((e) => ({ ...e, ...Object.fromEntries(lost.map((id) => [id, 'This person was not found. Reload the page.'])) }));
       })
-      .catch(() => alive && setLoadErr((e) => ({ ...e, [openId]: 'Could not load this person. Reload the page.' })));
+      .catch(() => alive && failAll('Could not load. Reload the page.'));
     return () => {
       alive = false;
     };
-  }, [openId, full, loadErr]);
+  }, [companyPeople, full, loadErr]);
+
+  /** Open a person, asking first if the open one has unsaved edits. */
+  const go = (id: string | null) => {
+    if (!id || id === openId) return;
+    if (dirtyRef.current && !window.confirm('Your edits to this person are not saved. Leave them?')) return;
+    dirtyRef.current = false;
+    setOpenId(id);
+  };
+  const step = (dir: 1 | -1) => {
+    const i = flat.findIndex((x) => x.id === openId);
+    const next = flat[i < 0 ? 0 : i + dir];
+    if (next) go(next.id);
+  };
+
+  // Arrow up/down (or J/K) move between people when you are not typing
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowDown' || e.key === 'j') {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+        e.preventDefault();
+        step(-1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const patch = (ids: string[], status: OutboxStatus) => {
     const set = new Set(ids);
@@ -119,10 +161,16 @@ export default function OutboxView({ set, people: initial }: Props) {
     setBusy('approve');
     const r = await setOutboxApprovedAction(ids, yes);
     setBusy('');
-    if (!r.success) return setMsg(r.error);
+    if (!r.success) {
+      setMsg(r.error);
+      return false;
+    }
     patch(r.updated, yes ? 'approved' : 'written');
-    if (yes) setMsg(`${r.updated.length} approved.${r.notReady ? ` ${r.notReady} skipped: their 5 emails aren't all written yet.` : ''}`);
-    else setMsg(`${r.updated.length} no longer approved.`);
+    if (ids.length > 1 || r.notReady) {
+      if (yes) setMsg(`${r.updated.length} approved.${r.notReady ? ` ${r.notReady} skipped: their 5 emails aren't all written yet.` : ''}`);
+      else setMsg(`${r.updated.length} no longer approved.`);
+    }
+    return r.updated.length > 0;
   };
 
   const removeTicked = async () => {
@@ -135,7 +183,10 @@ export default function OutboxView({ set, people: initial }: Props) {
     const gone = new Set(ids);
     setPeople((prev) => prev.filter((p) => !gone.has(p.id)));
     setTicked(new Set());
-    if (openId && gone.has(openId)) setOpenId(null);
+    if (openId && gone.has(openId)) {
+      dirtyRef.current = false;
+      setOpenId(null);
+    }
   };
 
   const exportXlsx = async () => {
@@ -159,7 +210,20 @@ export default function OutboxView({ set, people: initial }: Props) {
   const prompt =
     `write the 5-email outreach sequence for the AmpHQ Outbox set "${set.name}" (set id ${set.id}), ` +
     `${notWritten} ${notWritten === 1 ? 'person' : 'people'} not written yet. AmpHQ is open at ${origin}/radar/outbox/${set.id}.`;
-  const open = openId ? people.find((p) => p.id === openId) : null;
+  /** A company's progress in a few words for the sidebar. */
+  const summary = (list: OutboxPerson[]) => {
+    const n = (k: OutboxStatus) => list.filter((p) => p.status === k).length;
+    if (n('approved') === list.length) return { text: 'All approved', color: GREEN };
+    if (n('written')) return { text: `${n('written')} to review`, color: BLUE };
+    if (n('new') === list.length) return { text: 'Not written', color: '#b45309' };
+    return { text: `${n('new')} not written`, color: '#b45309' };
+  };
+  const tickCompany = (list: OutboxPerson[], on: boolean) =>
+    setTicked((s) => {
+      const x = new Set(s);
+      list.forEach((p) => (on ? x.add(p.id) : x.delete(p.id)));
+      return x;
+    });
 
   return (
     <div className="w-full min-w-0 space-y-3">
@@ -248,9 +312,9 @@ export default function OutboxView({ set, people: initial }: Props) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-3 items-start">
-        {/* People */}
-        <div className="rounded-[var(--radius-xl,16px)] border overflow-hidden" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-3 items-start">
+        {/* Companies */}
+        <div className="rounded-[var(--radius-xl,16px)] border overflow-hidden lg:sticky lg:top-3" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-2 px-3 py-2 text-[11.5px] text-[var(--text-muted)]" style={{ backgroundColor: 'var(--bg-subtle)' }}>
             <input
               type="checkbox"
@@ -260,80 +324,107 @@ export default function OutboxView({ set, people: initial }: Props) {
               className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#2563eb]"
             />
             <span>
-              {rows.length} {rows.length === 1 ? 'person' : 'people'} · {groups.length} {groups.length === 1 ? 'company' : 'companies'} · Shift-click to tick a range
+              {groups.length} {groups.length === 1 ? 'company' : 'companies'} · {rows.length} {rows.length === 1 ? 'person' : 'people'}
             </span>
           </div>
-          {!rows.length && <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">{people.length ? 'Nobody matches.' : 'Nobody here yet. Send people from Contacts.'}</div>}
-          {groups.map(([company, list]) => (
-            <div key={company}>
-              <div className="px-3 py-1.5 border-t text-[12.5px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-app)' }}>
-                <span className="truncate">{company}</span>
-                <span className="font-normal text-[var(--text-muted)]">· {list.length}</span>
-              </div>
-              {list.map((p) => {
-                const on = p.id === openId;
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => setOpenId(p.id)}
-                    className="flex items-center gap-2.5 px-3 py-2 border-t cursor-pointer"
-                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: on ? 'rgba(37,99,235,0.07)' : undefined }}
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={`Tick ${p.person}`}
-                      checked={ticked.has(p.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-                      onChange={(e) => tick(p, (e.nativeEvent as MouseEvent).shiftKey)}
-                      className="w-[15px] h-[15px] m-0 cursor-pointer accent-[#2563eb] flex-none"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <b className="font-semibold text-[13px] text-[var(--text-primary)] truncate">{p.person}</b>
-                        {p.is_prime_poc && <span className="text-[11px] font-medium" style={{ color: BLUE }}>Prime POC</span>}
-                        {p.email_status === 'Risky' && (
-                          <span className="text-[10.5px] px-1.5 rounded-full" style={{ backgroundColor: 'rgba(239,159,39,0.17)', color: '#854f0b' }} title="The company's domain accepts any address">
-                            Risky
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11.5px] text-[var(--text-muted)] truncate">
-                        {p.designation ? `${p.designation} · ` : ''}
-                        {p.email}
-                      </div>
+          <div className="lg:max-h-[calc(100vh-190px)] overflow-y-auto">
+            {!rows.length && <div className="py-10 px-3 text-center text-[13px] text-[var(--text-muted)]">{people.length ? 'Nobody matches.' : 'Nobody here yet. Send people from Contacts.'}</div>}
+            {groups.map(([company, list]) => {
+              const on = company === openKey;
+              const sm = summary(list);
+              const allTicked = list.every((p) => ticked.has(p.id));
+              return (
+                <div
+                  key={company}
+                  onClick={() => go(list[0].id)}
+                  className="flex items-start gap-2 px-3 py-2 border-t cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: on ? 'rgba(37,99,235,0.08)' : undefined, boxShadow: on ? `inset 3px 0 0 ${BLUE}` : undefined }}
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={`Tick ${company}`}
+                    checked={allTicked}
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                    onChange={(e) => {
+                      if ((e.nativeEvent as MouseEvent).shiftKey && lastTick.current) tick(list[0], true);
+                      else {
+                        tickCompany(list, !allTicked);
+                        lastTick.current = list[0].id;
+                      }
+                    }}
+                    className="w-[15px] h-[15px] mt-[2px] cursor-pointer accent-[#2563eb] flex-none"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-semibold text-[var(--text-primary)] truncate">{company}</div>
+                    <div className="text-[11.5px] truncate">
+                      <span className="text-[var(--text-muted)]">
+                        {list.length} {list.length === 1 ? 'person' : 'people'} ·{' '}
+                      </span>
+                      <span style={{ color: sm.color }}>{sm.text}</span>
                     </div>
-                    <span className="px-2 py-[2px] rounded-full text-[11px] font-medium whitespace-nowrap flex-none" style={{ backgroundColor: CHIP[p.status].bg, color: CHIP[p.status].fg }}>
-                      {statusLabel(p.status)}
-                    </span>
                   </div>
-                );
-              })}
-            </div>
-          ))}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Sequence */}
-        <div className="lg:sticky lg:top-3">
+        {/* The open company: its people as tabs, notes, then the 5 emails side by side */}
+        <div className="min-w-0">
           {!open ? (
             <div className="rounded-[var(--radius-xl,16px)] border py-16 text-center text-[13px] text-[var(--text-muted)]" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
-              Click a person to see and edit their 5 emails.
-            </div>
-          ) : !full[open.id] ? (
-            <div className="rounded-[var(--radius-xl,16px)] border py-16 text-center text-[13px] text-[var(--text-muted)]" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
-              {loadErr[open.id] || 'Loading…'}
+              Pick a company on the left to see its people and their 5 emails.
             </div>
           ) : (
-            <SequenceEditor
-              key={open.id}
-              person={full[open.id]}
-              busy={!!busy}
-              onSaved={(p) => {
-                setFull((f) => ({ ...f, [p.id]: p }));
-                patch([p.id], p.status);
-              }}
-              onApprove={(yes) => approve([open.id], yes)}
-            />
+            <div className="space-y-2.5">
+              <div className="rounded-[var(--radius-xl,16px)] border px-3 py-2.5 flex items-center gap-2 flex-wrap" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+                <b className="text-[15px] text-[var(--text-primary)] truncate max-w-[40%]">{open.company || open.email}</b>
+                <CompanyLinks p={open} />
+                <span className="grow" />
+                {companyPeople.map((p) => {
+                  const on = p.id === open.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => go(p.id)}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[9px] border text-[12.5px] cursor-pointer max-w-full"
+                      style={on ? { borderColor: BLUE, backgroundColor: 'rgba(37,99,235,0.07)' } : { borderColor: 'var(--border-subtle)' }}
+                      title={p.email}
+                    >
+                      <b className="font-semibold text-[var(--text-primary)] truncate">{p.person}</b>
+                      {p.designation && <span className="text-[var(--text-muted)] truncate max-w-[140px]">{p.designation}</span>}
+                      {p.is_prime_poc && <span className="text-[10.5px] font-medium" style={{ color: BLUE }}>POC</span>}
+                      <span className="px-1.5 rounded-full text-[10.5px] font-medium whitespace-nowrap" style={{ backgroundColor: CHIP[p.status].bg, color: CHIP[p.status].fg }}>
+                        {statusLabel(p.status)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!full[open.id] ? (
+                <div className="rounded-[var(--radius-xl,16px)] border py-16 text-center text-[13px] text-[var(--text-muted)]" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+                  {loadErr[open.id] || 'Loading…'}
+                </div>
+              ) : (
+                <SequenceEditor
+                  key={open.id}
+                  person={full[open.id]}
+                  busy={!!busy}
+                  onDirty={(d) => (dirtyRef.current = d)}
+                  onSaved={(p) => {
+                    setFull((f) => ({ ...f, [p.id]: p }));
+                    patch([p.id], p.status);
+                  }}
+                  onApprove={async (yes) => {
+                    const ok = await approve([open.id], yes);
+                    if (ok && yes) step(1);
+                  }}
+                  hasNext={flat.findIndex((x) => x.id === open.id) < flat.length - 1}
+                />
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -357,15 +448,36 @@ export default function OutboxView({ set, people: initial }: Props) {
   );
 }
 
-/** One person's context (links, notes and mail angle) and their 5 subjects and emails. */
+/** The company's YouTube, LinkedIn and website, as small icons. */
+function CompanyLinks({ p }: { p: OutboxPerson }) {
+  const link = (href: string, title: string, icon: React.ReactNode, color: string) =>
+    href ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" title={title} style={{ color }} onClick={(e) => e.stopPropagation()}>
+        {icon}
+      </a>
+    ) : null;
+  return (
+    <span className="inline-flex items-center gap-2">
+      {link(p.youtube, 'YouTube channel', <YouTubeIcon className="w-[16px] h-[16px]" />, '#ff0033')}
+      {link(p.company_linkedin, 'Company LinkedIn', <LinkedInIcon className="w-[15px] h-[15px]" />, '#0a66c2')}
+      {link(p.website, p.website, <WebsiteIcon className="w-[15px] h-[15px]" />, '#1d5fa5')}
+    </span>
+  );
+}
+
+/** One person's notes line and their 5 emails side by side, each edited in place. */
 function SequenceEditor({
   person,
   busy,
+  hasNext,
+  onDirty,
   onSaved,
   onApprove,
 }: {
   person: OutboxPersonFull;
   busy: boolean;
+  hasNext: boolean;
+  onDirty: (dirty: boolean) => void;
   onSaved: (p: OutboxPersonFull) => void;
   onApprove: (yes: boolean) => void;
 }) {
@@ -376,6 +488,10 @@ function SequenceEditor({
   const [notesOpen, setNotesOpen] = useState(false);
   const dirty = subjects.some((s, i) => s !== person.subjects[i]) || bodies.some((b, i) => b !== person.bodies[i]);
   const missing = missingParts(subjects, bodies);
+
+  useEffect(() => {
+    onDirty(dirty);
+  }, [dirty, onDirty]);
 
   const save = async () => {
     setSaving(true);
@@ -388,84 +504,92 @@ function SequenceEditor({
     onSaved({ ...person, subjects: subjects.map((s) => s.trim()), bodies: bodies.map((b) => b.trim()), status: res.status || person.status });
   };
 
-  const field = 'w-full rounded-[8px] border px-2.5 text-[13px] bg-[var(--bg-surface)] text-[var(--text-primary)]';
-  const link = (href: string, title: string, icon: React.ReactNode, color: string) =>
-    href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" title={title} style={{ color }}>
-        {icon}
-      </a>
-    ) : null;
+  // Ctrl+S (Cmd+S) saves while typing
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (dirty && !saving) save();
+    }
+  };
+
+  const plain = 'w-full bg-transparent text-[var(--text-primary)] rounded-[6px] px-1.5 -mx-1.5 outline-none focus:bg-[var(--bg-app)] focus:ring-1 focus:ring-[#2563eb]/40 resize-none';
 
   return (
-    <div className="rounded-[var(--radius-xl,16px)] border overflow-hidden" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-      <div className="px-4 py-3 border-b space-y-1.5" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-app)' }}>
-        <div className="flex items-center gap-2">
-          <b className="text-[14px] text-[var(--text-primary)] truncate">{person.person}</b>
-          <span className="text-[12px] text-[var(--text-secondary)] truncate">
-            {person.designation}
-            {person.designation && person.company ? ', ' : ''}
-            {person.company}
+    <div className="space-y-2.5 @container" onKeyDown={onKeyDown}>
+      <div className="rounded-[12px] border px-3 py-2 text-[12px] text-[var(--text-secondary)]" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center gap-2 flex-wrap mb-0.5">
+          <span className="font-mono text-[11.5px] text-[var(--text-muted)]">
+            {person.email}
+            {person.email_status === 'Risky' ? ' · risky' : ''}
           </span>
-          <span className="grow" />
-          {link(person.youtube, 'YouTube channel', <YouTubeIcon className="w-[16px] h-[16px]" />, '#ff0033')}
-          {link(person.linkedin, `${person.person} on LinkedIn`, <LinkedInIcon className="w-[15px] h-[15px]" />, '#0a66c2')}
-          {link(person.company_linkedin, 'Company LinkedIn', <LinkedInIcon className="w-[15px] h-[15px] opacity-60" />, '#0a66c2')}
-          {link(person.website, person.website, <WebsiteIcon className="w-[15px] h-[15px]" />, '#1d5fa5')}
+          {person.linkedin && (
+            <a href={person.linkedin} target="_blank" rel="noopener noreferrer" title={`${person.person} on LinkedIn`} style={{ color: '#0a66c2' }}>
+              <LinkedInIcon className="w-[14px] h-[14px]" />
+            </a>
+          )}
         </div>
-        <div className="text-[12px] text-[var(--text-muted)] font-mono truncate">
-          {person.email}
-          {person.email_status === 'Risky' ? ' · risky' : ''}
-        </div>
-        {person.notes && (
-          <div className="text-[12px] text-[var(--text-secondary)]">
-            <div className={`whitespace-pre-wrap ${notesOpen ? '' : 'line-clamp-3'}`}>{person.notes}</div>
+        {person.notes ? (
+          <>
+            <div className={`whitespace-pre-wrap ${notesOpen ? '' : 'line-clamp-2'}`}>{person.notes}</div>
             <button type="button" onClick={() => setNotesOpen((o) => !o)} className="text-[11.5px] font-medium cursor-pointer hover:underline" style={{ color: BLUE }}>
-              {notesOpen ? 'Show less' : 'Show all notes and mail angle'}
+              {notesOpen ? 'Show less' : 'Show all notes'}
             </button>
-          </div>
+          </>
+        ) : (
+          <div className="text-[var(--text-muted)]">No notes for this company.</div>
         )}
       </div>
 
-      <div className="p-3 space-y-2.5">
+      <div className="grid grid-cols-1 @xl:grid-cols-3 @4xl:grid-cols-5 gap-2.5 items-stretch">
         {STEPS.map((n, i) => {
           const info = STEP_INFO[i];
-          const breakup = n === 5;
+          const empty = !subjects[i].trim() || !bodies[i].trim();
           return (
-            <div key={n} className="rounded-[10px] border p-2.5 space-y-1.5" style={{ borderColor: breakup ? 'rgba(239,159,39,0.45)' : 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2 text-[12px]">
+            <div
+              key={n}
+              className="rounded-[12px] border p-2.5 flex flex-col min-w-0"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: empty ? 'rgba(239,159,39,0.6)' : 'var(--border-subtle)' }}
+            >
+              <div className="flex items-center gap-1.5 text-[11.5px] mb-1">
                 <b className="text-[var(--text-primary)]">Email {n}</b>
                 <span className="text-[var(--text-muted)]">
-                  Day {info.day} · {info.label}
+                  Day {info.day}
+                  {n === 5 ? ' · Breakup' : ''}
                 </span>
+                {empty && (
+                  <span className="ml-auto font-medium" style={{ color: '#b45309' }}>
+                    Missing
+                  </span>
+                )}
               </div>
-              <input
+              <textarea
                 value={subjects[i]}
-                onChange={(e) => setSubjects((s) => s.map((v, j) => (j === i ? e.target.value : v)))}
-                placeholder={`Subject ${n}`}
+                onChange={(e) => setSubjects((s) => s.map((v, j) => (j === i ? e.target.value.replace(/\n/g, ' ') : v)))}
+                placeholder="Subject"
                 aria-label={`Subject ${n}`}
-                className={`${field} h-8`}
-                style={{ borderColor: 'var(--border-subtle)' }}
+                rows={1}
+                className={`${plain} text-[13px] font-semibold leading-snug py-1 [field-sizing:content]`}
               />
+              <div className="border-t my-1.5" style={{ borderColor: 'var(--border-subtle)' }} />
               <textarea
                 value={bodies[i]}
                 onChange={(e) => setBodies((s) => s.map((v, j) => (j === i ? e.target.value : v)))}
-                placeholder={breakup ? 'Breakup email: seems the timing is not right…' : `Email ${n}`}
+                placeholder={n === 5 ? 'Breakup email' : `Email ${n}`}
                 aria-label={`Email ${n}`}
-                rows={n === 1 ? 7 : 5}
-                className={`${field} py-2 leading-relaxed`}
-                style={{ borderColor: 'var(--border-subtle)' }}
+                className={`${plain} text-[12.5px] leading-relaxed py-1 flex-1 min-h-[220px] [field-sizing:content]`}
               />
             </div>
           );
         })}
       </div>
 
-      <div className="px-3 py-2.5 border-t flex items-center gap-2 flex-wrap" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-app)' }}>
+      <div className="rounded-[12px] border px-3 py-2 flex items-center gap-2 flex-wrap" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <span className="px-2 py-[2px] rounded-full text-[11px] font-medium" style={{ backgroundColor: CHIP[person.status].bg, color: CHIP[person.status].fg }}>
           {statusLabel(person.status)}
         </span>
         <span className="text-[11.5px] text-[var(--text-muted)] truncate">{missing.length ? `Missing: ${missing.join(', ')}` : 'All 5 emails written'}</span>
         <span className="grow" />
+        <span className="text-[11px] text-[var(--text-muted)] hidden md:inline">Click an email to edit · Ctrl+S saves · ↑ ↓ next person</span>
         {err && <span className="text-[12px] text-[#b91c1c]">{err}</span>}
         <button
           type="button"
@@ -489,7 +613,7 @@ function SequenceEditor({
             className="h-8 px-3 rounded-[8px] text-[12.5px] font-medium text-white cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
             style={{ backgroundColor: GREEN }}
           >
-            <SFIcon icon={sfCheckmark} className="w-3 h-3" /> Approve
+            <SFIcon icon={sfCheckmark} className="w-3 h-3" /> {hasNext ? 'Approve and next' : 'Approve'}
           </button>
         )}
       </div>
