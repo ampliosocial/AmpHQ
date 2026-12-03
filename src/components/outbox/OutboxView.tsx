@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { SFIcon, sfArrowDownToLine, sfCheckmark, sfChevronLeft, sfDocument, sfMagnifyingglass, sfTrash, sfXmark } from '@/components/icons';
 import { YouTubeIcon, LinkedInIcon, WebsiteIcon } from '@/components/icons/BrandIcons';
 import YtSortingReviewButton from '@/components/warm/YtSortingReviewButton';
-import { getOutboxPeopleFullAction, removeOutboxPeopleAction, saveOutboxEmailsAction, setOutboxApprovedAction } from '@/actions/outbox';
-import { downloadXlsx } from '@/lib/export/xlsx';
+import { getOutboxPeopleFullAction, getOutboxSetFullAction, removeOutboxPeopleAction, saveOutboxEmailsAction, setOutboxApprovedAction } from '@/actions/outbox';
+import { downloadXlsx, preloadXlsx } from '@/lib/export/xlsx';
 import {
   OUTBOX_EXPORT_HEADINGS,
   OUTBOX_EXPORT_WIDTHS,
@@ -50,6 +50,7 @@ export default function OutboxView({ set, people: initial }: Props) {
   const [openId, setOpenId] = useState<string | null>(initial[0]?.id || null);
   const [full, setFull] = useState<Record<string, OutboxPersonFull>>({});
   const [loadErr, setLoadErr] = useState<Record<string, string>>({});
+  useEffect(preloadXlsx, []);
   const [paste, setPaste] = useState(false);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -141,7 +142,9 @@ export default function OutboxView({ set, people: initial }: Props) {
     if (!scope.length) return;
     setBusy('export');
     try {
-      const r = await getOutboxPeopleFullAction(scope.map((p) => p.id));
+      // The whole set: read it by set (fewer, shorter requests); otherwise just the people shown or ticked
+      const whole = !ticked.size && scope.length === people.length;
+      const r = whole ? await getOutboxSetFullAction(set.id) : await getOutboxPeopleFullAction(scope.map((p) => p.id));
       if (!r.success) return setMsg(r.error);
       await downloadXlsx(`outbox-${set.name}${ticked.size ? '-ticked' : view !== 'all' ? `-${view}` : ''}`, 'Outbox', OUTBOX_EXPORT_HEADINGS, outboxExportRows(r.people), OUTBOX_EXPORT_WIDTHS);
     } catch {

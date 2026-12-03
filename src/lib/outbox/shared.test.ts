@@ -34,9 +34,10 @@ describe('emailColumns and toFull', () => {
 
 describe('export and paste', () => {
   it('export rows line up with the headings', () => {
-    const p = toFull({ id: 'x', company: 'Acme', email: 'a@acme.com', status: 'approved', ...emailColumns(five('s'), five('b')) });
+    const p = toFull({ id: 'x', company: 'Acme', email: 'a@acme.com', status: 'approved', notes: 'MAIL ANGLE: Shorts', ...emailColumns(five('s'), five('b')) });
     const row = outboxExportRows([p])[0];
     expect(row).toHaveLength(OUTBOX_EXPORT_HEADINGS.length);
+    expect(row[OUTBOX_EXPORT_HEADINGS.indexOf('Notes')]).toBe('MAIL ANGLE: Shorts');
     expect(row[OUTBOX_EXPORT_HEADINGS.indexOf('Email')]).toBe('a@acme.com');
     expect(row[OUTBOX_EXPORT_HEADINGS.indexOf('Email 5')]).toBe('b5');
     expect(row[OUTBOX_EXPORT_HEADINGS.indexOf('Status')]).toBe('Approved');

@@ -1,3 +1,8 @@
+/** Loads the Excel writer ahead of time (call when a page with an Export button opens), so the first export is quick. */
+export function preloadXlsx() {
+  void import('write-excel-file/browser');
+}
+
 /** Download rows as an Excel file in the browser (bold yellow header row, frozen). */
 export async function downloadXlsx(fileBase: string, sheet: string, headings: string[], rows: (string | number | null | undefined)[][], widths?: number[]) {
   const writeXlsxFile = (await import('write-excel-file/browser')).default;

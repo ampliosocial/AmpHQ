@@ -111,9 +111,9 @@ export function splitName(name: string): { first: string; last: string } {
 /** Column headings of the Oppora export. Rename here if Oppora's import wants other names. */
 export const OUTBOX_EXPORT_HEADINGS = [
   'Company', 'First Name', 'Last Name', 'Person', 'Designation', 'Email', 'Email Status', 'Website', 'YouTube', 'LinkedIn', 'Company LinkedIn',
-  'Subject 1', 'Email 1', 'Subject 2', 'Email 2', 'Subject 3', 'Email 3', 'Subject 4', 'Email 4', 'Subject 5', 'Email 5', 'Status',
+  'Subject 1', 'Email 1', 'Subject 2', 'Email 2', 'Subject 3', 'Email 3', 'Subject 4', 'Email 4', 'Subject 5', 'Email 5', 'Status', 'Notes',
 ];
-export const OUTBOX_EXPORT_WIDTHS = [26, 14, 14, 22, 26, 30, 10, 28, 34, 34, 34, 30, 60, 30, 60, 30, 60, 30, 60, 30, 60, 10];
+export const OUTBOX_EXPORT_WIDTHS = [26, 14, 14, 22, 26, 30, 10, 28, 34, 34, 34, 30, 60, 30, 60, 30, 60, 30, 60, 30, 60, 10, 80];
 const STATUS_LABEL: Record<OutboxStatus, string> = { new: 'Not written', written: 'Written', approved: 'Approved' };
 export const statusLabel = (s: OutboxStatus) => STATUS_LABEL[s] || 'Not written';
 
@@ -122,6 +122,8 @@ export function outboxExportRows(people: OutboxPersonFull[]): string[][] {
     p.company, p.first_name, p.last_name, p.person, p.designation, p.email, p.email_status, p.website, p.youtube, p.linkedin, p.company_linkedin,
     ...STEPS.flatMap((_, i) => [p.subjects[i] || '', p.bodies[i] || '']),
     statusLabel(p.status),
+    // The review notes (mail angle, post-production gaps), to refer to; Excel holds up to 32,767 characters a cell
+    (p.notes || '').slice(0, 32000),
   ]);
 }
 

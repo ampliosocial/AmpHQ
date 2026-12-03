@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SFIcon, sfArrowDownToLine, sfPaperplane, sfTrash } from '@/components/icons';
 import { deleteOutboxSetAction, getOutboxSetFullAction } from '@/actions/outbox';
-import { downloadXlsx } from '@/lib/export/xlsx';
+import { downloadXlsx, preloadXlsx } from '@/lib/export/xlsx';
 import { OUTBOX_EXPORT_HEADINGS, OUTBOX_EXPORT_WIDTHS, outboxExportRows, type OutboxSet } from '@/lib/outbox/shared';
 
 const BLUE = '#2563eb';
@@ -15,6 +15,7 @@ export default function OutboxSetsView({ sets: initial, ready }: { sets: OutboxS
   const [sets, setSets] = useState(initial);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
+  useEffect(preloadXlsx, []);
 
   const exportSet = async (s: OutboxSet) => {
     setBusy(`export-${s.id}`);

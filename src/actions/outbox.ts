@@ -104,12 +104,13 @@ export async function getOutboxPeopleFullAction(ids: string[]): Promise<{ succes
   try {
     if (!Array.isArray(ids) || !ids.length || ids.length > 2000 || !ids.every(isUuid)) return { success: false, error: 'Nothing to load.' };
     const { admin, agencyId } = await requireStaff();
-    const out: OutboxPersonFull[] = [];
-    for (let i = 0; i < ids.length; i += 200) {
-      const { data, error } = await admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).in('id', ids.slice(i, i + 200));
-      if (error) return { success: false, error: error.message };
-      out.push(...((data || []) as unknown as Record<string, unknown>[]).map(toFull));
-    }
+    // All batches at once (not one after another): an export of hundreds of people is one wait, not ten
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 150) chunks.push(ids.slice(i, i + 150));
+    const res = await Promise.all(chunks.map((c) => admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).in('id', c)));
+    const bad = res.find((r) => r.error);
+    if (bad?.error) return { success: false, error: bad.error.message };
+    const out = res.flatMap((r) => ((r.data || []) as unknown as Record<string, unknown>[]).map(toFull));
     const order = new Map(ids.map((id, i) => [id, i]));
     return { success: true, people: out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)) };
   } catch (err) {
@@ -122,16 +123,19 @@ export async function getOutboxSetFullAction(setId: string): Promise<{ success: 
   try {
     if (!isUuid(setId)) return { success: false, error: 'Unknown set.' };
     const { admin, agencyId } = await requireStaff();
-    // Full rows carry notes and 10 email fields, so read them in smaller pages
-    const all: Record<string, unknown>[] = [];
-    for (let from = 0; from < 20000; from += 200) {
-      const { data, error } = await admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').order('id').range(from, from + 199);
-      if (isMissingTable(error)) return { success: false, error: NOT_READY };
-      if (error) return { success: false, error: error.message };
-      all.push(...((data || []) as unknown as Record<string, unknown>[]));
-      if (!data || data.length < 200) break;
-    }
-    return { success: true, people: all.map(toFull) };
+    // Count first, then read every page of 200 at once (full rows carry notes and 10 email fields)
+    const { count, error: ce } = await admin.from('outbox_people').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).eq('set_id', setId);
+    if (isMissingTable(ce)) return { success: false, error: NOT_READY };
+    if (ce) return { success: false, error: ce.message };
+    const pages = Math.min(Math.ceil((count || 0) / 200), 100);
+    const res = await Promise.all(
+      Array.from({ length: pages }, (_, i) =>
+        admin.from('outbox_people').select(OUTBOX_FULL_COLUMNS).eq('agency_id', agencyId).eq('set_id', setId).order('position').order('id').range(i * 200, i * 200 + 199)
+      )
+    );
+    const bad = res.find((r) => r.error);
+    if (bad?.error) return { success: false, error: bad.error.message };
+    return { success: true, people: res.flatMap((r) => ((r.data || []) as unknown as Record<string, unknown>[]).map(toFull)) };
   } catch (err) {
     return fail(err);
   }
